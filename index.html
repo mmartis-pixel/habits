@@ -308,10 +308,16 @@
   .fday input:checked + span, .ftime input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--bg); }
   .fday input:focus-visible + span, .ftime input:focus-visible + span { outline: 2px solid var(--text); }
   .padd { display: grid; gap: 8px; max-width: 560px; margin: 14px 0; } .padd .btn.primary { padding: 15px; font-size: 1.05rem; }
-  .prec.added { opacity: .6; } .prec.added > i { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .prec.added { opacity: .55; } .prec > em { margin-left: auto; font-style: normal; font-size: .8rem; font-weight: 700; color: var(--accent); }
+  .prec.added > em { color: var(--muted); } .rcat { padding: 14px 16px; } .rcat > em { font-size: 1.4rem; color: var(--muted); }
   .plist { max-width: 560px; margin-top: 10px; display: grid; gap: 8px; }
   .prow { display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
-  .prow .pm-name { padding: 0; }
+  .prow .pm-name { padding: 0; flex: 1; min-width: 0; } .prow-top { display: flex; align-items: center; gap: 6px; }
+  .picon { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); }
+  .picon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .picon[data-act=delete]:hover, .picon[data-act=delete]:focus-visible { color: #f87171; }
+  .hhist { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 8px; border-color: rgb(52 211 153 / .5); color: var(--accent); font-weight: 700; }
+  .hhist svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
   .pdots { display: flex; justify-content: space-between; max-width: 300px; }
   .pdots .pm-d { width: 32px; height: 32px; font-size: .7rem; font-weight: 700; color: var(--muted); }
   .pdots .pm-d.on { color: var(--bg); }
@@ -506,6 +512,29 @@
   .gck svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .gset.done .gck { background: var(--accent); border-color: var(--accent); color: var(--bg); }
   .gaddset { margin-top: 0; text-align: left; }
+  /* workout screen: progress on top, one card per exercise, a set table, plan steppers, Finish stays at the bottom */
+  .sheet.gwork { top: 0; bottom: 0; transform: translateX(-50%); max-height: none; height: 100%; border-radius: 0; padding-bottom: 0; width: min(560px, 100%); }
+  @media (min-width: 700px) { .sheet.gwork { top: 4vh; bottom: 4vh; height: auto; border-radius: 20px; } }
+  .wprog { position: sticky; top: -18px; z-index: 2; margin: 8px -16px 10px; padding: 10px 16px 12px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .wprog-t { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: .85rem; color: var(--muted); } .wprog-t b { color: var(--text); font-size: 1rem; }
+  .wprog-t span { margin-left: auto; color: var(--accent); font-size: .75rem; }
+  .wbar { height: 6px; margin-top: 8px; border-radius: 999px; background: var(--line); overflow: hidden; } .wbar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .3s; }
+  .wex { margin: 0 0 12px; padding: 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--bg); }
+  .wex.done { border-color: rgb(52 211 153 / .45); }
+  .wex-h { display: flex; align-items: center; gap: 10px; } .wex-h .gexn { flex: 1; min-width: 0; text-align: left; font-size: 1.02rem; }
+  .wnum { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; font-weight: 700; background: var(--card); border: 1px solid var(--line); color: var(--muted); }
+  .wex.done .wnum { background: var(--accent); border-color: var(--accent); color: var(--bg); } .wnum svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .wex .gmeta { margin: 4px 0 10px 36px; }
+  .wtab { display: grid; grid-template-columns: 34px 1fr 1fr 44px; gap: 8px; padding: 0 0 4px; font-size: .7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); text-align: center; }
+  .wex .gset { grid-template-columns: 34px 1fr 1fr 44px; }
+  .gset.warm > span { color: #f5b544; } .gset.warm input { border-style: dashed; }
+  .wsteps { display: flex; gap: 8px; margin-top: 6px; }
+  .wstep { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 4px 4px 4px 8px; border-radius: 12px; border: 1px solid var(--line); font-size: .78rem; color: var(--muted); }
+  .wstep span { white-space: nowrap; } .wstep b { color: var(--text); font-size: .85rem; } .wstep button { width: 30px; height: 30px; border-radius: 9px; border: 0; background: var(--card); color: var(--text); font-size: 1.1rem; font-weight: 700; }
+  .wstep button:disabled { opacity: .3; }
+  .wadd { margin-top: 4px; }
+  .wfoot { position: sticky; bottom: 0; margin: 12px -16px 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--card) 25%); }
+  .wfoot .btn.primary { padding: 15px; font-size: 1.05rem; }
   .cel-card.record .cel-num b { font-size: 4rem; }
   .gcards { margin: 4px 0 14px; } .gcards .card b { font-size: 1.1rem; }
   .gchart { width: 100%; height: auto; display: block; }
@@ -1008,8 +1037,11 @@ function renderPlan() {
   const order = [...active.filter(h => h.freq.kind !== 'weekly'), ...active.filter(h => h.freq.kind === 'weekly')];
   const row = h => {
     const flex = h.freq.kind === 'weekly', what = [flex ? '' : freqText(h.freq), h.id === gymId ? 'from Gym' : '', h.note].filter(Boolean).join(' · ');
+    // settings (the edit window: name, how often, history, archive) and a bin that deletes after a warning
     return `<div class="prow">
-      <button class="pm-name" data-act="edit" data-id="${esc(h.id)}"><span class="name">${esc(h.name)}</span><span class="note">${esc(what)}</span></button>
+      <div class="prow-top"><button class="pm-name" data-act="edit" data-id="${esc(h.id)}"><span class="name">${esc(h.name)}</span><span class="note">${esc(what)}</span></button>
+        <button class="picon" data-act="edit" data-id="${esc(h.id)}" aria-label="Settings for ${esc(h.name)}">${GEAR}</button>
+        <button class="picon" data-act="delete" data-id="${esc(h.id)}" aria-label="Delete ${esc(h.name)}">${BIN}</button></div>
       ${flex ? `<span class="pflex">${h.freq.times}× per week</span>` : `<div class="pdots">${WD.map((d, i) => `<button class="pm-d ${onDay(h, i) ? 'on' : ''} ${i === todayDow ? 'now' : ''}"
         data-act="pday" data-id="${esc(h.id)}" data-d="${i}" aria-pressed="${onDay(h, i)}" aria-label="${esc(h.name)} on ${FULL[i]}">${d[0]}</button>`).join('')}</div>`}
     </div>`;
@@ -1046,6 +1078,7 @@ function sheet() {
   return `<div class="backdrop" data-act="cancel"></div>
     <form id="hform" class="sheet" role="dialog" aria-modal="true" aria-label="${title}">
       <h3>${title}</h3>
+      ${isNew ? '' : `<button class="btn hhist" type="button" data-act="detail" data-id="${esc(e.id)}">${CHART}View history</button>`}
       <label>Name <input name="name" required maxlength="60" value="${esc(e.name)}" placeholder="e.g. Gym" autocomplete="off"></label>
       <label><span>Details <span class="rec">recommended</span></span>
         <input name="note" maxlength="80" value="${esc(e.note)}" placeholder="What counts as done, e.g. push day, 45 min" autocomplete="off"></label>
@@ -1058,26 +1091,25 @@ function sheet() {
           <div class="ftimes">${[1, 2, 3, 4, 5, 6].map(n => `<label class="ftime"><input type="radio" name="times" value="${n}" ${times === n ? 'checked' : ''}><span>${n}×</span></label>`).join('')}</div></div>
       </fieldset>
       <div class="btns"><button class="btn primary" type="submit">${isNew ? 'Add habit' : 'Save'}</button><button class="btn" type="button" data-act="cancel">Cancel</button></div>
-      ${isNew ? '' : `<div class="btns secondary">
-        <button class="btn" type="button" data-act="detail" data-id="${esc(e.id)}">History</button>
-        <button class="btn" type="button" data-act="up" data-id="${esc(e.id)}">Move up</button>
-        <button class="btn" type="button" data-act="down" data-id="${esc(e.id)}">Move down</button>
-        <button class="btn" type="button" data-act="archive" data-id="${esc(e.id)}">Archive</button></div>`}
+      ${isNew ? '' : `<button class="btn link" type="button" data-act="archive" data-id="${esc(e.id)}">Archive (keeps the history, hides the habit)</button>`}
     </form>`;
 }
-// recommended habits, grouped; one tap adds (the sheet stays open)
-let recsOpen = false;
+// recommended habits in their own window: first the categories, then a category's habits; one tap adds (the window stays)
+let recsOpen = false; // false | true (categories) | a category name
+const REC_ABOUT = { Health: 'Sleep, steps, water and more', Fitness: 'Workouts, running, yoga', Mind: 'Reading, calm, learning',
+  Food: 'Eating well', Routine: 'Mornings, evenings, screens' };
 function recsSheet() {
-  const taken = new Set(data.habits.map(h => h.name.toLowerCase()));
-  const groups = [...new Set(SUGGEST.map(s => s[3]))];
-  return `<div class="backdrop" data-act="recs-close"></div>
-    <div class="sheet" role="dialog" aria-modal="true" aria-label="Recommended habits">
-      <div class="hs-head"><div><h3>Recommended habits</h3></div><button class="x" data-act="recs-close" aria-label="Close">×</button></div>
-      ${groups.map(g => `<div class="precs"><h2>${g}</h2><div class="prl">${SUGGEST.map((s, i) => [s, i]).filter(([s]) => s[3] === g).map(([[name, note], i]) => {
+  const taken = new Set(data.habits.map(h => h.name.toLowerCase())), groups = [...new Set(SUGGEST.map(s => s[3]))];
+  const head = (title, back) => `<div class="hs-head"><div>${back ? '<button class="btn link gback" data-act="recs">‹ Categories</button>' : ''}<h3>${title}</h3></div>
+    <button class="x" data-act="recs-close" aria-label="Close">×</button></div>`;
+  const body = recsOpen === true
+    ? `${head('Recommended habits')}<p class="muted">Pick a category.</p><div class="prl">${groups.map(g => { const n = SUGGEST.filter(s => s[3] === g).length;
+        return `<button class="prec rcat" data-act="recs-cat" data-v="${g}"><span><b>${g}</b><small>${REC_ABOUT[g] || ''} · ${n}</small></span><em>›</em></button>`; }).join('')}</div>`
+    : `${head(recsOpen, true)}<div class="prl">${SUGGEST.map((s, i) => [s, i]).filter(([s]) => s[3] === recsOpen).map(([[name, note], i]) => {
         const has = taken.has(name.toLowerCase());
         return `<button class="prec${has ? ' added' : ''}" ${has ? 'disabled' : `data-act="suggest" data-i="${i}"`} aria-label="${has ? `${esc(name)} added` : `Add ${esc(name)}`}">
-          <i>${has ? '✓' : '+'}</i><span><b>${esc(name)}</b>${note ? `<small>${esc(note)}</small>` : ''}</span></button>`; }).join('')}</div></div>`).join('')}
-    </div>`;
+          <span><b>${esc(name)}</b>${note ? `<small>${esc(note)}</small>` : ''}</span><em>${has ? 'Added' : 'Add'}</em></button>`; }).join('')}</div>`;
+  return `<div class="backdrop" data-act="recs-close"></div><div class="sheet gsheet" role="dialog" aria-modal="true" aria-label="Recommended habits">${body}</div>`;
 }
 const seg = (act, cur, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-act="${act}" data-v="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
 
@@ -1242,7 +1274,7 @@ function addExerciseTo(target, exId, now) {
   if (target.kind === 'tpl') {
     const t = g.templates.find(x => x.id === target.id), e = g.exercises.find(x => x.id === exId), lib = e && e.lib && EX.byKey(e.lib);
     // a helper workout decides sets / warm-ups itself (multi-joint lifts get more warm-ups); your own: 3 sets, no warm-up
-    if (t) { t.items.push({ ex: exId, ...(Number.isInteger(t.style) ? L.helperPlan(t.style, !!(lib && lib.compound)) : { sets: 3, warm: 0 }) }); t.updated = now; }
+    if (t) { t.items.push({ ex: exId, ...(Number.isInteger(t.style) ? L.helperPlan(t.style, !!(lib && lib.compound)) : { sets: 2, warm: 1 }) }); t.updated = now; }
   }
   else { const w = g.workouts.find(x => x.id === target.id); if (w) { w.items.push(L.workoutItem(data, exId)); w.updated = now; } }
 }
@@ -1370,28 +1402,37 @@ function workoutSheet() {
   const g = G(), w = g.workouts.find(x => x.id === gymSheet.id);
   if (!w) { gymSheet = null; return ''; }
   const tpl = g.templates.find(t => t.id === w.tpl), hint = tplHint(tpl);
+  // progress: working sets done of the sets planned (warm-ups don't count)
+  const planned = w.items.reduce((n, it) => n + Math.max(it.sets.filter(s => !s.warm).length, it.plan ? L.planOf(it.plan).sets : 1), 0), done = doneSets(w);
+  const pct = planned ? Math.min(100, Math.round(done / planned * 100)) : 0;
   return gymWrap(`${tpl ? tpl.name : 'Workout'} · ${label(w.day)}`, `
-    ${hint ? `<p class="ghint gwhint">${hint}</p>` : ''}
+    <div class="wprog"><div class="wprog-t"><b>${done} / ${planned}</b> sets done${hint ? `<span>${hint}</span>` : ''}</div>
+      <div class="wbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div></div>
     ${w.items.map((it, a) => {
       const last = L.lastSets(data, it.ex, w.id), best = L.bestKg(data, it.ex, w.id);
-      // chips from the plan: "2nd set"… adds/removes working sets, "1st warm-up"… warm-ups (older drafts: 3 / 2)
+      // plan steppers: "Warm-ups − 1/2 +" and "Sets − 1/2 +" add or remove rows (done rows stay; older drafts: 3 / 2)
       const plan = it.plan ? L.planOf(it.plan) : { sets: 3, warm: 2 }, nw = it.sets.filter(s => s.warm).length, ns = it.sets.length - nw;
-      const rowChip = (warm, i, have) => `<button class="gwarm${have >= i ? ' on' : ''}" data-act="g-rows" data-a="${a}" data-w="${warm ? 1 : ''}" data-v="${i}" aria-pressed="${have >= i}">${CHECK}${ORD[i]} ${warm ? 'warm-up' : 'set'}</button>`;
-      const chips = [...Array.from({ length: plan.sets - 1 }, (_, i) => rowChip(false, i + 2, ns)), ...Array.from({ length: plan.warm }, (_, i) => rowChip(true, i + 1, nw))].join('');
-      let n = 0; // working-set number (warm-ups show W)
-      return `<div class="gex"><div class="gexh"><button class="gexn" data-act="g-exo" data-id="${it.ex}">${esc(exName(it.ex))}</button>
-        <button class="gx" data-act="g-wexdel" data-a="${a}" aria-label="Remove ${esc(exName(it.ex))}">×</button></div>
-        <p class="muted gmeta">${[last && last.length ? 'last: ' + fmtSets(last) : '', best !== null ? `best ${best} kg` : ''].filter(Boolean).join(' · ') || 'First time'}</p>
-        ${chips ? `<div class="grows">${chips}</div>` : ''}
-        ${it.sets.map((s, k) => `<div class="gset${s.done ? ' done' : ''}${s.warm ? ' warm' : ''}"><span>${s.warm ? 'W' : ++n}</span>
-          <input data-g="wkg" data-a="${a}" data-k="${k}" inputmode="decimal" placeholder="kg" value="${typeof s.kg === 'number' ? s.kg : ''}" aria-label="Set ${k + 1} kg">
-          <input data-g="wreps" data-a="${a}" data-k="${k}" inputmode="numeric" placeholder="reps" value="${s.reps || s.done ? s.reps : ''}" aria-label="Set ${k + 1} reps">
-          <button class="gck" data-act="g-set" data-a="${a}" data-k="${k}" aria-label="Set ${k + 1} done" aria-pressed="${s.done}">${CHECK}</button></div>`).join('')}
-        <button class="btn link gaddset" data-act="g-addset" data-a="${a}">+ Add set</button></div>`;
+      const step = (warm, have, of) => `<div class="wstep"><span>${warm ? 'Warm-ups' : 'Sets'}</span>
+        <button data-act="g-rows" data-a="${a}" data-w="${warm ? 1 : ''}" data-v="${have - 1}" aria-label="One ${warm ? 'warm-up' : 'set'} less" ${have <= (warm ? 0 : 1) ? 'disabled' : ''}>−</button>
+        <b>${have}/${of}</b>
+        <button data-act="g-rows" data-a="${a}" data-w="${warm ? 1 : ''}" data-v="${have + 1}" aria-label="One ${warm ? 'warm-up' : 'set'} more" ${warm && have >= 4 ? 'disabled' : ''}>+</button></div>`;
+      let n = 0, wn = 0; // working-set number; warm-ups show W1, W2…
+      const allDone = it.sets.length && it.sets.every(s => s.done);
+      return `<div class="wex${allDone ? ' done' : ''}">
+        <div class="wex-h"><span class="wnum">${allDone ? CHECK : a + 1}</span>
+          <button class="gexn" data-act="g-exo" data-id="${it.ex}">${esc(exName(it.ex))}</button>
+          <button class="gx" data-act="g-wexdel" data-a="${a}" aria-label="Remove ${esc(exName(it.ex))}">×</button></div>
+        <p class="muted gmeta">${[last && last.length ? 'Last time: ' + fmtSets(last) : '', best !== null ? `best ${best} kg` : ''].filter(Boolean).join(' · ') || 'First time'}</p>
+        <div class="wtab"><span>Set</span><span>kg</span><span>Reps</span><span></span></div>
+        ${it.sets.map((s, k) => `<div class="gset${s.done ? ' done' : ''}${s.warm ? ' warm' : ''}"><span>${s.warm ? 'W' + ++wn : ++n}</span>
+          <input data-g="wkg" data-a="${a}" data-k="${k}" inputmode="decimal" placeholder="–" value="${typeof s.kg === 'number' ? s.kg : ''}" aria-label="${s.warm ? 'Warm-up' : 'Set'} ${s.warm ? wn : n} kg">
+          <input data-g="wreps" data-a="${a}" data-k="${k}" inputmode="numeric" placeholder="–" value="${s.reps || s.done ? s.reps : ''}" aria-label="${s.warm ? 'Warm-up' : 'Set'} ${s.warm ? wn : n} reps">
+          <button class="gck" data-act="g-set" data-a="${a}" data-k="${k}" aria-label="${s.warm ? 'Warm-up' : 'Set'} ${s.warm ? wn : n} done" aria-pressed="${s.done}">${CHECK}</button></div>`).join('')}
+        <div class="wsteps">${step(true, nw, plan.warm)}${step(false, ns, plan.sets)}</div></div>`;
     }).join('')}
-    <button class="btn" data-act="g-wlib">+ Add exercise</button>
-    <button class="btn primary" data-act="g-finish">${w.done ? 'Save' : 'Finish'}</button>
-    ${w.done ? '' : '<button class="btn link" data-act="g-discard">Discard workout</button>'}`, 'gwork');
+    <button class="btn wadd" data-act="g-wlib">+ Add exercise</button>
+    <div class="wfoot"><button class="btn primary" data-act="g-finish">${w.done ? 'Save' : 'Finish workout'}</button>
+      ${w.done ? '' : '<button class="btn link" data-act="g-discard">Discard workout</button>'}</div>`, 'gwork');
 }
 function recordCard({ name, kg }) {
   return `<div class="cel-card record">
@@ -1419,9 +1460,9 @@ function workoutAction(b) {
       else Sfx.play('untick');
       return true;
     }
-    case 'g-rows': { // a "2nd set" / "1st warm-up" chip: on = that many rows, off = one fewer (done rows stay)
-      const warm = !!b.dataset.w, i = Number(b.dataset.v), have = w.items[a].sets.filter(s => !!s.warm === warm).length;
-      L.setRowCount(data, w, a, warm, have >= i ? i - 1 : i, now);
+    case 'g-rows': { // the − / + steppers: v = how many rows of that kind (done rows stay)
+      const warm = !!b.dataset.w, i = Math.min(warm ? 4 : 12, Number(b.dataset.v)), have = w.items[a].sets.filter(s => !!s.warm === warm).length;
+      L.setRowCount(data, w, a, warm, i, now);
       if (w.items[a].sets.filter(s => !!s.warm === warm).length === have) { toast('Done sets stay', 'Untick a set to remove it'); return false; }
       save();
       return true;
@@ -1536,6 +1577,8 @@ function pastAction(b) {
 
 // Profile = your stats, with Settings behind the gear (the user's bottom bar: Gym, Diet, Today, Plan, Profile)
 const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>';
+const BIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+const CHART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
 function renderProfile() {
   return `<div class="ptop"><h1 class="title">Profile</h1><button class="gearb" data-tab="settings" aria-label="Settings">${GEAR}</button></div>
     ${sync ? `<p class="muted">${esc(sync.email)}</p>` : ''}${renderStats()}`;
@@ -1989,7 +2032,7 @@ function onboardAction(act, b) {
   if (act === 'ob-pick') { const i = Number(b.dataset.i); s.picked = s.picked.includes(i) ? s.picked.filter(x => x !== i) : [...s.picked, i]; return; }
   if (act === 'ob-next' && s.step === 1) { // add the picked habits once
     const taken = new Set(data.habits.map(h => h.name.toLowerCase()));
-    for (const i of s.picked) { const [name, note, f] = SUGGEST[i];
+    for (const i of s.picked.length ? s.picked : [0, 1, 2]) { const [name, note, f] = SUGGEST[i]; // "Later": the 3 basics, so Plan isn't empty
       if (!taken.has(name.toLowerCase())) data.habits.push({ id: L.newId(), name, note, type: 'check', freq: f || { kind: 'daily' }, created: today(), archived: false, updated: Date.now() }); }
     save();
   }
@@ -2133,6 +2176,9 @@ const wantsNotify = () => canRemind() && !notifyOn() && (NATIVE || Notification.
 // install is offered whenever OLYX runs in a browser tab; without Chrome's prompt the window shows how to do it by hand
 const wantsInstall = () => !standalone();
 let ask = null; // 'notify' | 'install' | 'signin'
+// a habit called Gym / Workout / Training and no split yet: offer to set it up in the Gym tab
+const GYM_WORDS = ['gym', 'workout', 'training', 'lifting'];
+const offerGym = name => { if (GYM_WORDS.some(wd => name.toLowerCase().split(/[^a-z]+/).includes(wd)) && !L.gymOf(data).templates.length) { recsOpen = false; ask = 'gymsetup'; } };
 let signinChoice = null; // resolves the sign-in question: true = use the account's data, false = keep both
 function pickAsk() {
   if (ask || onboard) return;
@@ -2142,6 +2188,12 @@ function pickAsk() {
 // a home-screen *shortcut* (not a real install) shows Chrome's "Tap to copy the URL for this app" notification while open
 const INSTALL_STEPS = 'In Chrome tap <b>⋮</b> → <b>Install app</b>. If you only see <b>Add to Home screen</b>, tap it and choose <b>Install</b>, not "Create shortcut".';
 function askModal() {
+  if (ask === 'gymsetup') return `<div class="backdrop"></div>
+    <div class="sheet amodal" role="dialog" aria-modal="true" aria-label="Set up your workouts">
+      <div class="am-ico">${DUMBBELL}</div><h3>Set up your workouts?</h3>
+      <p>Plan your split, exercises, sets and warm-ups in the Gym tab. Your Workout habit follows it.</p>
+      <button class="btn primary" data-act="ask-gymyes">Set up now</button>
+      <button class="btn link" data-act="ask-gymno">Later</button></div>`;
   if (ask === 'signin') return `<div class="backdrop"></div>
     <div class="sheet amodal" role="dialog" aria-modal="true" aria-label="Your account already has data">
       <div class="am-ico">${LOGO}</div>
@@ -2261,6 +2313,7 @@ document.addEventListener('click', ev => {
     // onboarding
     case 'ob-next': case 'ob-pick': case 'ob-notify': case 'ob-gym': case 'ob-own': case 'ob-done': onboardAction(b.dataset.act, b); if (!onboard) pickAsk(); break;
     case 'recs': recsOpen = true; Sfx.play('soft'); break;
+    case 'recs-cat': recsOpen = b.dataset.v; break;
     case 'recs-close': recsOpen = false; break;
     case 'suggest3': { // the basics not added yet, all at once
       const taken = new Set(data.habits.map(x => x.name.toLowerCase()));
@@ -2269,10 +2322,12 @@ document.addEventListener('click', ev => {
       save(); Sfx.play('pop'); toast('Added', 'Steps, sleep and water, every day'); break; }
     case 'suggest': { const [name, note, f] = SUGGEST[Number(b.dataset.i)];
       data.habits.push({ id: L.newId(), name, note, type: 'check', freq: f || { kind: 'daily' }, created: today(), archived: false, updated: Date.now() });
-      editing = null; save(); Sfx.play('pop'); toast('Added', name); break; }
+      editing = null; save(); Sfx.play('pop'); toast('Added', name); offerGym(name); break; }
     case 'install': installApp(); return;
     case 'gnative': nativeGoogle(); return;
     case 'ask-x': dismissAsk(); break;
+    case 'ask-gymyes': ask = null; tab = 'gym'; gymAction({ dataset: { act: 'g-helper' } }); return;
+    case 'ask-gymno': ask = null; break;
     case 'ask-account': case 'ask-merge': { const done = signinChoice; signinChoice = null; ask = null; if (done) done(b.dataset.act === 'ask-account'); break; }
     case 'ask-yes': { const was = ask; ask = null; if (was === 'notify') { ui.notifyNo = true; saveUi(); enableReminder().then(() => { pickAsk(); render(); }); } else { ui.installNo = true; saveUi(); installApp(); } break; }
     case 'ask-notify': enableReminder(); return;
@@ -2337,7 +2392,7 @@ document.addEventListener('submit', ev => {
   if (freq.kind === 'days' && freq.days.length === 7) freq = { kind: 'daily' };
   const note = String(f.get('note')).trim();
   const updated = Date.now();
-  if (editing === 'new') data.habits.push({ id: L.newId(), name, note, type: 'check', freq, created: today(), archived: false, updated });
+  if (editing === 'new') { data.habits.push({ id: L.newId(), name, note, type: 'check', freq, created: today(), archived: false, updated }); offerGym(name); }
   else Object.assign(data.habits.find(h => h.id === editing), { name, note, freq, updated });
   Sfx.play(editing === 'new' ? 'pop' : 'soft');
   editing = null;

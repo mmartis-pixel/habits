@@ -330,8 +330,8 @@
     return row;
   }
   // a workout exercise starts with one working set; its plan says how many set / warm-up chips it gets.
-  // Added mid-workout (no template): 3 sets, 2 warm-ups.
-  const workoutItem = (data, exId, plan = { sets: 3, warm: 2 }) => ({ ex: exId, plan, sets: [prefillRow(data, exId, false, 0)] });
+  // Added mid-workout (no template): 2 sets, 1 warm-up (the user's default for own exercises).
+  const workoutItem = (data, exId, plan = { sets: 2, warm: 1 }) => ({ ex: exId, plan, sets: [prefillRow(data, exId, false, 0)] });
   // a chip: give exercise idx n rows of a kind (warm-ups on top, at least 1 working set). Removes only undone rows, from the end.
   function setRowCount(data, w, idx, warm, n, now = Date.now()) {
     const it = w.items[idx];

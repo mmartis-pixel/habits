@@ -154,7 +154,7 @@
       { cap: 'Eyes under the bar, shoulder blades pulled back', pose: lying({ hi: { torso: 'main', arm: 'help' }, arm: 85, fore: 90, gear: J => [plate(J.hand)] }) },
       { cap: 'Lower slowly, elbows about 45°', pose: lying({ hi: { torso: 'main', arm: 'help' }, arm: 20, fore: 100, gear: J => [plate(J.hand)], arrow: J => arr(66, 66, 66, 80) }) },
       { cap: 'Touch mid-chest, press back up', pose: lying({ hi: { torso: 'main', arm: 'help' }, arm: 330, fore: 110, gear: J => [plate(J.hand)], arrow: J => arr(66, 84, 66, 70) }) } ] },
-    { key: 'incline-dumbbell-press', name: 'Incline dumbbell press', group: 'Chest', compound: true, like: 'bench-press', muscles: { main: ['CHEST', 'FRONT_DELTOIDS'], help: ['TRICEPS'] },
+    { key: 'incline-dumbbell-press', db: true, name: 'Incline dumbbell press', group: 'Chest', compound: true, like: 'bench-press', muscles: { main: ['CHEST', 'FRONT_DELTOIDS'], help: ['TRICEPS'] },
       caps: ['Bench at about 30°, dumbbells over the chest', 'Lower to the sides of the upper chest', 'Press up and slightly in'] },
     { key: 'push-up', name: 'Push-up', group: 'Chest', compound: true, muscles: { main: ['CHEST'], help: ['FRONT_DELTOIDS', 'TRICEPS', 'ABS'] }, steps: [
       { cap: 'Hands under shoulders, body in one straight line', pose: fig({ hip: [59, 106], torso: 165, thigh: 335, shin: 335, foot: 290, arm: 270, fore: 275, hi: { torso: 'main', arm: 'help' } }) },
@@ -190,7 +190,7 @@
       { cap: 'Hinge forward, flat back, arms hanging', pose: bentOver({ arm: 270, fore: 270, hi: { torso: 'main', arm: 'help' }, gear: J => [plate(J.hand, 12, 3)] }) },
       { cap: 'Pull the bar toward the belly button', pose: bentOver({ arm: 200, fore: 285, hi: { torso: 'main', arm: 'help' }, gear: J => [plate(J.hand, 12, 3)], arrow: () => arr(100, 100, 100, 84) }) },
       { cap: 'Squeeze the shoulder blades, lower slowly', pose: bentOver({ arm: 160, fore: 280, hi: { torso: 'main', arm: 'help' }, gear: J => [plate(J.hand, 12, 3)] }) } ] },
-    { key: 'one-arm-dumbbell-row', name: 'One-arm dumbbell row', group: 'Back', compound: true, like: 'barbell-row', muscles: { main: ['UPPER_BACK'], help: ['BICEPS', 'BACK_DELTOIDS'] },
+    { key: 'one-arm-dumbbell-row', db: true, name: 'One-arm dumbbell row', group: 'Back', compound: true, like: 'barbell-row', muscles: { main: ['UPPER_BACK'], help: ['BICEPS', 'BACK_DELTOIDS'] },
       caps: ['Hand and knee on a bench, back flat', 'Pull the dumbbell to the hip', 'Squeeze, then lower all the way'] },
     { key: 'seated-cable-row', name: 'Seated cable row', group: 'Back', compound: true, muscles: { main: ['UPPER_BACK'], help: ['BICEPS', 'BACK_DELTOIDS'] }, steps: [
       { cap: 'Sit tall, feet on the plate, arms long', pose: fig({ hip: [40, 104], torso: 95, thigh: 5, shin: 350, foot: 90, arm: 345, fore: 350, hi: { torso: 'main', arm: 'help' }, gear: J => [ln(J.hand, [110, 100]), { rect: [26, 106, 30, 6] }, ln([96, 92], [96, 116], 4)] }) },
@@ -232,7 +232,7 @@
       { cap: 'Bar on the front of the shoulders, glutes tight', pose: st({ torso: 95, arm: 250, fore: 75, hi: { arm: 'main', torso: 'help' }, gear: J => [plate(J.hand, 10, -2)] }) },
       { cap: 'Press straight up, head moves back a little', pose: st({ torso: 95, arm: 30, fore: 100, hi: { arm: 'main', torso: 'help' }, gear: J => [plate(J.hand, 9, 0)], arrow: () => arr(90, 40, 90, 26) }) },
       { cap: 'Lock out over the middle of the feet', pose: st({ torso: 95, arm: 95, fore: 92, hi: { arm: 'main', torso: 'help' }, gear: J => [plate(J.hand, 8, 3)] }) } ] },
-    { key: 'dumbbell-shoulder-press', name: 'Dumbbell shoulder press', group: 'Shoulders', compound: true, like: 'overhead-press', muscles: { main: ['FRONT_DELTOIDS'], help: ['TRICEPS'] },
+    { key: 'dumbbell-shoulder-press', db: true, name: 'Dumbbell shoulder press', group: 'Shoulders', compound: true, like: 'overhead-press', muscles: { main: ['FRONT_DELTOIDS'], help: ['TRICEPS'] },
       caps: ['Dumbbells at shoulder height, palms forward', 'Press up, slightly together', 'Arms straight overhead, lower slowly'] },
     { key: 'lateral-raise', name: 'Lateral raise', group: 'Shoulders', compound: false, muscles: { main: ['FRONT_DELTOIDS'], help: ['TRAPEZIUS'] }, steps: [
       { cap: 'Dumbbells at your sides, slight bend in elbows', pose: fr({ arm: 285, fore: 275, arm2: 255, fore2: 265, hi: { arm: 'main' }, gear: J => [bell(J.hand), bell(J.hand2)] }) },
@@ -355,8 +355,10 @@
     { key: 'bicycle-crunch', name: 'Bicycle crunch', group: 'Core', compound: false, muscles: { main: ['OBLIQUES', 'ABS'], help: [] }, steps: [
       S('Hands behind the head, shoulders off the floor', bike(100, 20, 15, 15)), S('Elbow toward the opposite knee', bike(60, 0, 60, 0)),
       S('Switch sides in a slow pedalling motion', bike(15, 15, 100, 20)) ] },
-    { key: 'bayesian-curl', name: 'Bayesian curl', group: 'Arms', compound: false, like: 'biceps-curl', muscles: { main: ['BICEPS'], help: ['FOREARM'] },
-      caps: ['Face away from a low cable, arm behind you', 'Curl forward, the elbow stays back', 'Squeeze at the top, lower slowly'] },
+    { key: 'bayesian-curl', name: 'Bayesian curl', group: 'Arms', compound: false, muscles: { main: ['BICEPS'], help: ['FOREARM'] }, steps: [
+      S('Face away from a low cable, arm behind you', st({ torso: 96, arm: 250, fore: 252, hi: { arm: 'main' }, gear: J => [ln(J.hand, [10, 124])] })),
+      S('Curl forward, the elbow stays back', st({ torso: 96, arm: 250, fore: 330, hi: { arm: 'main' }, gear: J => [ln(J.hand, [10, 124])] })),
+      S('Squeeze at the top, lower slowly', st({ torso: 96, arm: 250, fore: 35, hi: { arm: 'main' }, gear: J => [ln(J.hand, [10, 124])] })) ] },
     { key: 'wide-grip-cable-row', name: 'Wide-grip cable row', group: 'Back', compound: true, like: 'seated-cable-row', muscles: { main: ['UPPER_BACK', 'BACK_DELTOIDS'], help: ['BICEPS', 'TRAPEZIUS'] },
       caps: ['Wide bar, sit tall, arms long', 'Pull to the upper belly, elbows out', 'Squeeze the upper back, reach forward slowly'] },
     { key: 'reverse-pec-deck', name: 'Reverse pec deck', group: 'Shoulders', compound: false, like: 'cable-fly', reverse: true, muscles: { main: ['BACK_DELTOIDS'], help: ['UPPER_BACK', 'TRAPEZIUS'] },
@@ -401,15 +403,25 @@
       + `</${tag}>`;
     const all = f => poses.map(f);
     const line = (fixed, pts) => el('polyline', `fill="none" ${fixed} stroke-linecap="round" stroke-linejoin="round"`, { points: pts });
-    const gear = poses[0].gear.map((g, i) => (g.circle ? el('circle', `fill="none" stroke="${C.gear}" stroke-width="${g.w || 4}"`,
-      { cx: all(p => p.gear[i].circle[0]), cy: all(p => p.gear[i].circle[1]), r: all(p => p.gear[i].circle[2]) })
-      : g.rect ? el('rect', `rx="2" fill="${C.gear}"`, { x: all(p => p.gear[i].rect[0]), y: all(p => p.gear[i].rect[1]), width: all(p => p.gear[i].rect[2]), height: all(p => p.gear[i].rect[3]) })
-      : line(`stroke="${C.gear}" stroke-width="${g.w || 2}"`, all(p => p.gear[i].line)))).join('');
+    // equipment you can see (the user: show the bars, dumbbells and machines): a barbell is a plate with a hub, a dumbbell
+    // a solid weight drawn over the hand (so the grip shows), cables thin and light, benches / frames / seats solid.
+    const G = { plate: '#aab3c0', plateIn: '#2b3039', bell: '#c3cad4', cable: '#9aa3b0', frame: '#6c7483', seat: '#4c5462' };
+    const behind = [], front = [];
+    poses[0].gear.forEach((g, i) => {
+      if (g.circle) {
+        // db: a dumbbell version of a barbell lift (same pictures): every weight is drawn as a dumbbell in the hand
+        const c = { cx: all(p => p.gear[i].circle[0]), cy: all(p => p.gear[i].circle[1]) }, r = e.db ? 4 : g.circle[2];
+        if (r >= 8) behind.push(el('circle', `fill="${G.plateIn}" stroke="${G.plate}" stroke-width="${Math.max(3, g.w || 4)}"`, { ...c, r: all(p => p.gear[i].circle[2]) })
+          + el('circle', `r="2.4" fill="${G.plate}"`, c));
+        else front.push(el('circle', `fill="${G.bell}" stroke="${C.edge}" stroke-width="1.5"`, { ...c, r: all(p => (e.db ? 4 : p.gear[i].circle[2]) + 0.5) }));
+      } else if (g.rect) behind.push(el('rect', `rx="2" fill="${G.seat}"`, { x: all(p => p.gear[i].rect[0]), y: all(p => p.gear[i].rect[1]), width: all(p => p.gear[i].rect[2]), height: all(p => p.gear[i].rect[3]) }));
+      else behind.push(line(`stroke="${(g.w || 2) <= 2 ? G.cable : G.frame}" stroke-width="${g.w || 2}"`, all(p => p.gear[i].line)));
+    });
     const body = poses[0].parts.map((q, i) => { const pts = all(p => p.parts[i].p);
       return line(`stroke="${C.edge}" stroke-width="${q.w + 3}"`, pts) + line(`stroke="${C[q.c] || C.body}" stroke-width="${q.w}"`, pts); }).join('');
     const head = el('circle', `r="9" fill="${C.body}" stroke="${C.edge}" stroke-width="1.5"`, { cx: all(p => p.head[0]), cy: all(p => p.head[1]) });
     return `<svg viewBox="0 0 120 140" class="pose" role="img" aria-label="${esc(label)}"><rect width="120" height="140" rx="10" fill="${C.edge}"/>`
-      + `<line x1="8" y1="133" x2="112" y2="133" stroke="#2a2f38" stroke-width="2"/>${gear}${body}${head}</svg>`;
+      + `<line x1="8" y1="133" x2="112" y2="133" stroke="#2a2f38" stroke-width="2"/>${behind.join('')}${body}${head}${front.join('')}</svg>`;
   }
 
   const api = { LIST, GROUPS, byKey, find, stepsOf, muscleMapSvg, bodyPickerSvg, SEC_MUSCLES, animSvg, CREDIT };

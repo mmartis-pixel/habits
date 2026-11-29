@@ -566,7 +566,7 @@ assert.notStrictEqual(L.newId(), L.newId());
   assert.deepStrictEqual(L.planOf({ sets: 9, warm: -1 }), { sets: 3, warm: 0 });
   assert.deepStrictEqual(L.planOf({ sets: 5, warm: 4 }), { sets: 5, warm: 4 });
 
-  // chips: done rows are never removed; at least one working set; mid-workout exercise = 3 sets / 2 warm-ups
+  // chips: done rows are never removed; at least one working set; mid-workout exercise = 2 sets / 1 warm-up
   const w = L.startWorkout(d, T, t.id, 10);
   assert.deepStrictEqual(w.items[0].plan, { sets: 3, warm: 3 });
   assert.strictEqual(w.items[0].sets.length, 1);
@@ -581,7 +581,7 @@ assert.notStrictEqual(L.newId(), L.newId());
   assert.strictEqual(w.items[0].sets.length, 2);
   assert.ok(w.items[0].sets.every(x => !x.warm));
   const mid = L.workoutItem(d, 'e9');
-  assert.deepStrictEqual(mid, { ex: 'e9', plan: { sets: 3, warm: 2 }, sets: [{ reps: 0, done: false }] });
+  assert.deepStrictEqual(mid, { ex: 'e9', plan: { sets: 2, warm: 1 }, sets: [{ reps: 0, done: false }] });
   assert.ok(L.validate(d));
 
   // warm-ups from the top working weight typed now: 55% × 9, 70% × 6, 85% × 4 (2.5 kg steps); no weight yet = reps only
