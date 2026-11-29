@@ -593,6 +593,27 @@ assert.notStrictEqual(L.newId(), L.newId());
   assert.deepStrictEqual(wn.sets[0], { reps: 9, done: false, warm: true });
 }
 
+// --- gym: the compact workout line "sets × reps × kg"; Details holds the rest of the plan ---
+{
+  const d = Object.assign(data([daily()]), { gym: { exercises: [{ id: 'e1', name: 'Bench press', updated: 1 }],
+    templates: [{ id: 't1', name: 'Push', days: [3], items: [{ ex: 'e1', sets: 3, warm: 1 }], updated: 1 }], workouts: [] } });
+  const w = L.startWorkout(d, T, 't1', 5), it = w.items[0], rows = () => it.sets.map(s => `${s.warm ? 'W' : ''}${s.reps}x${s.kg === undefined ? '-' : s.kg}${s.done ? '✓' : ''}`).join(' ');
+  L.setMain(d, w, 0, { n: 2, reps: 8, kg: 60 }, 6);                       // 2 × 8 × 60 of a planned 3 → 1 set left for Details
+  assert.strictEqual(rows(), '8x60 8x60 0x-');
+  assert.strictEqual(it.n, 2);
+  L.setMain(d, w, 0, { done: true }, 7);                                   // ticking the line ticks its sets, not the Details one
+  assert.strictEqual(rows(), '8x60✓ 8x60✓ 0x-');
+  it.sets[2] = { reps: 6, kg: 60, done: true };                            // the third set, done in Details
+  L.setMain(d, w, 0, { n: 3 }, 8);                                         // 3 sets in the line: a done Details set still stays
+  assert.strictEqual(rows(), '8x60✓ 8x60✓ 8x60✓ 6x60✓');
+  L.setRowCount(d, w, 0, true, 1, 9);                                      // a warm-up in Details, on top
+  assert.ok(it.sets[0].warm && it.sets.length === 5);
+  L.setMain(d, w, 0, { n: 1, kg: 62.5 }, 10);                              // warm-ups untouched, the line rewritten, Details refilled to the plan
+  assert.strictEqual(it.sets.filter(s => s.warm).length, 1);
+  assert.deepStrictEqual(it.sets.filter(s => !s.warm).map(s => s.kg === undefined ? '-' : s.kg), [62.5, 60, '-']); // plan 3: the done Details set + 1 new
+  assert.strictEqual(L.finishWorkout(d, w.id, 11).records.length, 0);
+}
+
 // --- gym: split types to choose from, and "I'll add my own exercises" ---
 {
   const names = s => s.map(t => `${t.name}:${t.days.join('')}`);

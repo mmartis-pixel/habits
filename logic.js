@@ -333,6 +333,26 @@
   // Added mid-workout (no template): 2 sets, 1 warm-up (the user's default for own exercises).
   const workoutItem = (data, exId, plan = { sets: 2, warm: 1 }) => ({ ex: exId, plan, sets: [prefillRow(data, exId, false, 0)] });
   // a chip: give exercise idx n rows of a kind (warm-ups on top, at least 1 working set). Removes only undone rows, from the end.
+  // compact workout row (the user's design): one line "sets × reps × kg" stands for the main working sets; Details holds the
+  // warm-ups and the sets left of the plan (plan 3, main 2 × 8 × 60 → 1 more set in Details; 3 × 8 × 60 → none).
+  // it.n = how many working sets the main line stands for. Rows beyond it are kept (done ones always).
+  function setMain(data, w, idx, change = {}, now = Date.now()) {
+    const it = w.items[idx];
+    if (!it) return;
+    const plan = it.plan ? planOf(it.plan) : { sets: 3, warm: 0 };
+    const warm = it.sets.filter(s => s.warm), work = it.sets.filter(s => !s.warm), first = work[0] || { reps: 0 };
+    const n = count(change.n, 1, 12, it.n || plan.sets);
+    const reps = 'reps' in change ? change.reps : first.reps || 0;
+    const kg = 'kg' in change ? change.kg : first.kg; // null = no weight
+    const done = 'done' in change ? change.done : !!(it.n && first.done);
+    const main = () => { const r = { reps, done }; if (typeof kg === 'number') r.kg = kg; return r; };
+    const extras = work.slice(it.n || 1), want = Math.max(0, plan.sets - n);
+    while (extras.length < want) extras.push(prefillRow(data, it.ex, false, n + extras.length, w.id));
+    while (extras.length > want && !extras[extras.length - 1].done) extras.pop();
+    it.sets = [...warm, ...Array.from({ length: n }, main), ...extras];
+    it.n = n;
+    w.updated = now;
+  }
   function setRowCount(data, w, idx, warm, n, now = Date.now()) {
     const it = w.items[idx];
     if (!it) return;
@@ -605,7 +625,7 @@
     return out;
   }
 
-  const api = { gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, REMIND_HOURS, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak,
+  const api = { gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, setMain, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, REMIND_HOURS, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak,
     streak, bestStreak, percent, percentBetween, monthStats, cellStatus, weakDay, validate, newId, defaultData };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HabitLogic = api;

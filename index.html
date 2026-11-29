@@ -343,6 +343,15 @@
   .pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 9px; border-radius: 999px; font-size: .8rem; font-weight: 600;
     border: 1px solid rgb(52 211 153 / .4); background: rgb(52 211 153 / .08); color: var(--accent); }
   .pill svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  /* OLYX's own confirm (replaces the browser's): a small dark card, red button for deleting */
+  .cfm { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; }
+  .cfm-bg { position: absolute; inset: 0; background: rgb(0 0 0 / .62); animation: fade .15s; }
+  .cfm-card { position: relative; width: min(360px, 100%); padding: 22px 20px 18px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 20px 60px rgb(0 0 0 / .55); animation: cfm-in .18s ease-out; }
+  @keyframes cfm-in { from { opacity: 0; transform: scale(.96); } }
+  body.calm .cfm-card, body.calm .cfm-bg { animation: none; }
+  .cfm-card h3 { margin: 0 0 6px; font-size: 1.15rem; } .cfm-card p { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.45; }
+  .cfm-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; } .cfm-btns .btn { margin: 0; }
+  .cfm-danger { background: #ef4444; border-color: #ef4444; color: #fff; font-weight: 700; }
   .sheet.amodal { display: block; text-align: center; background: var(--card); border: 1px solid var(--line); top: 50%; bottom: auto;
     transform: translate(-50%, -50%); width: min(400px, calc(100% - 32px)); border-radius: 22px; padding: 28px 22px 22px; }
   .amodal .x { position: absolute; top: 10px; right: 10px; }
@@ -533,6 +542,26 @@
   .wstep span { white-space: nowrap; } .wstep b { color: var(--text); font-size: .85rem; } .wstep button { width: 30px; height: 30px; border-radius: 9px; border: 0; background: var(--card); color: var(--text); font-size: 1.1rem; font-weight: 700; }
   .wstep button:disabled { opacity: .3; }
   .wadd { margin-top: 4px; }
+  /* compact workout: one line per exercise (✓, name, sets × reps × kg, details), Details below when open */
+  .wcols, .wline { display: grid; grid-template-columns: 34px minmax(0, 1fr) 38px 44px 52px 30px; gap: 6px; align-items: center; }
+  .wcols { padding: 0 2px 6px; font-size: .65rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: center; }
+  .wcols span:nth-child(2) { text-align: left; }
+  .wline { padding: 8px 2px; border-bottom: 1px solid var(--line); }
+  .wline input { width: 100%; min-width: 0; padding: 9px 2px; text-align: center; font-size: .95rem; }
+  .wline .wn { color: var(--muted); }
+  .wck { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid #3a404c; background: none; color: transparent; display: grid; place-items: center; }
+  .wck svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+  .wline.done .wck, .wline.alldone .wck { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .wline.alldone .wname { color: var(--muted); }
+  .wname { min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: var(--text); font-weight: 600; font-size: .92rem; line-height: 1.2;
+    overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .wmore { width: 30px; height: 34px; border: 0; background: none; color: var(--muted); font-size: 1.1rem; transition: transform .15s; }
+  .wmore.on { transform: rotate(180deg); color: var(--accent); }
+  .wdet { padding: 6px 0 12px 40px; border-bottom: 1px solid var(--line); }
+  .wdet .gmeta { margin: 0 0 8px; } .wdh { margin: 8px 0 6px; font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+  .wdet .gset { grid-template-columns: 46px 1fr 1fr 40px; } .wdet .gck { height: 36px; } .wnone { margin: 0 0 6px; font-size: .8rem; }
+  .wdet-btns { display: flex; gap: 14px; margin-top: 4px; } .wdet-btns .btn { width: auto; padding: 6px 0; font-size: .85rem; }
+  .gwork .gaddex { margin-top: 14px; }
   .wfoot { position: sticky; bottom: 0; margin: 12px -16px 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--card) 25%); }
   .wfoot .btn.primary { padding: 15px; font-size: 1.05rem; }
   .cel-card.record .cel-num b { font-size: 4rem; }
@@ -580,7 +609,10 @@
   .glr { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
   .glr span { flex: 1; } .glr .gs { padding: 6px 14px; }
   .bodymap { display: block; width: 100%; height: auto; margin: 4px 0 8px; } .bodymap g[data-act] { cursor: pointer; } .bodymap .bm-l:focus-visible rect { stroke: #fff; }
-  .glibbig { margin-top: 18px; padding: 15px; font-size: 1.05rem; } #view select[data-g=libownsec] { margin: 8px 0; }
+  .gaddex { border: 1.5px solid var(--accent); color: var(--accent); font-weight: 700; background: rgb(52 211 153 / .06); }
+  .gor2 { display: flex; align-items: center; gap: 10px; margin: 16px 0; color: var(--muted); font-size: .8rem; font-weight: 700; letter-spacing: .08em; }
+  .gor2::before, .gor2::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .gstart { margin-top: 14px; } #view select[data-g=libownsec] { margin: 8px 0; }
   .gi { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--muted); font: italic 700 .9rem Georgia, serif; }
   .gsheet input[data-g=wname], .gsheet input[data-g=libq] { width: 100%; box-sizing: border-box; }
   .gmus { margin: 2px 0 8px; }
@@ -1040,7 +1072,7 @@ function renderPlan() {
     // settings (the edit window: name, how often, history, archive) and a bin that deletes after a warning
     return `<div class="prow">
       <div class="prow-top"><button class="pm-name" data-act="edit" data-id="${esc(h.id)}"><span class="name">${esc(h.name)}</span><span class="note">${esc(what)}</span></button>
-        <button class="picon" data-act="edit" data-id="${esc(h.id)}" aria-label="Settings for ${esc(h.name)}">${GEAR}</button>
+        <button class="picon" data-act="edit" data-id="${esc(h.id)}" aria-label="Edit ${esc(h.name)}">${PENCIL}</button>
         <button class="picon" data-act="delete" data-id="${esc(h.id)}" aria-label="Delete ${esc(h.name)}">${BIN}</button></div>
       ${flex ? `<span class="pflex">${h.freq.times}× per week</span>` : `<div class="pdots">${WD.map((d, i) => `<button class="pm-d ${onDay(h, i) ? 'on' : ''} ${i === todayDow ? 'now' : ''}"
         data-act="pday" data-id="${esc(h.id)}" data-d="${i}" aria-pressed="${onDay(h, i)}" aria-label="${esc(h.name)} on ${FULL[i]}">${d[0]}</button>`).join('')}</div>`}
@@ -1134,8 +1166,9 @@ function renderGym() {
   const g = G(), t = today();
   if (!g.templates.length && !g.workouts.length) return `<h2>Gym</h2>
     <p class="muted">Plan your split, log your sets and watch the weights go up.</p>
-    <button class="btn primary" data-act="g-helper">Suggest a split</button>
-    <button class="btn" data-act="g-tpl" data-id="new">Create your own</button>`;
+    <div class="gopts gstart">
+      <button class="gopt" data-act="g-helper"><b>Suggest a split</b><span>Tell us how often you train; we plan the days, exercises, sets and warm-ups.</span></button>
+      <button class="gopt" data-act="g-tpl" data-id="new"><b>Create your own</b><span>Pick your training days and add your own exercises.</span></button></div>`;
   const draft = g.workouts.find(w => !w.done), tt = L.todayTemplate(data, t);
   const recent = g.workouts.filter(w => w.done).sort((x, y) => (x.day === y.day ? y.updated - x.updated : x.day < y.day ? 1 : -1)).slice(0, 10);
   const tplName = id => (g.templates.find(x => x.id === id) || {}).name;
@@ -1214,10 +1247,10 @@ function helperApply(s, own) {
   if (!split.length) return false;
   const { habit } = L.applySplit(data, own ? split : Object.assign(split, { style: helperStyle(s) }), today(), Date.now(), k => EX.byKey(k).name);
   save(); gymSheet = { kind: 'week', day: split[0].days[0] }; Sfx.play('pop');
-  toast('Split saved', `Workout habit: ${habit.freq.kind === 'daily' ? 'every day' : dayList(habit.freq.days)}`);
+  if (notifyAfterGym) { notifyAfterGym = false; ask = 'notify'; }
   return true;
 }
-const replaceOk = () => !G().templates.length || confirm('Replace your current split? Past workouts stay.');
+const replaceOk = () => (G().templates.length ? askConfirm({ title: 'Replace your split?', text: 'Your current workouts are replaced. Past workouts stay.', yes: 'Replace' }) : Promise.resolve(true));
 // My week: weekday chips on top, the chosen day's workout below. A name picked from the list shares that workout.
 function weekSheet() {
   const s = gymSheet, g = G(), day = s.day, tpl = g.templates.find(t => t.days.includes(day));
@@ -1239,7 +1272,7 @@ function weekSheet() {
       return `<li class="gitem2"><button class="gexn" data-act="g-exo" data-id="${it.ex}">${esc(exName(it.ex))}</button>
       <span class="gmv"><button data-act="g-wup" data-k="${k}" aria-label="Move up">↑</button><button data-act="g-wdown" data-k="${k}" aria-label="Move down">↓</button><button data-act="g-wdel" data-k="${k}" aria-label="Remove">×</button></span>
       ${plan}</li>`; }).join('')}</ul>
-      <button class="btn" data-act="g-wadd">+ Add exercise</button>
+      <button class="btn gaddex" data-act="g-wadd">+ Add exercise</button>
       <button class="btn link" data-act="g-wrest">Make it a rest day</button>
       <button class="btn link gdanger" data-act="g-wdelete">Delete "${esc(tpl.name)}"${also ? ' from every day' : ''}</button>` : '<p class="muted">Rest day. Type a workout name above to train on this day.</p>'}
     <button class="btn primary" data-act="g-close">Done</button>`);
@@ -1264,9 +1297,10 @@ function librarySheet() {
     <input data-g="libown" value="${esc(s.own || '')}" placeholder="Exercise name" maxlength="40" aria-label="Your own exercise name">
     <select data-g="libownsec" aria-label="Muscle it works"><option value="">Muscle it works (optional)</option>
       ${SECTIONS.map(x => `<option${s.ownSec === x ? ' selected' : ''}>${x}</option>`).join('')}</select>
-    <button class="btn" data-act="g-libown">Add my exercise</button>
+    <button class="btn gaddex" data-act="g-libown">Add my exercise</button>
     ${own.length ? `<h3 class="gh">Your exercises</h3><ul class="list glib">${own.map(e => exRow({ name: e.name, id: e.id, muscle: e.muscle })).join('')}</ul>` : ''}
-    <button class="btn primary glibbig" data-act="g-libview" data-v="map">Choose from our library</button>`);
+    <div class="gor2"><span>OR</span></div>
+    <button class="btn gaddex" data-act="g-libview" data-v="map">Choose from our library</button>`);
 }
 // the library adds to a workout template (My week) or to the open workout
 function addExerciseTo(target, exId, now) {
@@ -1283,7 +1317,6 @@ function setWeekDay(name) {
   const before = JSON.stringify((data.habits.find(x => x.id === G().habitId) || {}).freq);
   L.setDayWorkout(data, gymSheet.day, name);
   const hb = data.habits.find(x => x.id === G().habitId);
-  if (hb && JSON.stringify(hb.freq) !== before) toast('Workout habit updated', hb.freq.kind === 'daily' ? 'Every day' : dayList(hb.freq.days));
   save(); render();
 }
 
@@ -1297,7 +1330,6 @@ function gymSheetHtml() {
 function syncWorkoutHabit() {
   const before = JSON.stringify((data.habits.find(x => x.id === G().habitId) || {}).freq);
   const h = L.linkWorkoutHabit(data, today());
-  if (h && JSON.stringify(h.freq) !== before) toast('Workout habit updated', h.freq.kind === 'daily' ? 'Every day' : dayList(h.freq.days));
 }
 
 function gymAction(b) {
@@ -1312,15 +1344,16 @@ function gymAction(b) {
     case 'g-hback': s.step = HBACK[s.step] || 'days'; break;
     case 'g-hdetail': s.detail = s.detail === v ? null : v; break;
     case 'g-htype': s.type = v; s.step = 'mode'; break;
-    case 'g-hmode': if (v === 'own') { if (!replaceOk() || !helperApply(s, true)) return; } else s.step = 'style'; break;
+    case 'g-hmode': if (v === 'own') { replaceOk().then(ok => { if (ok && helperApply(s, true)) render(); }); return; } s.step = 'style'; break;
     case 'g-hauto': s.auto = v === '1'; break;
     case 'g-hmin': s.minutes = Number(v); break;
-    case 'g-hgen': { // a short "building" screen, then straight to My week
-      if (!replaceOk()) return;
-      s.step = 'loading';
-      setTimeout(() => { if (gymSheet === s && helperApply(s, false)) render(); }, calm() ? 600 : 2200);
-      break;
-    }
+    case 'g-hgen': // a short "building" screen, then straight to My week
+      replaceOk().then(ok => {
+        if (!ok) return;
+        s.step = 'loading'; render();
+        setTimeout(() => { if (gymSheet === s && helperApply(s, false)) render(); }, calm() ? 600 : 2200);
+      });
+      return;
     case 'g-tpl': { // Create your own / a split row → My week on that workout's first day (or today)
       const p = G().templates.find(x => x.id === b.dataset.id);
       gymSheet = { kind: 'week', day: p && p.days.length ? p.days[0] : L.dow(today()) };
@@ -1344,9 +1377,10 @@ function gymAction(b) {
     case 'g-wrest': setWeekDay(''); return;
     case 'g-wdelete': {
       const t = G().templates.find(x => x.days.includes(s.day));
-      if (!t || !confirm(`Delete the workout "${t.name}"? Past workouts stay.`)) return;
-      L.deleteGym(data, 'templates', t.id, now); syncWorkoutHabit(); save(); Sfx.play('remove');
-      break;
+      if (!t) return;
+      confirmThen({ title: `Delete "${t.name}"?`, text: 'It leaves every day it was on. Past workouts stay.' },
+        () => { L.deleteGym(data, 'templates', t.id, Date.now()); syncWorkoutHabit(); save(); Sfx.play('remove'); });
+      return;
     }
     case 'g-lsec': s.sec = v; break; // a muscle on the body map
     case 'g-libview': s.view = v; break;
@@ -1372,6 +1406,7 @@ function gymAction(b) {
 document.addEventListener('change', ev => {
   const g = ev.target.dataset && ev.target.dataset.g;
   if (g === 'wname' && gymSheet && gymSheet.kind === 'week') setWeekDay(ev.target.value);
+  if (g === 'mn' && gymSheet && gymSheet.kind === 'workout') render();
   if ((g === 'wsets' || g === 'wwarm') && gymSheet && gymSheet.kind === 'week') { // sets / warm-ups of one exercise in this workout
     const t = G().templates.find(x => x.days.includes(gymSheet.day)), it = t && t.items[Number(ev.target.dataset.k)];
     if (it) { it[g === 'wsets' ? 'sets' : 'warm'] = Number(ev.target.value); t.updated = Date.now(); save(); }
@@ -1394,6 +1429,7 @@ document.addEventListener('input', ev => {
   else if (f === 'hstyle') { gymSheet.style = Number(el.value); el.parentNode.querySelector('.ghint').textContent = shortHint(gymSheet.style); }
   else if (f === 'libown') gymSheet.own = el.value;
   else if (f === 'wkg' || f === 'wreps') workoutInput(el, f);
+  else if (f === 'mn' || f === 'mr' || f === 'mk') mainInput(el, f);
 });
 
 // workout screen: set rows prefilled from last time (greyed until done), saved on every change
@@ -1401,36 +1437,44 @@ const fmtSets = sets => sets.map(s => (s.warm ? 'W ' : '') + (typeof s.kg === 'n
 function workoutSheet() {
   const g = G(), w = g.workouts.find(x => x.id === gymSheet.id);
   if (!w) { gymSheet = null; return ''; }
-  const tpl = g.templates.find(t => t.id === w.tpl), hint = tplHint(tpl);
+  const tpl = g.templates.find(t => t.id === w.tpl), hint = tplHint(tpl), open = gymSheet.open || [];
   // progress: working sets done of the sets planned (warm-ups don't count)
   const planned = w.items.reduce((n, it) => n + Math.max(it.sets.filter(s => !s.warm).length, it.plan ? L.planOf(it.plan).sets : 1), 0), done = doneSets(w);
   const pct = planned ? Math.min(100, Math.round(done / planned * 100)) : 0;
+  const num = v => (typeof v === 'number' && v ? v : '');
   return gymWrap(`${tpl ? tpl.name : 'Workout'} · ${label(w.day)}`, `
     <div class="wprog"><div class="wprog-t"><b>${done} / ${planned}</b> sets done${hint ? `<span>${hint}</span>` : ''}</div>
       <div class="wbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div></div>
+    <div class="wcols" aria-hidden="true"><span></span><span>Exercise</span><span>Sets</span><span>Reps</span><span>kg</span><span></span></div>
     ${w.items.map((it, a) => {
+      // one line per exercise (the user's design): ✓, name, sets × reps × kg; Details = warm-ups + the sets left of the plan
+      const plan = it.plan ? L.planOf(it.plan) : { sets: 3, warm: 0 }, work = it.sets.filter(s => !s.warm), first = work[0] || {};
+      const n = it.n || plan.sets, mainDone = !!(it.n && first.done), isOpen = open.includes(a), name = exName(it.ex);
       const last = L.lastSets(data, it.ex, w.id), best = L.bestKg(data, it.ex, w.id);
-      // plan steppers: "Warm-ups − 1/2 +" and "Sets − 1/2 +" add or remove rows (done rows stay; older drafts: 3 / 2)
-      const plan = it.plan ? L.planOf(it.plan) : { sets: 3, warm: 2 }, nw = it.sets.filter(s => s.warm).length, ns = it.sets.length - nw;
-      const step = (warm, have, of) => `<div class="wstep"><span>${warm ? 'Warm-ups' : 'Sets'}</span>
-        <button data-act="g-rows" data-a="${a}" data-w="${warm ? 1 : ''}" data-v="${have - 1}" aria-label="One ${warm ? 'warm-up' : 'set'} less" ${have <= (warm ? 0 : 1) ? 'disabled' : ''}>−</button>
-        <b>${have}/${of}</b>
-        <button data-act="g-rows" data-a="${a}" data-w="${warm ? 1 : ''}" data-v="${have + 1}" aria-label="One ${warm ? 'warm-up' : 'set'} more" ${warm && have >= 4 ? 'disabled' : ''}>+</button></div>`;
-      let n = 0, wn = 0; // working-set number; warm-ups show W1, W2…
-      const allDone = it.sets.length && it.sets.every(s => s.done);
-      return `<div class="wex${allDone ? ' done' : ''}">
-        <div class="wex-h"><span class="wnum">${allDone ? CHECK : a + 1}</span>
-          <button class="gexn" data-act="g-exo" data-id="${it.ex}">${esc(exName(it.ex))}</button>
-          <button class="gx" data-act="g-wexdel" data-a="${a}" aria-label="Remove ${esc(exName(it.ex))}">×</button></div>
+      const allDone = it.sets.length && it.sets.every(s => s.done) && mainDone;
+      let wn = 0;
+      const row = (s, k, lbl) => `<div class="gset${s.done ? ' done' : ''}${s.warm ? ' warm' : ''}"><span>${lbl}</span>
+        <input data-g="wreps" data-a="${a}" data-k="${k}" inputmode="numeric" placeholder="reps" value="${s.reps || s.done ? s.reps : ''}" aria-label="${name} ${lbl} reps">
+        <input data-g="wkg" data-a="${a}" data-k="${k}" inputmode="decimal" placeholder="kg" value="${typeof s.kg === 'number' ? s.kg : ''}" aria-label="${name} ${lbl} kg">
+        <button class="gck" data-act="g-set" data-a="${a}" data-k="${k}" aria-label="${name} ${lbl} done" aria-pressed="${s.done}">${CHECK}</button></div>`;
+      const warmRows = it.sets.map((s, k) => (s.warm ? row(s, k, 'W' + ++wn) : '')).join('');
+      const extraRows = it.sets.map((s, k) => [s, k]).filter(([s]) => !s.warm).slice(it.n ? n : 1).map(([s, k], i) => row(s, k, `Set ${n + i + 1}`)).join('');
+      return `<div class="wline${allDone ? ' alldone' : mainDone ? ' done' : ''}">
+        <button class="wck" data-act="g-main" data-a="${a}" aria-pressed="${mainDone}" aria-label="${esc(name)}: main sets done">${CHECK}</button>
+        <button class="wname" data-act="g-exo" data-id="${it.ex}">${esc(name)}</button>
+        <input class="wn" data-g="mn" data-a="${a}" inputmode="numeric" value="${n}" aria-label="${esc(name)} sets">
+        <input data-g="mr" data-a="${a}" inputmode="numeric" placeholder="–" value="${num(first.reps)}" aria-label="${esc(name)} reps">
+        <input data-g="mk" data-a="${a}" inputmode="decimal" placeholder="–" value="${num(first.kg)}" aria-label="${esc(name)} kg">
+        <button class="wmore${isOpen ? ' on' : ''}" data-act="g-wdet" data-a="${a}" aria-expanded="${isOpen}" aria-label="${esc(name)} details">⌄</button></div>
+      ${isOpen ? `<div class="wdet">
         <p class="muted gmeta">${[last && last.length ? 'Last time: ' + fmtSets(last) : '', best !== null ? `best ${best} kg` : ''].filter(Boolean).join(' · ') || 'First time'}</p>
-        <div class="wtab"><span>Set</span><span>kg</span><span>Reps</span><span></span></div>
-        ${it.sets.map((s, k) => `<div class="gset${s.done ? ' done' : ''}${s.warm ? ' warm' : ''}"><span>${s.warm ? 'W' + ++wn : ++n}</span>
-          <input data-g="wkg" data-a="${a}" data-k="${k}" inputmode="decimal" placeholder="–" value="${typeof s.kg === 'number' ? s.kg : ''}" aria-label="${s.warm ? 'Warm-up' : 'Set'} ${s.warm ? wn : n} kg">
-          <input data-g="wreps" data-a="${a}" data-k="${k}" inputmode="numeric" placeholder="–" value="${s.reps || s.done ? s.reps : ''}" aria-label="${s.warm ? 'Warm-up' : 'Set'} ${s.warm ? wn : n} reps">
-          <button class="gck" data-act="g-set" data-a="${a}" data-k="${k}" aria-label="${s.warm ? 'Warm-up' : 'Set'} ${s.warm ? wn : n} done" aria-pressed="${s.done}">${CHECK}</button></div>`).join('')}
-        <div class="wsteps">${step(true, nw, plan.warm)}${step(false, ns, plan.sets)}</div></div>`;
+        ${plan.warm || wn ? `<p class="wdh">Warm-ups</p>${warmRows || '<p class="muted wnone">None yet</p>'}` : ''}
+        ${extraRows ? `<p class="wdh">Sets left of your plan</p>${extraRows}` : ''}
+        <div class="wdet-btns"><button class="btn link" data-act="g-rows" data-a="${a}" data-w="1" data-v="${wn + 1}" ${wn >= 4 ? 'disabled' : ''}>+ Warm-up</button>
+          <button class="btn link" data-act="g-addset" data-a="${a}">+ Set</button>
+          <button class="btn link gdanger" data-act="g-wexdel" data-a="${a}">Remove</button></div></div>` : ''}`;
     }).join('')}
-    <button class="btn wadd" data-act="g-wlib">+ Add exercise</button>
+    <button class="btn gaddex" data-act="g-wlib">+ Add exercise</button>
     <div class="wfoot"><button class="btn primary" data-act="g-finish">${w.done ? 'Save' : 'Finish workout'}</button>
       ${w.done ? '' : '<button class="btn link" data-act="g-discard">Discard workout</button>'}</div>`, 'gwork');
 }
@@ -1467,7 +1511,24 @@ function workoutAction(b) {
       save();
       return true;
     }
+    case 'g-main': { // the ✓ on the line: its sets done / not done
+      const it = w.items[a], first = it.sets.filter(x => !x.warm)[0] || {}, on = !!(it.n && first.done);
+      if (!on && !first.reps) { toast('Enter reps first'); return false; }
+      L.setMain(data, w, a, { done: !on }, now); save();
+      if (!on) { Sfx.play('tick', doneSets(w)); if (navigator.vibrate) navigator.vibrate(8); } else Sfx.play('untick');
+      return true;
+    }
+    case 'g-wdet': { // Details: warm-ups and the sets left of the plan
+      const open = gymSheet.open || [];
+      gymSheet.open = open.includes(a) ? open.filter(x => x !== a) : [...open, a];
+      const it = w.items[a], pw = it.plan ? L.planOf(it.plan).warm : 0; // opening: the planned warm-ups are there to fill in
+      if (!it.n) L.setMain(data, w, a, {}, now);
+      if (!open.includes(a) && it.sets.filter(x => x.warm).length < pw) L.setRowCount(data, w, a, true, pw, now);
+      save();
+      return true;
+    }
     case 'g-addset': {
+      if (!w.items[a].n) L.setMain(data, w, a, {}, now);
       const sets = w.items[a].sets, last = [...sets].reverse().find(s => !s.warm);
       const row = { reps: last ? last.reps : 0, done: false };
       if (last && typeof last.kg === 'number') row.kg = last.kg;
@@ -1476,20 +1537,25 @@ function workoutAction(b) {
       return true;
     }
     case 'g-wexdel':
-      if (w.items[a].sets.some(s => s.done) && !confirm(`Remove ${exName(w.items[a].ex)} and its sets from this workout?`)) return false;
-      w.items.splice(a, 1); w.updated = now; save();
-      return true;
+    { const drop = () => { w.items.splice(a, 1); w.updated = Date.now(); save(); };
+      if (!w.items[a].sets.some(s => s.done)) { drop(); return true; }
+      confirmThen({ title: `Remove ${exName(w.items[a].ex)}?`, text: 'Its sets in this workout go too.', yes: 'Remove' }, drop);
+      return false; }
     case 'g-wlib':
       gymSheet = { kind: 'library', target: { kind: 'workout', id: w.id }, view: 'own', sec: null, from: gymSheet };
       return true;
     case 'g-discard':
-      if (!confirm('Discard this workout? Its sets are not saved.')) return false;
-      L.deleteGym(data, 'workouts', w.id, now); save(); gymSheet = null; Sfx.play('remove');
-      return true;
+      confirmThen({ title: 'Discard this workout?', text: "Its sets won't be saved.", yes: 'Discard' },
+        () => { L.deleteGym(data, 'workouts', w.id, Date.now()); save(); gymSheet = null; Sfx.play('remove'); });
+      return false;
     case 'g-finish': {
       if (w.done) { w.updated = now; save(); gymSheet = null; toast('Workout saved'); return true; } // editing a past workout: no tick, no records
       const n = doneSets(w);
-      if (!n && !confirm('Finish without any completed sets?')) return false;
+      if (!n && !b.dataset.sure) { // nothing ticked: ask, then finish as if tapped again
+        askConfirm({ title: 'Finish without any sets?', text: 'Nothing is ticked as done yet.', yes: 'Finish', danger: false })
+          .then(ok => { if (ok) gymAction({ dataset: { act: 'g-finish', sure: '1' } }); });
+        return false;
+      }
       const { records } = L.finishWorkout(data, w.id, now);
       for (const it of w.items) it.sets = it.sets.filter(s => s.done); // keep only what was lifted
       w.items = w.items.filter(it => it.sets.length);
@@ -1501,6 +1567,16 @@ function workoutAction(b) {
     }
   }
   return null; // not a workout action
+}
+// the main line "sets × reps × kg" while typing (no re-render; the sets count re-renders on change for Details)
+function mainInput(el, f) {
+  const w = G().workouts.find(x => x.id === gymSheet.id), a = Number(el.dataset.a), v = el.value.trim().replace(',', '.');
+  if (!w || !w.items[a]) return;
+  let change;
+  if (f === 'mn') { const n = parseInt(v, 10); if (!(n >= 1 && n <= 12)) return; change = { n }; }
+  else if (f === 'mr') change = { reps: Math.max(0, Math.min(10000, parseInt(v, 10) || 0)) };
+  else { const kg = parseFloat(v); change = { kg: v === '' || !isFinite(kg) || kg < 0 ? null : Math.round(kg * 100) / 100 }; }
+  L.setMain(data, w, a, change, Date.now()); save();
 }
 function workoutInput(el, f) {
   const w = G().workouts.find(x => x.id === gymSheet.id);
@@ -1563,14 +1639,16 @@ function pastAction(b) {
     case 'g-past': gymSheet = { kind: 'past', id: b.dataset.id }; Sfx.play('soft'); return true;
     case 'g-pedit': gymSheet = { kind: 'workout', id: gymSheet.id }; return true;
     case 'g-pdel':
-      if (!confirm('Delete this workout? This cannot be undone.')) return false;
-      L.deleteGym(data, 'workouts', gymSheet.id, now); save(); gymSheet = null; Sfx.play('remove');
-      return true;
+    { const id = gymSheet.id;
+      confirmThen({ title: 'Delete this workout?', text: "Its sets go with it. You can't undo this." },
+        () => { L.deleteGym(data, 'workouts', id, Date.now()); save(); gymSheet = null; Sfx.play('remove'); });
+      return false; }
     case 'g-exo': gymSheet = { kind: 'exercise', id: b.dataset.id, lib: b.dataset.lib, from: gymSheet }; Sfx.play('soft'); return true;
     case 'g-exdel':
-      if (!confirm(`Delete ${exName(gymSheet.id)}? It leaves your split; past workouts keep their sets.`)) return false;
-      L.deleteGym(data, 'exercises', gymSheet.id, now); save(); gymSheet = null; Sfx.play('remove');
-      return true;
+    { const id = gymSheet.id;
+      confirmThen({ title: `Delete ${exName(id)}?`, text: 'It leaves your workouts. Past workouts keep their sets.' },
+        () => { L.deleteGym(data, 'exercises', id, Date.now()); save(); gymSheet = null; Sfx.play('remove'); });
+      return false; }
   }
   return null;
 }
@@ -1578,6 +1656,7 @@ function pastAction(b) {
 // Profile = your stats, with Settings behind the gear (the user's bottom bar: Gym, Diet, Today, Plan, Profile)
 const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>';
 const BIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+const PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg>';
 const CHART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
 function renderProfile() {
   return `<div class="ptop"><h1 class="title">Profile</h1><button class="gearb" data-tab="settings" aria-label="Settings">${GEAR}</button></div>
@@ -1600,7 +1679,7 @@ function renderSettings() {
     <h2>Notifications</h2>
     ${!canRemind() ? '<p class="muted">This browser can\'t show notifications. On Android use Chrome and install OLYX to the home screen.</p>' : `
       ${seg('setrem', ui.reminder && ui.reminder.on ? 'on' : 'off', [['on', 'On'], ['off', 'Off']])}
-      <p class="muted">${esc(remStatus || `Reminders at ${REMIND_TIMES} — only while something is still left. Once your day is complete, they stop for that day (on all your synced devices).`)}</p>`}
+      <p class="muted">${esc(remStatus || `Reminders only while something is still left. Once your day is complete, they stop for that day (on all your synced devices).`)}</p>`}
     <h2>App</h2>
     ${standalone() ? '<p class="muted">OLYX is installed on this device.</p>' : installEvt
       ? '<button class="btn primary" data-act="install">Install OLYX on this device</button>'
@@ -1744,6 +1823,24 @@ function countUp(el) {
   })(t0);
 }
 let toastTimer;
+// OLYX's own confirm (instead of the browser's): a small card over everything. confirmThen runs fn on yes, then re-renders.
+function askConfirm({ title, text = '', yes = 'Delete', danger = true }) {
+  return new Promise(done => {
+    const el = document.createElement('div');
+    el.className = 'cfm';
+    el.innerHTML = `<div class="cfm-bg"></div><div class="cfm-card" role="alertdialog" aria-modal="true" aria-labelledby="cfm-t">
+      <h3 id="cfm-t">${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}
+      <div class="cfm-btns"><button class="btn" data-cfm="0">Cancel</button><button class="btn ${danger ? 'cfm-danger' : 'primary'}" data-cfm="1">${esc(yes)}</button></div></div>`;
+    const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(false); } };
+    const close = ok => { el.remove(); document.removeEventListener('keydown', key, true); done(ok); };
+    el.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-cfm]'); if (b) close(b.dataset.cfm === '1'); else if (e.target.classList.contains('cfm-bg')) close(false); });
+    document.addEventListener('keydown', key, true);
+    document.body.appendChild(el);
+    el.querySelector('[data-cfm="1"]').focus();
+  });
+}
+const confirmThen = (opts, fn) => askConfirm(opts).then(ok => { if (ok) { fn(); render(); } });
+
 function toast(title, sub = '', icon = '') {
   const el = document.getElementById('toast');
   el.innerHTML = `${icon ? `<i class="ti">${icon}</i>` : ''}<b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`;
@@ -2000,6 +2097,7 @@ const ONBOARD_IDEAS = ['Steps', 'Sleep', 'Water', 'Workout', 'Read', 'Meditate',
   .map(n => SUGGEST.findIndex(s => s[0] === n));
 const LOGO = '<svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ee7b7"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs>'
   + '<path d="M60.7 18.8A33 33 0 1 0 81.2 39.3" fill="none" stroke="url(#lg1)" stroke-width="9.7" stroke-linecap="round"/><circle cx="73.3" cy="26.7" r="7" fill="#ecfdf5"/></svg>';
+let notifyAfterGym = false; // the welcome's notifications question, held back while you set up your workout
 let onboard = null; // { step: 0 welcome | 1 habits | 2 workout | 3 notifications, picked: [SUGGEST index] }
 // welcome (the user's design): 8 habits as clean tiles, nothing ticked ("Later" when none is picked); then the workout:
 // setting it up opens the split helper right away (notifications are asked once you're back); notifications last.
@@ -2023,7 +2121,7 @@ function renderOnboard() {
     <button class="btn" data-act="ob-own">I have my own</button>
     <button class="btn link" data-act="ob-next">Not now</button></div>`;
   return `<div class="ob ob2">${dots}<div class="am-ico">${BELL}</div>
-    <h2 class="ob-h">Never miss a day</h2><p class="muted">A short reminder at ${REMIND_TIMES}, only while something is left that day.</p>
+    <h2 class="ob-h">Never miss a day</h2><p class="muted">A gentle nudge while something is still left to do.</p>
     <button class="btn primary" data-act="ob-notify">Turn on notifications</button>
     <button class="btn link" data-act="ob-done">Not now</button></div>`;
 }
@@ -2039,10 +2137,9 @@ function onboardAction(act, b) {
   if (act === 'ob-next' && s.step < last) { s.step++; Sfx.play('soft'); return; }
   if (act === 'ob-gym' || act === 'ob-own') { // the workout right now; the notifications window waits until you close it
     finishOnboarding();
-    ask = canRemind() && wantsNotify() && !ui.notifyNo ? 'notify' : null;
-    tab = 'gym';
-    if (act === 'ob-gym') gymAction({ dataset: { act: 'g-helper' } });
-    else gymSheet = { kind: 'week', day: L.dow(today()) }; // your own workouts: My week, starting today
+    tab = 'gym'; // the Gym tab: suggest a split or create your own there
+    if (act === 'ob-own') gymSheet = { kind: 'week', day: L.dow(today()) }; // your own workouts: My week, starting today
+    notifyAfterGym = canRemind() && wantsNotify() && !ui.notifyNo; // asked once the split is saved or you leave Gym
     return;
   }
   // the end: the notifications answer is final here, so no second "Never miss a day" window afterwards
@@ -2053,7 +2150,7 @@ function onboardAction(act, b) {
 }
 function finishOnboarding() {
   onboard = null; ui.onboarded = true; saveUi(); save();
-  viewDay = today(); tab = data.habits.length ? 'today' : 'plan'; // without habits: Plan, where the ideas are
+  viewDay = today(); tab = 'plan'; // the welcome ends where you can change it all
   Sfx.play('pop');
 }
 
@@ -2086,7 +2183,7 @@ async function scheduleLocalNow() {
     const pending = (await LN().getPending()).notifications || [];
     if (pending.length) await LN().cancel({ notifications: pending.map(n => ({ id: n.id })) });
     if (!(ui.reminder && ui.reminder.on)) return;
-    await LN().createChannel({ id: 'reminders', name: 'Daily reminders', description: `${REMIND_TIMES}, only while something is left`, importance: 4 });
+    await LN().createChannel({ id: 'reminders', name: 'Daily reminders', description: 'Only while something is left', importance: 4 });
     await LN().schedule({ notifications: L.reminderPlan(data, new Date()).map(p => ({
       // isExactNotification false: otherwise the plugin opens Android's "Alarms & reminders" settings (no exact-alarm permission on purpose)
       id: p.id, title: p.title, body: p.body, channelId: 'reminders', isExactNotification: false, schedule: { at: p.at, allowWhileIdle: true } })) });
@@ -2104,7 +2201,7 @@ async function enableReminderNative(quiet) {
     ui.reminder = { on: true }; ui.doneSent = undefined; saveUi(); scheduleLocal();
     if (quiet) return;
     remStatus = '';
-    toast('Notifications on', `${REMIND_TIMES} — only while something is left`);
+    toast('Notifications on', 'Only while something is left');
   } catch (e) { if (quiet) return; remStatus = 'Could not turn on notifications: ' + e.message; toast('Notifications not on', e.message); }
   render();
 }
@@ -2135,7 +2232,7 @@ async function enableReminder(quiet = false) {
     ui.reminder = { on: true }; ui.doneSent = undefined; saveUi(); snapshot();
     if (quiet) return;
     remStatus = '';
-    toast('Notifications on', `${REMIND_TIMES} — only while something is left`);
+    toast('Notifications on', 'Only while something is left');
   } catch (e) { if (quiet) return; remStatus = 'Could not turn on notifications: ' + e.message; toast('Notifications not on', e.message); }
   render();
 }
@@ -2266,6 +2363,7 @@ document.addEventListener('click', ev => {
   if (!ev.target.closest('#tip, .dt')) hideTip();
   const b = ev.target.closest('button, .backdrop, .cel-bg, g[data-act]'); // g: labels and muscles on the body map
   if (!b) return;
+  if (b.dataset.tab && notifyAfterGym && b.dataset.tab !== 'gym') { notifyAfterGym = false; ask = 'notify'; }
   if (b.dataset.tab) { tab = b.dataset.tab; editing = detail = review = gymSheet = null; recsOpen = false; if (tab === 'today') viewDay = today(); return render(); }
   const id = b.dataset.id;
   if ((b.dataset.act || '').startsWith('g-')) return gymAction(b); // Gym tab
@@ -2295,9 +2393,8 @@ document.addEventListener('click', ev => {
       break;
     }
     case 'celclose': closeCelebration(); return;
-    case 'delete': if (h && confirm(`Delete "${h.name}" permanently?\n\nIts whole history will be removed, also on your other synced devices. This can't be undone.`)) {
-      L.deleteHabit(data, id); save(); Sfx.play('remove');
-    } break;
+    case 'delete': if (h) confirmThen({ title: `Delete "${h.name}"?`, text: "Its whole history goes too, also on your other devices. You can't undo this." },
+      () => { L.deleteHabit(data, id); editing = null; save(); Sfx.play('remove'); }); return;
     case 'pday': if (h) {
       const d = Number(b.dataset.d), cur = h.freq.kind === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : h.freq.days;
       const days = cur.includes(d) ? cur.filter(x => x !== d) : [...cur, d].sort();
@@ -2326,7 +2423,7 @@ document.addEventListener('click', ev => {
     case 'install': installApp(); return;
     case 'gnative': nativeGoogle(); return;
     case 'ask-x': dismissAsk(); break;
-    case 'ask-gymyes': ask = null; tab = 'gym'; gymAction({ dataset: { act: 'g-helper' } }); return;
+    case 'ask-gymyes': ask = null; tab = 'gym'; break;
     case 'ask-gymno': ask = null; break;
     case 'ask-account': case 'ask-merge': { const done = signinChoice; signinChoice = null; ask = null; if (done) done(b.dataset.act === 'ask-account'); break; }
     case 'ask-yes': { const was = ask; ask = null; if (was === 'notify') { ui.notifyNo = true; saveUi(); enableReminder().then(() => { pickAsk(); render(); }); } else { ui.installNo = true; saveUi(); installApp(); } break; }
@@ -2370,11 +2467,11 @@ document.addEventListener('click', ev => {
     case 'import': document.getElementById('importFile').click(); return;
     case 'syncnow': syncStatus = 'Syncing…'; syncNow(); break;
     case 'signout':
-      if (!confirm('Sign out on this device? Your habits stay here.')) return;
-      api('/account/signout').catch(() => {}).finally(() => { signedOut(); syncStatus = ''; render(); }); return;
+      askConfirm({ title: 'Sign out on this device?', text: 'Your habits stay here.', yes: 'Sign out', danger: false }).then(ok => ok &&
+      api('/account/signout').catch(() => {}).finally(() => { signedOut(); syncStatus = ''; render(); })); return;
     case 'delacct':
-      if (!confirm('Delete your habits from the OLYX server and sign out everywhere? This device keeps its copy. This cannot be undone.')) return;
-      api('/account/delete').then(() => { signedOut(); syncStatus = ''; toast('Account data deleted', 'This device keeps its copy'); render(); }, e => alert('Could not delete: ' + e.message)); return;
+      askConfirm({ title: 'Delete your account data?', text: "Your habits are removed from the OLYX server and you're signed out everywhere. This device keeps its copy. You can't undo this." }).then(ok => ok &&
+      api('/account/delete').then(() => { signedOut(); syncStatus = ''; toast('Account data deleted', 'This device keeps its copy'); render(); }, e => alert('Could not delete: ' + e.message))); return;
     default: return;
   }
   render();
@@ -2444,7 +2541,7 @@ document.getElementById('importFile').addEventListener('change', async ev => {
   try { obj = JSON.parse(await file.text()); } catch (e) { return alert('That file is not valid JSON.'); }
   if (!L.validate(obj)) return alert('That file is not an OLYX backup. Nothing was changed.');
   const days = Object.keys(obj.log).length;
-  if (!confirm(`Replace all current data with this backup (${obj.habits.length} habits, ${days} logged days)?`)) return;
+  if (!(await askConfirm({ title: 'Replace all your data?', text: `With this backup: ${obj.habits.length} habits, ${days} logged days.`, yes: 'Replace' }))) return;
   data = obj;
   save();
   render();
