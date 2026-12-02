@@ -19,6 +19,10 @@
   nav { position: fixed; inset: auto 0 0 0; display: flex; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
   nav button { flex: 1; background: none; border: 0; padding: 14px 0; color: var(--muted); font-weight: 600; }
   nav button.on { color: var(--accent); }
+  .conn { display: grid; gap: 10px; max-width: 560px; margin-top: 14px; }
+  .conn-c { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); }
+  .conn-c b { display: block; font-size: 1rem; } .conn-c small { display: block; font-size: .78rem; color: var(--muted); margin: 2px 0 6px; } .conn-c span { font-size: .8rem; color: var(--text); }
+  .conn-c em { flex: none; font-style: normal; font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); padding: 4px 10px; border-radius: 999px; border: 1px solid rgb(52 211 153 / .4); }
   nav button.main { flex: 1.2; color: var(--text); } nav button.main.on { color: var(--accent); }
   nav button.main::before { content: ''; display: block; width: 34px; height: 4px; margin: -10px auto 8px; border-radius: 0 0 4px 4px; background: transparent; }
   nav button.main.on::before { background: var(--accent); }
@@ -544,19 +548,19 @@
   .wstep button:disabled { opacity: .3; }
   .wadd { margin-top: 4px; }
   /* compact workout: one line per exercise (✓, name, sets × reps × kg, details), Details below when open */
-  .wcols, .wline { display: grid; grid-template-columns: 34px minmax(0, 1fr) 38px 44px 52px 30px; gap: 6px; align-items: center; }
+  .wcols, .wline { display: grid; grid-template-columns: 26px minmax(0, 1fr) 38px 44px 52px 30px; gap: 6px; align-items: center; }
   .wcols { padding: 0 2px 6px; font-size: .65rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: center; }
   .wcols span:nth-child(2) { text-align: left; }
   .wline { padding: 8px 2px; border-bottom: 1px solid var(--line); }
   .wline input { width: 100%; min-width: 0; padding: 9px 2px; text-align: center; font-size: .95rem; }
-  .wline .wn { color: var(--muted); }
-  .wck { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid #3a404c; background: none; color: transparent; display: grid; place-items: center; }
+  .wline input::placeholder { color: #5b6270; }
+  .wck { width: 24px; height: 24px; justify-self: center; border-radius: 50%; border: 1.5px solid #3a404c; color: transparent; display: grid; place-items: center; }
   .wck svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
   .wline.done .wck, .wline.alldone .wck { background: var(--accent); border-color: var(--accent); color: var(--bg); }
   .wline.alldone .wname { color: var(--muted); }
   .wname { min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: var(--text); font-weight: 600; font-size: .92rem; line-height: 1.2;
     overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .wmore { width: 30px; height: 34px; border: 0; background: none; color: var(--muted); font-size: 1.1rem; transition: transform .15s; }
+  .wmore { width: 30px; height: 34px; border: 0; background: none; color: var(--accent); font-size: 1.2rem; font-weight: 700; transition: transform .15s; }
   .wmore.on { transform: rotate(180deg); color: var(--accent); }
   .wdet { padding: 6px 0 12px 40px; border-bottom: 1px solid var(--line); }
   .wdet .gmeta { margin: 0 0 8px; } .wdh { margin: 8px 0 6px; font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
@@ -581,7 +585,8 @@
   .gwk { display: flex; gap: 4px; } .gwk i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: .62rem; font-weight: 700; color: var(--muted); border: 1px solid var(--line); }
   .gwk i.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
   .gtime { font-size: .8rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
-  .gdet { width: auto; align-self: flex-start; margin: 0 0 6px 14px; padding: 2px 0; font-size: .8rem; }
+  .gdet, .btn.link.gdet { width: auto; align-self: flex-start; margin: 0 0 8px 14px; padding: 2px 0; font-size: .82rem; font-weight: 700; color: var(--accent); }
+  .gsheet .prec { background: var(--bg); border-color: #2f3440; } .gsheet .rcat b { font-size: 1rem; }
   .gdetail { padding: 0 14px 12px; font-size: .82rem; color: var(--muted); } .gdetail p { margin: 0 0 4px; } .gdetail b { color: var(--text); }
   .gload { display: grid; justify-items: center; gap: 18px; padding: 40px 0 30px; text-align: center; }
   .gload-ring { width: 56px; height: 56px; border-radius: 50%; border: 4px solid rgb(52 211 153 / .2); border-top-color: var(--accent); animation: gspin .9s linear infinite; }
@@ -691,8 +696,8 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="tip" role="tooltip"></div>
 <nav>
+  <button data-tab="connect">Connect</button>
   <button data-tab="gym">Gym</button>
-  <button data-tab="diet">Diet</button>
   <button data-tab="today" class="main">Today</button>
   <button data-tab="plan">Plan</button>
   <button data-tab="profile">Profile</button>
@@ -1204,7 +1209,7 @@ function renderGym() {
         <button class="btn link" data-act="g-tpl" data-id="${p.id}">Edit workout</button></div>` : ''}
     </div>`; };
   return `<h2>Gym</h2>
-    <button class="btn primary" data-act="g-start"${!draft && tt ? ` data-id="${tt.id}"` : ''}>${draft ? 'Continue workout' : tt ? `Start workout · ${esc(tt.name)}` : 'Start workout'}</button>
+    ${draft ? '<button class="btn primary" data-act="g-start">Continue workout</button>' : ''}
     <h3 class="gh">My split</h3>
     ${g.templates.length ? `<div class="gcards2">${g.templates.map(card).join('')}</div>` : '<p class="muted">No workouts planned yet.</p>'}
     <div class="glinks"><button class="btn link" data-act="g-tpl" data-id="new">+ New workout</button><button class="btn link" data-act="g-helper">Suggest a split</button></div>
@@ -1217,9 +1222,9 @@ function renderGym() {
 // days (times a week + rest days) → split (up to 3 + "Choose for me"; days + time, Details for the rest) → mode (Suggest
 // exercises / I have my own) → style (training style + session length, Generate) → a short "building" screen → My week.
 const helperType = s => (s.type === 'auto' ? L.DEFAULT_TYPE[s.perWeek] : s.type);
-const helperMinutes = s => s.minutes || L.sessionMinutes(helperType(s)); // 0 = "Leave it to OLYX"
+const helperMinutes = s => s.minutes || L.sessionMinutes(helperType(s)); // 0 = "Leave it to us"
 const helperSplit = (s, own) => L.suggestSplit({ type: helperType(s), perWeek: s.perWeek, daysOff: s.off, minutes: helperMinutes(s), style: 2, own,
-  sets: s.sets, warm: s.warm === 'auto' ? undefined : s.warm }); // the user's working sets and warm-ups
+  sets: s.sets === 'auto' ? 2 : s.sets, warm: s.warm === 'auto' ? undefined : s.warm }); // the user's working sets and warm-ups
 const HSTEPS = { days: 'Suggest a split', split: 'Pick a split', mode: 'Exercises', style: 'Sets', loading: 'Building your split' };
 const HBACK = { split: 'days', mode: 'split', style: 'mode' };
 const LENGTHS = [[40, '30–45 min'], [52, '45–60 min'], [67, '60–75 min'], [82, '75–90 min'], [105, '90–120 min']];
@@ -1251,13 +1256,12 @@ function helperSheet() {
     ${opt('g-hmode', 'own', false, 'I have my own', 'We set up your training days. You add your exercises, sets and warm-ups in My week.')}</div>`;
   else if (s.step === 'style') body = `
     <p class="gq">Working sets per exercise</p>
-    <div class="hstep"><button data-act="g-hsets" data-v="${s.sets - 1}" aria-label="One set less" ${s.sets <= 1 ? 'disabled' : ''}>−</button>
-      <b>${s.sets}</b><button data-act="g-hsets" data-v="${s.sets + 1}" aria-label="One set more" ${s.sets >= 5 ? 'disabled' : ''}>+</button></div>
+    ${seg('g-hsets', s.sets, [['auto', 'Leave it to us'], [1, '1'], [2, '2'], [3, '3'], [4, '4']])}
     <p class="gq">Warm-up sets per exercise</p>
-    ${seg('g-hwarm', s.warm, [['auto', '1–2'], [0, 'None'], [1, '1'], [2, '2'], [3, '3']])}
+    ${seg('g-hwarm', s.warm, [['auto', 'Leave it to us'], [0, 'None'], [1, '1'], [2, '2'], [3, '3']])}
     ${s.warm === 'auto' ? '<p class="muted ghint">2 before the big lifts, 1 before the rest.</p>' : ''}
     <p class="gq">How long is a session?</p>
-    <div class="gchips">${[[0, 'Leave it to OLYX'], ...LENGTHS].map(([m, t]) => `<button class="gchip${s.minutes === m ? ' on' : ''}" data-act="g-hmin" data-v="${m}" aria-pressed="${s.minutes === m}">${t}</button>`).join('')}</div>
+    <div class="gchips">${[[0, 'Leave it to us'], ...LENGTHS].map(([m, t]) => `<button class="gchip${s.minutes === m ? ' on' : ''}" data-act="g-hmin" data-v="${m}" aria-pressed="${s.minutes === m}">${t}</button>`).join('')}</div>
     <button class="btn primary" data-act="g-hgen">Generate</button>`;
   else if (s.step === 'loading') body = `<div class="gload" role="status">
     <div class="gload-ring"></div>
@@ -1371,7 +1375,7 @@ function gymAction(b) {
   const flip = (arr, x) => arr.includes(x) ? arr.filter(y => y !== x) : [...arr, x].sort((p, q) => p - q);
   switch (b.dataset.act) {
     case 'g-close': gymSheet = (gymSheet && gymSheet.from) || null; break; // exercise detail returns to where it was opened
-    case 'g-helper': gymSheet = { kind: 'helper', step: 'days', perWeek: 3, off: [], type: null, minutes: 0, sets: 2, warm: 'auto' }; Sfx.play('soft'); break;
+    case 'g-helper': gymSheet = { kind: 'helper', step: 'days', perWeek: 3, off: [], type: null, minutes: 0, sets: 'auto', warm: 'auto' }; Sfx.play('soft'); break;
     case 'g-hper': s.perWeek = Number(v); s.type = null; break;
     case 'g-hoff': s.off = flip(s.off, Number(v)); break;
     case 'g-hnext': s.step = 'split'; s.detail = null; Sfx.play('soft'); break; // "Suggest split"
@@ -1381,7 +1385,7 @@ function gymAction(b) {
     case 'g-hmode': if (v === 'own') { replaceOk().then(ok => { if (ok && helperApply(s, true)) render(); }); return; } s.step = 'style'; break;
     case 'g-tplopen': { const cur = gymOpenTpl === undefined ? (L.todayTemplate(data, today()) || G().templates[0] || {}).id : gymOpenTpl;
       gymOpenTpl = cur === b.dataset.id ? null : b.dataset.id; break; }
-    case 'g-hsets': s.sets = Math.max(1, Math.min(5, Number(v))); break;
+    case 'g-hsets': s.sets = v === 'auto' ? 'auto' : Math.max(1, Math.min(5, Number(v))); break;
     case 'g-hwarm': s.warm = v === 'auto' ? 'auto' : Number(v); break;
     case 'g-hmin': s.minutes = Number(v); break;
     case 'g-hgen': // a short "building" screen, then straight to My week
@@ -1443,7 +1447,7 @@ function gymAction(b) {
 document.addEventListener('change', ev => {
   const g = ev.target.dataset && ev.target.dataset.g;
   if (g === 'wname' && gymSheet && gymSheet.kind === 'week') setWeekDay(ev.target.value);
-  if (g === 'mn' && gymSheet && gymSheet.kind === 'workout') render();
+  if (g === 'mn' && gymSheet && gymSheet.kind === 'workout') render(); // Details shows the sets left of the plan
   if ((g === 'wsets' || g === 'wwarm') && gymSheet && gymSheet.kind === 'week') { // sets / warm-ups of one exercise in this workout
     const t = G().templates.find(x => x.days.includes(gymSheet.day)), it = t && t.items[Number(ev.target.dataset.k)];
     if (it) { it[g === 'wsets' ? 'sets' : 'warm'] = Number(ev.target.value); t.updated = Date.now(); save(); }
@@ -1484,9 +1488,10 @@ function workoutSheet() {
       <div class="wbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div></div>
     <div class="wcols" aria-hidden="true"><span></span><span>Exercise</span><span>Sets</span><span>Reps</span><span>kg</span><span></span></div>
     ${w.items.map((it, a) => {
-      // one line per exercise (the user's design): ✓, name, sets × reps × kg; Details = warm-ups + the sets left of the plan
+      // one line per exercise (the user's design): name, sets × reps × kg; typing reps or kg ticks it; Details = warm-ups + the
+      // sets left of the plan. Until you type, last time's numbers are grey hints.
       const plan = it.plan ? L.planOf(it.plan) : { sets: 3, warm: 0 }, work = it.sets.filter(s => !s.warm), first = work[0] || {};
-      const n = it.n || plan.sets, mainDone = !!(it.n && first.done), isOpen = open.includes(a), name = exName(it.ex);
+      const n = mainN(w, it), mainDone = !!(it.n && first.done), isOpen = open.includes(a), name = exName(it.ex);
       const last = L.lastSets(data, it.ex, w.id), best = L.bestKg(data, it.ex, w.id);
       const allDone = it.sets.length && it.sets.every(s => s.done) && mainDone;
       let wn = 0;
@@ -1497,11 +1502,11 @@ function workoutSheet() {
       const warmRows = it.sets.map((s, k) => (s.warm ? row(s, k, 'W' + ++wn) : '')).join('');
       const extraRows = it.sets.map((s, k) => [s, k]).filter(([s]) => !s.warm).slice(it.n ? n : 1).map(([s, k], i) => row(s, k, `Set ${n + i + 1}`)).join('');
       return `<div class="wline${allDone ? ' alldone' : mainDone ? ' done' : ''}">
-        <button class="wck" data-act="g-main" data-a="${a}" aria-pressed="${mainDone}" aria-label="${esc(name)}: main sets done">${CHECK}</button>
+        <span class="wck" aria-hidden="true">${CHECK}</span>
         <button class="wname" data-act="g-exo" data-id="${it.ex}">${esc(name)}</button>
-        <input class="wn" data-g="mn" data-a="${a}" inputmode="numeric" value="${n}" aria-label="${esc(name)} sets">
-        <input data-g="mr" data-a="${a}" inputmode="numeric" placeholder="–" value="${num(first.reps)}" aria-label="${esc(name)} reps">
-        <input data-g="mk" data-a="${a}" inputmode="decimal" placeholder="–" value="${num(first.kg)}" aria-label="${esc(name)} kg">
+        <input data-g="mn" data-a="${a}" inputmode="numeric" value="${n}" aria-label="${esc(name)} sets">
+        <input data-g="mr" data-a="${a}" inputmode="numeric" placeholder="${num(first.reps) || '–'}" value="${it.n ? num(first.reps) : ''}" aria-label="${esc(name)} reps${mainDone ? ', done' : ''}">
+        <input data-g="mk" data-a="${a}" inputmode="decimal" placeholder="${num(first.kg) || '–'}" value="${it.n ? num(first.kg) : ''}" aria-label="${esc(name)} kg">
         <button class="wmore${isOpen ? ' on' : ''}" data-act="g-wdet" data-a="${a}" aria-expanded="${isOpen}" aria-label="${esc(name)} details">⌄</button></div>
       ${isOpen ? `<div class="wdet">
         <p class="muted gmeta">${[last && last.length ? 'Last time: ' + fmtSets(last) : '', best !== null ? `best ${best} kg` : ''].filter(Boolean).join(' · ') || 'First time'}</p>
@@ -1548,24 +1553,17 @@ function workoutAction(b) {
       save();
       return true;
     }
-    case 'g-main': { // the ✓ on the line: its sets done / not done
-      const it = w.items[a], first = it.sets.filter(x => !x.warm)[0] || {}, on = !!(it.n && first.done);
-      if (!on && !first.reps) { toast('Enter reps first'); return false; }
-      L.setMain(data, w, a, { done: !on }, now); save();
-      if (!on) { Sfx.play('tick', doneSets(w)); if (navigator.vibrate) navigator.vibrate(8); } else Sfx.play('untick');
-      return true;
-    }
     case 'g-wdet': { // Details: warm-ups and the sets left of the plan
       const open = gymSheet.open || [];
       gymSheet.open = open.includes(a) ? open.filter(x => x !== a) : [...open, a];
       const it = w.items[a], pw = it.plan ? L.planOf(it.plan).warm : 0; // opening: the planned warm-ups are there to fill in
-      if (!it.n) L.setMain(data, w, a, {}, now);
+      if (!it.n) L.setMain(data, w, a, { n: mainN(w, it) }, now);
       if (!open.includes(a) && it.sets.filter(x => x.warm).length < pw) L.setRowCount(data, w, a, true, pw, now);
       save();
       return true;
     }
     case 'g-addset': {
-      if (!w.items[a].n) L.setMain(data, w, a, {}, now);
+      if (!w.items[a].n) L.setMain(data, w, a, { n: mainN(w, w.items[a]) }, now);
       const sets = w.items[a].sets, last = [...sets].reverse().find(s => !s.warm);
       const row = { reps: last ? last.reps : 0, done: false };
       if (last && typeof last.kg === 'number') row.kg = last.kg;
@@ -1606,14 +1604,25 @@ function workoutAction(b) {
   return null; // not a workout action
 }
 // the main line "sets × reps × kg" while typing (no re-render; the sets count re-renders on change for Details)
+const mainN = (w, it) => it.n || (L.lastSets(data, it.ex, w.id) || []).filter(x => !x.warm).length || (it.plan ? L.planOf(it.plan).sets : 3);
 function mainInput(el, f) {
   const w = G().workouts.find(x => x.id === gymSheet.id), a = Number(el.dataset.a), v = el.value.trim().replace(',', '.');
   if (!w || !w.items[a]) return;
-  let change;
-  if (f === 'mn') { const n = parseInt(v, 10); if (!(n >= 1 && n <= 12)) return; change = { n }; }
-  else if (f === 'mr') change = { reps: Math.max(0, Math.min(10000, parseInt(v, 10) || 0)) };
-  else { const kg = parseFloat(v); change = { kg: v === '' || !isFinite(kg) || kg < 0 ? null : Math.round(kg * 100) / 100 }; }
-  L.setMain(data, w, a, change, Date.now()); save();
+  // the whole line at once: an empty field takes its grey hint (last time); typed reps or kg = these sets are done
+  const line = el.closest('.wline'), field = g => line.querySelector(`[data-g="${g}"]`);
+  const val = g => (field(g).value.trim() || field(g).placeholder).replace(',', '.').replace('–', '');
+  const typed = field('mr').value.trim() !== '' || field('mk').value.trim() !== '';
+  const n = parseInt(val('mn'), 10), reps = Math.max(0, Math.min(10000, parseInt(val('mr'), 10) || 0)), kg = parseFloat(val('mk'));
+  const done = typed && reps > 0;
+  L.setMain(data, w, a, { n: n >= 1 && n <= 12 ? n : mainN(w, w.items[a]), reps, kg: val('mk') === '' || !isFinite(kg) || kg < 0 ? null : Math.round(kg * 100) / 100, done }, Date.now());
+  line.classList.toggle('done', done);
+  save();
+  // the progress on top, without re-rendering (keeps the keyboard where you are)
+  const planned = w.items.reduce((t, it) => t + Math.max(it.sets.filter(x => !x.warm).length, it.plan ? L.planOf(it.plan).sets : 1), 0), d = doneSets(w);
+  const pb = document.querySelector('.wprog-t b'), bar = document.querySelector('.wbar i');
+  if (pb) pb.textContent = `${d} / ${planned}`;
+  if (bar) bar.style.width = (planned ? Math.min(100, Math.round(d / planned * 100)) : 0) + '%';
+  void v;
 }
 function workoutInput(el, f) {
   const w = G().workouts.find(x => x.id === gymSheet.id);
@@ -1702,9 +1711,19 @@ function renderProfile() {
 function renderSettingsPage() {
   return `<button class="btn link gback" data-tab="profile">‹ Profile</button><h1 class="title">Settings</h1>${renderSettings()}`;
 }
-// Diet: next on the list
-function renderDiet() {
-  return `<h1 class="title">Diet</h1><div class="pstart"><h2>Coming soon</h2><p class="muted">Meals and nutrition goals are next on our list.</p></div>`;
+// Connect (the user's idea): link the apps and watches people already use, so habits fill in by themselves and the
+// stats get richer. Nothing is linked yet; this page says what is coming.
+const CONNECTORS = [
+  ['Health Connect', 'Android phones and watches: Samsung, Pixel Watch, Garmin and more', 'Steps, sleep, calories, workouts'],
+  ['Apple Health', 'iPhone and Apple Watch', 'Steps, sleep, calories, workouts'],
+  ['Strava', 'Runs, rides and swims', 'Your Run habit ticks itself'],
+  ['Garmin Connect', 'Garmin watches', 'Runs, sleep, steps'],
+  ['Calorie trackers', 'MyFitnessPal, Cronometer and similar', 'Calories and protein for your Diet habit'],
+];
+function renderConnect() {
+  return `<h1 class="title">Connect</h1>
+    <p class="muted">Link the apps and watches you already use. Your habits tick themselves and your stats get much richer.</p>
+    <div class="conn">${CONNECTORS.map(([name, from, gives]) => `<div class="conn-c"><div><b>${name}</b><small>${from}</small><span>${gives}</span></div><em>Coming soon</em></div>`).join('')}</div>`;
 }
 function renderSettings() {
   return `
@@ -1744,7 +1763,7 @@ function render() {
   document.body.classList.toggle('onboarding', !!onboard);
   if (onboard) { view.innerHTML = renderOnboard(); applyMotion(); mountGoogle(); return; }
   const oldSheet = view.querySelector('.sheet'), sheetKey = oldSheet && oldSheet.getAttribute('aria-label'), sheetTop = oldSheet ? oldSheet.scrollTop : 0;
-  view.innerHTML = { today: renderToday, plan: renderPlan, gym: renderGym, diet: renderDiet, profile: renderProfile, stats: renderProfile, settings: renderSettingsPage }[tab]()
+  view.innerHTML = { today: renderToday, plan: renderPlan, gym: renderGym, connect: renderConnect, diet: renderConnect, profile: renderProfile, stats: renderProfile, settings: renderSettingsPage }[tab]()
     + (detail ? detailSheet() : review ? reviewSheet() : gymSheet ? gymSheetHtml() : ask ? askModal() : '');
   view.classList.toggle('wide', tab === 'plan');
   const newSheet = view.querySelector('.sheet');
@@ -2167,6 +2186,7 @@ function onboardAction(act, b) {
   if (act === 'ob-pick') { const i = Number(b.dataset.i); s.picked = s.picked.includes(i) ? s.picked.filter(x => x !== i) : [...s.picked, i]; return; }
   if (act === 'ob-next' && s.step === 1) { // add the picked habits once
     const taken = new Set(data.habits.map(h => h.name.toLowerCase()));
+    if (!s.picked.length) s.basics = true; // shown as a note in Plan at the end
     for (const i of s.picked.length ? s.picked : [0, 1, 2]) { const [name, note, f] = SUGGEST[i]; // "Later": the 3 basics, so Plan isn't empty
       if (!taken.has(name.toLowerCase())) data.habits.push({ id: L.newId(), name, note, type: 'check', freq: f || { kind: 'daily' }, created: today(), archived: false, updated: Date.now() }); }
     save();
@@ -2182,8 +2202,9 @@ function onboardAction(act, b) {
   // the end: the notifications answer is final here, so no second "Never miss a day" window afterwards
   ui.notifyNo = true; saveUi();
   if (act === 'ob-notify') enableReminder();
+  const basics = s.basics;
   finishOnboarding();
-  ask = null;
+  ask = basics ? 'basics' : null;
 }
 function finishOnboarding() {
   onboard = null; ui.onboarded = true; saveUi(); save();
@@ -2322,6 +2343,11 @@ function pickAsk() {
 // a home-screen *shortcut* (not a real install) shows Chrome's "Tap to copy the URL for this app" notification while open
 const INSTALL_STEPS = 'In Chrome tap <b>⋮</b> → <b>Install app</b>. If you only see <b>Add to Home screen</b>, tap it and choose <b>Install</b>, not "Create shortcut".';
 function askModal() {
+  if (ask === 'basics') return `<div class="backdrop"></div>
+    <div class="sheet amodal" role="dialog" aria-modal="true" aria-label="Your first habits">
+      <div class="am-ico">${LOGO}</div><h3>We picked 3 basics for you</h3>
+      <p>Steps, sleep and water. Keep them, delete them, or add your own. It's your plan.</p>
+      <button class="btn primary" data-act="ask-basicsok">Let's go</button></div>`;
   if (ask === 'gymsetup') return `<div class="backdrop"></div>
     <div class="sheet amodal" role="dialog" aria-modal="true" aria-label="Set up your workouts">
       <div class="am-ico">${DUMBBELL}</div><h3>Set up your workouts?</h3>
@@ -2461,7 +2487,7 @@ document.addEventListener('click', ev => {
     case 'gnative': nativeGoogle(); return;
     case 'ask-x': dismissAsk(); break;
     case 'ask-gymyes': ask = null; tab = 'gym'; break;
-    case 'ask-gymno': ask = null; break;
+    case 'ask-gymno': case 'ask-basicsok': ask = null; break;
     case 'ask-account': case 'ask-merge': { const done = signinChoice; signinChoice = null; ask = null; if (done) done(b.dataset.act === 'ask-account'); break; }
     case 'ask-yes': { const was = ask; ask = null; if (was === 'notify') { ui.notifyNo = true; saveUi(); enableReminder().then(() => { pickAsk(); render(); }); } else { ui.installNo = true; saveUi(); installApp(); } break; }
     case 'ask-notify': enableReminder(); return;
