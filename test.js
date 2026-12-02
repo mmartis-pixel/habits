@@ -689,4 +689,52 @@ assert.notStrictEqual(L.newId(), L.newId());
   assert.ok(/MIT/.test(EX.CREDIT));
 }
 
+// --- Health Connect: goals, auto-tick, sleep per day, merge, validate ---
+{
+  const hb = (id, name, note = '', created = '2026-11-01') => ({ id, name, note, type: 'check', freq: { kind: 'daily' }, created, archived: false });
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'Steps', '10,000 a day')), { kind: 'steps', goal: 10000 });
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'Steps', '8k')), { kind: 'steps', goal: 8000 });
+  assert.deepStrictEqual(L.healthGoal(hb('a', '12.000 steps')), { kind: 'steps', goal: 12000 });
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'Steps')), { kind: 'steps', goal: 10000 });
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'Sleep', '7+ hours')), { kind: 'sleep', goal: 420 });
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'Sleep', '7,5 h')), { kind: 'sleep', goal: 450 });
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'Sleep 8h')), { kind: 'sleep', goal: 480 });
+  assert.strictEqual(L.healthGoal(hb('a', 'Phone off before bed')), null);
+  assert.strictEqual(L.healthGoal(hb('a', 'Walk outside', '20 min')), null);
+
+  const d = { version: 1, habits: [hb('s', 'Steps', '10,000 a day'), hb('z', 'Sleep', '7+ hours'), hb('r', 'Read')], log: {}, pauses: [] };
+  assert.deepStrictEqual(L.applyHealth(d, T, { steps: 9000, sleep: 300 }, 1), []);
+  assert.deepStrictEqual(d.health[T], { steps: 9000, sleep: 300 });
+  assert.deepStrictEqual(L.applyHealth(d, T, { steps: 10400.6 }, 2), ['s']);
+  assert.deepStrictEqual(d.health[T], { steps: 10401, sleep: 300 });
+  assert.ok(L.isDone(d, 's', T) && !L.isDone(d, 'z', T));
+  L.toggle(d, 's', T, 3); // untick by hand: the next sync leaves it alone
+  assert.deepStrictEqual(L.applyHealth(d, T, { steps: 12000 }, 4), []);
+  assert.ok(!L.isDone(d, 's', T));
+  L.togglePause(d, '2026-11-18', 5); // paused day, or a day before the habit existed: no tick
+  assert.deepStrictEqual(L.applyHealth(d, '2026-11-18', { steps: 20000 }, 6), []);
+  assert.deepStrictEqual(L.applyHealth(d, '2026-10-01', { steps: 20000 }, 6), []);
+  assert.deepStrictEqual(L.applyHealth(d, T, { steps: -5, cal: NaN }, 7), []); // bad numbers ignored
+  assert.strictEqual(d.health[T].steps, 12000);
+  assert.ok(L.validate(d));
+  assert.ok(!L.validate({ ...d, health: { [T]: { steps: -1 } } }));
+  assert.ok(!L.validate({ ...d, health: { nope: { steps: 1 } } }));
+
+  // sleep: per day it ended (calendar day, so waking at 3:00 still counts), awake stages left out
+  const iso = (dd, h, m = 0) => new Date(2026, 10, dd, h, m).toISOString();
+  const sl = L.sleepByDay([
+    { value: 480, startDate: iso(18, 23), endDate: iso(19, 7) },
+    { value: 60, startDate: iso(19, 14), endDate: iso(19, 15) },
+    { value: 400, startDate: iso(19, 22), endDate: iso(20, 3), hasStageData: true, stages: [
+      { stage: 'light', startDate: iso(19, 22), endDate: iso(20, 1) }, { stage: 'awake', startDate: iso(20, 1), endDate: iso(20, 2) },
+      { stage: 'deep', startDate: iso(20, 2), endDate: iso(20, 3) }] },
+  ]);
+  assert.deepStrictEqual(sl, { '2026-11-19': 540, '2026-11-20': 240 });
+  assert.strictEqual(L.healthDay(new Date(2026, 10, 20, 1)), '2026-11-20');
+
+  const m = L.merge({ ...d, health: { [T]: { steps: 5000, sleep: 400 } } }, { ...d, health: { [T]: { steps: 7000 }, '2026-11-20': { cal: 300 } } });
+  assert.deepStrictEqual(m.health, { [T]: { steps: 7000, sleep: 400 }, '2026-11-20': { cal: 300 } });
+  assert.strictEqual(L.merge({ ...d, health: undefined }, { ...d, health: undefined }).health, undefined);
+}
+
 console.log('all tests passed');

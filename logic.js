@@ -80,6 +80,13 @@
     }
     out.pauses.sort();
     if (a.gym || b.gym) out.gym = mergeGym(a, b, deleted, out.habits);
+    if (a.health || b.health) { // daily totals only grow during a day: keep the bigger one
+      out.health = {};
+      for (const d of [a.health, b.health]) for (const [k, v] of Object.entries(d || {})) {
+        const o = out.health[k] = { ...out.health[k] };
+        for (const [f, x] of Object.entries(v)) o[f] = Math.max(o[f] || 0, x);
+      }
+    }
     return out;
   }
 
@@ -565,6 +572,50 @@
     return worst;
   }
 
+  // ---- Health Connect (Android app): daily totals data.health[day] = { steps, sleep (minutes asleep), cal }.
+  // A habit called Steps or Sleep ticks itself once the day reaches its goal, read from the name or note
+  // ("10,000 a day", "8k", "7+ hours"). Only a cell nobody touched yet: unticking by hand sticks.
+  const HEALTH_FIELDS = ['steps', 'sleep', 'cal'];
+  const healthKind = h => (/\bsteps?\b/i.test(h.name) ? 'steps' : /\bsleep/i.test(h.name) ? 'sleep' : null);
+  function healthGoal(h) {
+    const kind = healthKind(h);
+    if (!kind) return null;
+    const m = `${h.name} ${h.note || ''}`.match(/(\d+(?:[.,]\d+)*)\s*(k(?![a-z]))?/i);
+    if (kind === 'steps') {
+      const n = !m ? 0 : m[2] ? parseFloat(m[1].replace(',', '.')) * 1000 : Number(m[1].replace(/[.,]/g, ''));
+      return { kind, goal: n >= 100 && n <= 100000 ? Math.round(n) : 10000 };
+    }
+    const hours = m ? parseFloat(m[1].replace(',', '.')) : 0;
+    return { kind, goal: hours >= 3 && hours <= 14 ? Math.round(hours * 60) : 420 };
+  }
+  // the calendar day of a moment (health apps count midnight to midnight; app days end at 04:00)
+  const healthDay = date => dayKey(new Date(date.getTime() + DAY_START_HOUR * 3600e3));
+  // sleep sessions -> minutes asleep per day they ended (awake stages left out when the watch reports stages)
+  function sleepByDay(samples) {
+    const out = {};
+    for (const x of samples || []) {
+      const st = x.hasStageData && Array.isArray(x.stages) ? x.stages.filter(g => g.stage !== 'awake') : null;
+      const min = st ? st.reduce((t, g) => t + (Date.parse(g.endDate) - Date.parse(g.startDate)) / 60e3, 0) : x.value;
+      if (!(min > 0)) continue;
+      const k = healthDay(new Date(x.endDate));
+      out[k] = (out[k] || 0) + min;
+    }
+    return out;
+  }
+  function applyHealth(data, day, vals, now = Date.now()) {
+    const cur = { ...((data.health || {})[day] || {}) };
+    for (const f of HEALTH_FIELDS) if (typeof vals[f] === 'number' && isFinite(vals[f]) && vals[f] >= 0) cur[f] = Math.round(vals[f]);
+    if (Object.keys(cur).length) (data.health = data.health || {})[day] = cur;
+    const ticked = [];
+    for (const h of data.habits) {
+      const g = !h.archived && healthGoal(h);
+      if (!g || !(cur[g.kind] >= g.goal) || !eligible(data, h, day) || isDone(data, h.id, day) || (data.stamps || {})[`${day}|${h.id}`]) continue;
+      toggle(data, h.id, day, now);
+      ticked.push(h.id);
+    }
+    return ticked;
+  }
+
   function validate(o) {
     const isKey = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k);
     const int = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
@@ -575,7 +626,9 @@
       && o.pauses.every(isKey)
       && Object.entries(o.log).every(([k, v]) => isKey(k) && Array.isArray(v))
       && o.habits.every(h => h && typeof h.id === 'string' && typeof h.name === 'string' && isKey(h.created) && freqOk(h.freq))
-      && gymOk(o.gym);
+      && gymOk(o.gym)
+      && (o.health === undefined || (!!o.health && typeof o.health === 'object' && Object.entries(o.health).every(([k, v]) => isKey(k)
+        && !!v && typeof v === 'object' && Object.values(v).every(x => typeof x === 'number' && isFinite(x) && x >= 0))));
     function gymOk(g) {
       if (g === undefined) return true;
       if (!g || typeof g !== 'object') return false;
@@ -631,7 +684,7 @@
     return out;
   }
 
-  const api = { gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, setMain, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, REMIND_HOURS, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak,
+  const api = { healthKind, healthGoal, healthDay, sleepByDay, applyHealth, gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, setMain, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, REMIND_HOURS, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak,
     streak, bestStreak, percent, percentBetween, monthStats, cellStatus, weakDay, validate, newId, defaultData };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HabitLogic = api;

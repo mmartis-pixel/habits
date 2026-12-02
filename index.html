@@ -23,6 +23,11 @@
   .conn-c { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); }
   .conn-c b { display: block; font-size: 1rem; } .conn-c small { display: block; font-size: .78rem; color: var(--muted); margin: 2px 0 6px; } .conn-c span { font-size: .8rem; color: var(--text); }
   .conn-c em { flex: none; font-style: normal; font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); padding: 4px 10px; border-radius: 999px; border: 1px solid rgb(52 211 153 / .4); }
+  .conn-c.hcon { position: relative; border-color: rgb(52 211 153 / .35); } .conn-c.hcon em { position: absolute; top: 12px; right: 12px; } .conn-c.hcon > div { flex: 1; min-width: 0; }
+  .conn-c.hcon .btn.primary { margin-top: 12px; width: 100%; } .conn-c em.on { background: rgb(52 211 153 / .15); }
+  .hcv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; } .hcv p { margin: 0; padding: 10px 8px; border-radius: 12px; background: var(--bg); font-size: .72rem; color: var(--muted); text-align: center; }
+  .hcv b { display: block; font-size: 1.05rem; color: var(--text); white-space: nowrap; } .conn-c.hcon i { font-style: normal; color: var(--muted); }
+  .hcb { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; } .hcb .btn.link { width: auto; padding: 4px 0; font-size: .82rem; }
   nav button.main { flex: 1.2; color: var(--text); } nav button.main.on { color: var(--accent); }
   nav button.main::before { content: ''; display: block; width: 34px; height: 4px; margin: -10px auto 8px; border-radius: 0 0 4px 4px; background: transparent; }
   nav button.main.on::before { background: var(--accent); }
@@ -968,6 +973,17 @@ function renderToday() {
     <button class="ghost" data-act="pause">${paused ? 'Unpause this day' : 'Pause this day (sick, holiday…)'}</button>`;
 }
 
+// Health Connect daily totals as averages over the chosen range (only days that have a number)
+function healthStats(days) {
+  const vals = days.map(k => (data.health || {})[k]).filter(Boolean);
+  const avg = f => { const xs = vals.map(v => v[f]).filter(x => x != null); return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null; };
+  const s = avg('steps'), z = avg('sleep'), c = avg('cal');
+  if (s == null && z == null && c == null) return '';
+  return `<h2>Health <span class="muted">· daily average</span></h2><div class="cards">
+      <div class="card"><b>${s == null ? '—' : s.toLocaleString('en')}</b><span>Steps</span></div>
+      <div class="card"><b>${z == null ? '—' : sleepText(z)}</b><span>Sleep</span></div>
+      <div class="card"><b>${c == null ? '—' : c.toLocaleString('en')}</b><span>Active kcal</span></div></div>`;
+}
 function renderStats() {
   const t = today();
   const habits = data.habits.filter(h => !h.archived);
@@ -1022,7 +1038,7 @@ function renderStats() {
       <div class="card"><b>${pct(avg)}</b><span>Completion</span></div>
       <div class="card"><b>${perfect}</b><span>Perfect days</span></div>
       <div class="card"><b>${missed}</b><span>Missed</span></div>
-    </div>
+    </div>${healthStats(days)}
     <h2>What you did, day by day</h2>
     ${habits.length ? `<div class="mx-wrap"><table class="mx"><tr><th class="nm"></th>${head}</tr>${grid}</table></div>
     <div class="legend"><span><i class="c done"></i>Done</span><span><i class="c missed"></i>Missed</span><span><i class="c off"></i>Not scheduled</span>
@@ -1712,9 +1728,8 @@ function renderSettingsPage() {
   return `<button class="btn link gback" data-tab="profile">‹ Profile</button><h1 class="title">Settings</h1>${renderSettings()}`;
 }
 // Connect (the user's idea): link the apps and watches people already use, so habits fill in by themselves and the
-// stats get richer. Nothing is linked yet; this page says what is coming.
+// stats get richer. Health Connect works in the Android app; the rest says what is coming.
 const CONNECTORS = [
-  ['Health Connect', 'Android phones and watches: Samsung, Pixel Watch, Garmin and more', 'Steps, sleep, calories, workouts'],
   ['Apple Health', 'iPhone and Apple Watch', 'Steps, sleep, calories, workouts'],
   ['Strava', 'Runs, rides and swims', 'Your Run habit ticks itself'],
   ['Garmin Connect', 'Garmin watches', 'Runs, sleep, steps'],
@@ -1723,7 +1738,67 @@ const CONNECTORS = [
 function renderConnect() {
   return `<h1 class="title">Connect</h1>
     <p class="muted">Link the apps and watches you already use. Your habits tick themselves and your stats get much richer.</p>
-    <div class="conn">${CONNECTORS.map(([name, from, gives]) => `<div class="conn-c"><div><b>${name}</b><small>${from}</small><span>${gives}</span></div><em>Coming soon</em></div>`).join('')}</div>`;
+    <div class="conn">${healthCard()}${CONNECTORS.map(([name, from, gives]) => `<div class="conn-c"><div><b>${name}</b><small>${from}</small><span>${gives}</span></div><em>Coming soon</em></div>`).join('')}</div>`;
+}
+
+// Health Connect (Android app): reads steps, sleep and active calories. Habits called Steps / Sleep tick themselves
+// (L.applyHealth); the daily totals also show in Profile stats. Synced when the app opens or comes back.
+const HC = () => (NATIVE && Capacitor.Plugins.Health) || null;
+const HC_READ = ['steps', 'sleep', 'calories'];
+const healthOn = () => !!(HC() && ui.health && ui.health.on);
+const sleepText = m => `${Math.floor(m / 60)}h${m % 60 ? ` ${Math.round(m % 60)}m` : ''}`;
+function healthCard() {
+  const head = `<div><b>Health Connect</b><small>Android phones and watches: Samsung, Pixel Watch, Garmin and more</small>`;
+  if (!HC()) return `<div class="conn-c">${head}<span>Steps, sleep and calories. Works in the OLYX Android app.</span></div><em>Android app</em></div>`;
+  if (!healthOn()) return `<div class="conn-c hcon">${head}<span>Your Steps and Sleep habits tick themselves. Steps, sleep and calories in your stats.</span>
+    <button class="btn primary" data-act="hc-connect">Connect Health Connect</button></div></div>`;
+  const v = (data.health || {})[L.healthDay(new Date())] || {};
+  const linked = data.habits.filter(h => !h.archived && L.healthGoal(h)).map(h => {
+    const g = L.healthGoal(h);
+    return `${esc(h.name)} <i>(${g.kind === 'steps' ? g.goal.toLocaleString('en') + ' steps' : sleepText(g.goal)})</i>`;
+  });
+  return `<div class="conn-c hcon">${head}
+    <div class="hcv"><p><b>${v.steps != null ? v.steps.toLocaleString('en') : '–'}</b>steps</p><p><b>${v.sleep != null ? sleepText(v.sleep) : '–'}</b>sleep</p><p><b>${v.cal != null ? v.cal.toLocaleString('en') : '–'}</b>active kcal</p></div>
+    <span>${linked.length ? `Ticks itself: ${linked.join(', ')}` : 'Add a habit called Steps or Sleep and it ticks itself.'}</span>
+    <div class="hcb"><button class="btn link" data-act="hc-sync">Refresh</button><button class="btn link" data-act="hc-settings">Health Connect settings</button><button class="btn link" data-act="hc-off">Disconnect</button></div>
+    </div><em class="on">Connected</em></div>`;
+}
+async function healthConnect() {
+  const H = HC();
+  const av = await H.isAvailable().catch(() => ({}));
+  if (!av.available) return toast('Health Connect is not ready', 'Install or update Health Connect from Google Play, then try again.');
+  const r = await H.requestAuthorization({ read: HC_READ, write: [] }).catch(() => null);
+  if (!r || !(r.readAuthorized || []).length) return toast('No access given', 'You can connect any time.');
+  ui.health = { on: true }; saveUi();
+  await healthSync(true);
+  render();
+}
+let healthBusy = false;
+async function healthSync(loud = false) {
+  if (!healthOn() || healthBusy) return;
+  healthBusy = true;
+  try {
+    const H = HC(), end = new Date(), start = new Date(end);
+    start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - 6); // the last 7 days: catches up days the app was not opened
+    const from = L.healthDay(start), range = { startDate: start.toISOString(), endDate: end.toISOString() };
+    const sum = dataType => H.queryAggregated({ dataType, ...range, bucket: 'day', aggregation: 'sum' }).then(r => r.samples || []).catch(() => []);
+    const [steps, cal, sleep] = await Promise.all([sum('steps'), sum('calories'),
+      H.readSamples({ dataType: 'sleep', startDate: new Date(start.getTime() - 12 * 3600e3).toISOString(), endDate: range.endDate, limit: 100 }).then(r => r.samples || []).catch(() => [])]);
+    const days = {}, put = (k, f, x) => { if (k >= from) (days[k] = days[k] || {})[f] = x; };
+    const bucketDay = x => L.healthDay(new Date(Date.parse(x.startDate) + 12 * 3600e3)); // buckets start at local midnight
+    for (const x of steps) put(bucketDay(x), 'steps', x.value);
+    for (const x of cal) put(bucketDay(x), 'cal', x.value);
+    for (const [k, m] of Object.entries(L.sleepByDay(sleep))) put(k, 'sleep', m);
+    const before = JSON.stringify(data.health || {}), ticked = [];
+    for (const [k, vals] of Object.entries(days)) ticked.push(...L.applyHealth(data, k, vals, Date.now()));
+    if (ticked.length || JSON.stringify(data.health || {}) !== before) save();
+    if (ticked.length) {
+      const names = [...new Set(ticked)].map(id => (data.habits.find(h => h.id === id) || {}).name).filter(Boolean);
+      toast('Ticked from Health Connect', names.join(', '));
+      Sfx.play('tick', 1);
+    } else if (loud) toast('Health Connect synced');
+  } finally { healthBusy = false; }
+  safeRender();
 }
 function renderSettings() {
   return `
@@ -2485,6 +2560,11 @@ document.addEventListener('click', ev => {
       editing = null; save(); Sfx.play('pop'); toast('Added', name); offerGym(name); break; }
     case 'install': installApp(); return;
     case 'gnative': nativeGoogle(); return;
+    case 'hc-connect': healthConnect(); return;
+    case 'hc-sync': healthSync(true); return;
+    case 'hc-settings': HC().openHealthConnectSettings().catch(() => {}); return;
+    case 'hc-off': confirmThen({ title: 'Disconnect Health Connect?', text: 'Steps and Sleep stop ticking themselves. Days already filled in stay.', yes: 'Disconnect' },
+      () => { ui.health = { on: false }; saveUi(); }); return;
     case 'ask-x': dismissAsk(); break;
     case 'ask-gymyes': ask = null; tab = 'gym'; break;
     case 'ask-gymno': case 'ask-basicsok': ask = null; break;
@@ -2618,8 +2698,10 @@ document.addEventListener('visibilitychange', () => {
   if (t !== lastToday) { if (viewDay === lastToday) viewDay = t; lastToday = t; }
   safeRender();
   syncNow();
+  healthSync();
 });
 window.addEventListener('online', () => syncNow());
+healthSync(); // Health Connect: today's steps / sleep on every open
 
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(ok => { persisted = ok; if (tab === 'settings') render(); });
 if ('serviceWorker' in navigator && !NATIVE) { // the app ships its files inside; updates come as new app versions
