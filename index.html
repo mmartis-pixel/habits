@@ -631,11 +631,19 @@
   .gchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
   .gchip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--muted); font-weight: 600; font-size: .8rem; }
   .gchip.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .gmine { margin: 18px 0 6px; padding: 12px 14px 4px; border-radius: 14px; border: 1px dashed #2f3440; }
+  .gmine p { margin: 0 0 6px; font-size: .82rem; color: var(--muted); } .gmine span { display: block; font-size: .75rem; color: #6b7280; margin-top: 4px; }
+  .gmine .gchips { margin: 6px 0 10px; } .gmine .gchip { color: #6b7280; border-color: #2a2e37; }
+  .gmine .gchip.on { background: none; border-color: var(--muted); color: var(--text); }
   .glib { max-height: 52vh; overflow-y: auto; gap: 6px; }
   .glr { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
   .glr span { flex: 1; } .glr .gs { padding: 6px 14px; }
   .bodymap { display: block; width: 100%; height: auto; margin: 4px 0 8px; } .bodymap g[data-act] { cursor: pointer; } .bodymap .bm-l:focus-visible rect { stroke: #fff; }
   .gaddex { border: 1.5px solid var(--accent); color: var(--accent); font-weight: 700; background: rgb(52 211 153 / .06); }
+  .gsheet .gstep > .gopt { width: 100%; padding: 18px 16px; } .gsheet .gstep > .gopt b { font-size: 1.05rem; color: var(--accent); }
+  .gname { display: block; margin: 6px 0 4px; } .gname span { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 6px; }
+  .gname input { display: block; width: 100%; box-sizing: border-box; padding: 14px; font-size: 1rem; background: var(--card); border: 1px solid #3a404c; border-radius: 12px; color: var(--text); }
+  .gname input:focus { border-color: var(--accent); outline: none; }
   .gor2 { display: flex; align-items: center; gap: 10px; margin: 16px 0; color: var(--muted); font-size: .8rem; font-weight: 700; letter-spacing: .08em; }
   .gor2::before, .gor2::after { content: ''; flex: 1; height: 1px; background: var(--line); }
   .gstart { margin-top: 14px; } #view select[data-g=libownsec] { margin: 8px 0; }
@@ -1241,8 +1249,11 @@ const helperType = s => (s.type === 'auto' ? L.DEFAULT_TYPE[s.perWeek] : s.type)
 const helperMinutes = s => s.minutes || L.sessionMinutes(helperType(s)); // 0 = "Leave it to us"
 const helperSplit = (s, own) => L.suggestSplit({ type: helperType(s), perWeek: s.perWeek, daysOff: s.off, minutes: helperMinutes(s), style: 2, own,
   sets: s.sets === 'auto' ? 2 : s.sets, warm: s.warm === 'auto' ? undefined : s.warm }); // the user's working sets and warm-ups
-const HSTEPS = { days: 'Suggest a split', split: 'Pick a split', mode: 'Exercises', style: 'Sets', loading: 'Building your split' };
-const HBACK = { split: 'days', mode: 'split', style: 'mode' };
+const HSTEPS = { days: 'Suggest a split', split: 'Pick a split', mode: 'Exercises', style: 'Sets', length: 'Session length', loading: 'Building your split' };
+const HBACK = { split: 'days', mode: 'split', style: 'mode', length: 'style' };
+// quiet (grey) choices next to "Choose for me": tap one to pick it, tap it again to leave it to us
+const mineChips = (act, cur, opts) => `<div class="gchips">${opts.map(([v, t]) => { const on = String(v) === String(cur);
+  return `<button class="gchip${on ? ' on' : ''}" data-act="${act}" data-v="${on ? 'auto' : v}" aria-pressed="${on}">${t}</button>`; }).join('')}</div>`;
 const LENGTHS = [[40, '30–45 min'], [52, '45–60 min'], [67, '60–75 min'], [82, '75–90 min'], [105, '90–120 min']];
 // the week as 7 small day marks, training days lit
 const weekMarks = days => `<span class="gwk">${WD.map((d, i) => `<i class="${days.includes(i) ? 'on' : ''}">${d[0]}</i>`).join('')}</span>`;
@@ -1270,15 +1281,18 @@ function helperSheet() {
   } else if (s.step === 'mode') body = `<p class="muted">${esc(L.SPLIT_TYPES[helperType(s)].name)}</p><div class="gopts">
     ${opt('g-hmode', 'gen', false, 'Suggest exercises', 'We pick well-known exercises that are easy to learn. Not every one will suit you; swap any of them later in My week.')}
     ${opt('g-hmode', 'own', false, 'I have my own', 'We set up your training days. You add your exercises, sets and warm-ups in My week.')}</div>`;
-  else if (s.step === 'style') body = `
-    <p class="gq">Working sets per exercise</p>
-    ${seg('g-hsets', s.sets, [['auto', 'Leave it to us'], [1, '1'], [2, '2'], [3, '3'], [4, '4']])}
-    <p class="gq">Warm-up sets per exercise</p>
-    ${seg('g-hwarm', s.warm, [['auto', 'Leave it to us'], [0, 'None'], [1, '1'], [2, '2'], [3, '3']])}
-    ${s.warm === 'auto' ? '<p class="muted ghint">2 before the big lifts, 1 before the rest.</p>' : ''}
-    <p class="gq">How long is a session?</p>
-    <div class="gchips">${[[0, 'Leave it to us'], ...LENGTHS].map(([m, t]) => `<button class="gchip${s.minutes === m ? ' on' : ''}" data-act="g-hmin" data-v="${m}" aria-pressed="${s.minutes === m}">${t}</button>`).join('')}</div>
-    <button class="btn primary" data-act="g-hgen">Generate</button>`;
+  else if (s.step === 'style') { // the user: mainly leave it to us; picking your own is there, but quiet (grey)
+    const mine = s.sets !== 'auto' || s.warm !== 'auto';
+    body = `<p class="gq">We'll set your sets</p>
+    <p class="muted">2 working sets per exercise, with warm-ups before each: 2 before the big lifts, 1 before the rest.</p>
+    <div class="gmine"><p>If you like, pick them yourself</p>
+      <span>Working sets</span>${mineChips('g-hsets', s.sets, [1, 2, 3, 4].map(n => [n, String(n)]))}
+      <span>Warm-up sets</span>${mineChips('g-hwarm', s.warm, [[0, 'None'], [1, '1'], [2, '2'], [3, '3']])}</div>
+    <button class="btn primary" data-act="g-hnext2">${mine ? 'Continue' : 'Choose for me'}</button>`;
+  } else if (s.step === 'length') body = `<p class="gq">We'll fit the session to your split</p>
+    <p class="muted">About ${helperMinutes({ ...s, minutes: 0 })} minutes for ${esc(L.SPLIT_TYPES[helperType(s)].name)}.</p>
+    <div class="gmine"><p>If you like, pick the length yourself</p>${mineChips('g-hmin', s.minutes, LENGTHS)}</div>
+    <button class="btn primary" data-act="g-hgen">${s.minutes ? 'Generate' : 'Choose for me'}</button>`;
   else if (s.step === 'loading') body = `<div class="gload" role="status">
     <div class="gload-ring"></div>
     <p class="gload-t"><span>Picking exercises for you…</span><span>Ordering them so your muscles can rest…</span><span>Setting sets and warm-ups…</span></p></div>`;
@@ -1347,24 +1361,28 @@ function librarySheet() {
     <div class="gstep${fresh ? ' in' : ''}">${EX.bodyPickerSvg(s.sec)}</div>
     <div id="glibres">${libResults()}</div>`);
   const own = G().exercises.filter(isOwn);
-  return gymWrap('Add exercise', `<h3 class="gh">My own exercise</h3>
-    <input data-g="libown" value="${esc(s.own || '')}" placeholder="Exercise name" maxlength="40" aria-label="Your own exercise name">
-    <select data-g="libownsec" aria-label="Muscle it works"><option value="">Muscle it works (optional)</option>
-      ${SECTIONS.map(x => `<option${s.ownSec === x ? ' selected' : ''}>${x}</option>`).join('')}</select>
-    <button class="btn gaddex" data-act="g-libown">Add my exercise</button>
-    ${own.length ? `<h3 class="gh">Your exercises</h3><ul class="list glib">${own.map(e => exRow({ name: e.name, id: e.id, muscle: e.muscle })).join('')}</ul>` : ''}
+  // your own exercise (the user's design): name, working sets, warm-ups; no muscle picker
+  if (s.view === 'mine') return gymWrap('My exercise', `<button class="btn link gback" data-act="g-libview" data-v="own">‹ Back</button>
+    <div class="gstep${fresh ? ' in' : ''}">
+    <label class="gname"><span>Exercise name</span><input data-g="libown" value="${esc(s.own || '')}" placeholder="e.g. Cable fly" maxlength="40" autocomplete="off"></label>
+    <p class="gq">Working sets</p>${seg('g-libsets', s.sets || 2, [1, 2, 3, 4, 5].map(n => [n, String(n)]))}
+    <p class="gq">Warm-up sets</p>${seg('g-libwarm', s.warm == null ? 1 : s.warm, [[0, 'None'], [1, '1'], [2, '2'], [3, '3']])}
+    <button class="btn primary" data-act="g-libown">Add exercise</button>
+    ${own.length ? `<h3 class="gh">Or one you added before</h3><ul class="list glib">${own.map(e => exRow({ name: e.name, id: e.id, muscle: e.muscle })).join('')}</ul>` : ''}</div>`);
+  return gymWrap('Add exercise', `<div class="gstep${fresh ? ' in' : ''}">
+    <button class="gopt" data-act="g-libview" data-v="mine"><b>Add my exercise</b><span>Type its name, pick sets and warm-ups.</span></button>
     <div class="gor2"><span>OR</span></div>
-    <button class="btn gaddex" data-act="g-libview" data-v="map">Choose from our library</button>`);
+    <button class="gopt" data-act="g-libview" data-v="map"><b>Choose from our library</b><span>${EX.LIST.length} exercises, with how to do them.</span></button></div>`);
 }
-// the library adds to a workout template (My week) or to the open workout
-function addExerciseTo(target, exId, now) {
+// the library adds to a workout template (My week) or to the open workout; plan = your own sets / warm-ups
+function addExerciseTo(target, exId, now, plan) {
   const g = G();
   if (target.kind === 'tpl') {
     const t = g.templates.find(x => x.id === target.id), e = g.exercises.find(x => x.id === exId), lib = e && e.lib && EX.byKey(e.lib);
-    // a helper workout decides sets / warm-ups itself (multi-joint lifts get more warm-ups); your own: 3 sets, no warm-up
-    if (t) { t.items.push({ ex: exId, ...(Number.isInteger(t.style) ? L.helperPlan(t.style, !!(lib && lib.compound)) : { sets: 2, warm: 1 }) }); t.updated = now; }
+    // a helper workout decides sets / warm-ups itself (multi-joint lifts get more warm-ups); else 2 sets + 1 warm-up
+    if (t) { t.items.push({ ex: exId, ...(plan || (Number.isInteger(t.style) ? L.helperPlan(t.style, !!(lib && lib.compound)) : { sets: 2, warm: 1 })) }); t.updated = now; }
   }
-  else { const w = g.workouts.find(x => x.id === target.id); if (w) { w.items.push(L.workoutItem(data, exId)); w.updated = now; } }
+  else { const w = g.workouts.find(x => x.id === target.id); if (w) { w.items.push(L.workoutItem(data, exId, plan)); w.updated = now; } }
 }
 // a workout name typed or picked for the open day (applied on change, not on every key)
 function setWeekDay(name) {
@@ -1403,7 +1421,8 @@ function gymAction(b) {
       gymOpenTpl = cur === b.dataset.id ? null : b.dataset.id; break; }
     case 'g-hsets': s.sets = v === 'auto' ? 'auto' : Math.max(1, Math.min(5, Number(v))); break;
     case 'g-hwarm': s.warm = v === 'auto' ? 'auto' : Number(v); break;
-    case 'g-hmin': s.minutes = Number(v); break;
+    case 'g-hmin': s.minutes = v === 'auto' ? 0 : Number(v); break;
+    case 'g-hnext2': s.step = 'length'; Sfx.play('soft'); break; // Sets → Session length
     case 'g-hgen': // a short "building" screen, then straight to My week
       replaceOk().then(ok => {
         if (!ok) return;
@@ -1446,10 +1465,12 @@ function gymAction(b) {
       if (b.dataset.act === 'g-libown' && !name) { toast('Type a name first'); return; }
       const exId = b.dataset.id || (name && L.ensureExercise(data, name, now, lib));
       if (!exId) return;
-      if (b.dataset.act === 'g-libown' && s.ownSec) { const e = G().exercises.find(x => x.id === exId); e.muscle = s.ownSec; e.updated = now; } // the muscle it works
-      addExerciseTo(s.target, exId, now); save(); gymSheet = s.from; Sfx.play('pop');
+      const plan = s.view === 'mine' ? { sets: s.sets || 2, warm: s.warm == null ? 1 : s.warm } : undefined; // your own sets / warm-ups
+      addExerciseTo(s.target, exId, now, plan); save(); gymSheet = s.from; Sfx.play('pop');
       break;
     }
+    case 'g-libsets': s.sets = Number(v); break;
+    case 'g-libwarm': s.warm = Number(v); break;
     default: {
       const r = workoutAction(b);
       if (r === false) return;
