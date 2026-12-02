@@ -593,6 +593,15 @@ assert.notStrictEqual(L.newId(), L.newId());
   assert.deepStrictEqual(wn.sets[0], { reps: 9, done: false, warm: true });
 }
 
+// --- gym: the helper's "Sets" step: working sets and warm-ups chosen by the user ---
+{
+  const plans = sp => sp[0].items.map(i => [i.sets, i.warm]);
+  const auto = L.suggestSplit({ type: 'ul', perWeek: 4, minutes: 67, sets: 2 });  // warm-ups "1–2": 2 on multi-joint, 1 else
+  assert.deepStrictEqual(plans(auto).slice(0, 3), [[2, 2], [2, 2], [2, 1]]);
+  assert.ok(plans(L.suggestSplit({ type: 'ul', perWeek: 4, minutes: 67, sets: 3, warm: 0 })).every(([s, w]) => s === 3 && w === 0));
+  assert.ok(L.suggestSplit({ type: 'ul', perWeek: 4, minutes: 67, sets: 4 })[0].items.length < auto[0].items.length); // more sets, fewer lifts
+}
+
 // --- gym: the compact workout line "sets × reps × kg"; Details holds the rest of the plan ---
 {
   const d = Object.assign(data([daily()]), { gym: { exercises: [{ id: 'e1', name: 'Bench press', updated: 1 }],

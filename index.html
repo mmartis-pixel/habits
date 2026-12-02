@@ -320,7 +320,8 @@
   .hhist svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
   .pdots { display: flex; justify-content: space-between; max-width: 300px; }
   .pdots .pm-d { width: 32px; height: 32px; font-size: .7rem; font-weight: 700; color: var(--muted); }
-  .pdots .pm-d.on { color: var(--bg); }
+  .pdots .pm-d.on { color: var(--accent); background: rgb(52 211 153 / .14); border-color: transparent; box-shadow: none; }
+  .pdots .pm-d { border-width: 1px; border-color: var(--line); }
   .pflex { justify-self: start; font-size: .8rem; font-weight: 600; color: var(--accent); padding: 5px 12px; border-radius: 999px; border: 1px solid rgb(52 211 153 / .4); }
   #hform .ideas { margin: 0 0 4px; }
   .pstart { margin: 14px 0; padding: 16px; border-radius: 16px; border: 1px solid rgb(52 211 153 / .35); background: var(--card); max-width: 560px; }
@@ -591,7 +592,22 @@
   @keyframes gtxt { 0% { opacity: 0; transform: translateY(6px); } 10%, 28% { opacity: 1; transform: none; } 34%, 100% { opacity: 0; } }
   @keyframes gtxt-last { 0% { opacity: 0; transform: translateY(6px); } 15%, 100% { opacity: 1; transform: none; } }
   body.calm .gload-ring { animation: none; } body.calm .gload-t span { animation: none; } body.calm .gload-t span:last-child { opacity: 1; }
-  .gstyle.off { opacity: .45; } .gback { width: auto; padding: 0; margin: 0 0 6px; }
+  /* Gym: the split as cards, one open at a time with its exercises (tap one for the how-to page) */
+  .gcards2 { display: grid; gap: 10px; }
+  .gcard { border-radius: 16px; border: 1px solid var(--line); background: var(--card); overflow: hidden; } .gcard.open { border-color: rgb(52 211 153 / .45); }
+  .gcard-h { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 14px; }
+  .gcard-t { flex: 1; min-width: 0; display: grid; gap: 6px; text-align: left; background: none; border: 0; padding: 0; color: var(--text); }
+  .gcard-t b { font-size: 1.02rem; } .gcard-t em { font-style: normal; font-size: .7rem; font-weight: 700; color: var(--accent); margin-left: 6px; text-transform: uppercase; letter-spacing: .05em; }
+  .gcard-t .muted { font-size: .78rem; }
+  .gcard-b { padding: 0 12px 10px; border-top: 1px solid var(--line); }
+  .gcx { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 2px; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--text); text-align: left; }
+  .gcx-n { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: .75rem; font-weight: 700; color: var(--muted); border: 1px solid var(--line); }
+  .gcx-t { flex: 1; min-width: 0; display: grid; } .gcx-t b { font-weight: 600; font-size: .92rem; } .gcx-t small { font-size: .75rem; color: var(--muted); }
+  .gcx i { flex: none; font-style: normal; font-size: .75rem; font-weight: 700; color: var(--accent); }
+  .gcard-b .btn.link { width: auto; margin-top: 6px; padding: 6px 0; }
+  .gstyle.off { opacity: .45; }
+  .hstep { display: flex; align-items: center; gap: 18px; } .hstep b { min-width: 28px; text-align: center; font-size: 1.4rem; }
+  .hstep button { width: 46px; height: 46px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 1.4rem; font-weight: 700; } .hstep button:disabled { opacity: .3; } .gback { width: auto; padding: 0; margin: 0 0 6px; }
   .gstep.in { animation: gstep-in .22s ease-out; } @keyframes gstep-in { from { opacity: 0; transform: translateX(18px); } }
   body.calm .gstep.in { animation: none; }
   .gstyle input[type=range]:disabled { opacity: 1; }
@@ -1149,7 +1165,7 @@ const seg = (act, cur, opts) => `<div class="seg">${opts.map(([v, t]) => `<butto
 let gymSheet = null; // { kind: 'helper' | 'week' | 'library' | 'workout' | 'past' | 'exercise', ... }
 const EX = OlyxExercises; // exercise library: names, muscles, pictures (exercises.js)
 const FULLDAY = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const styleHint = st => `${st.reps} reps · ${st.rest} rest · ${st.sets} working sets`;
+const styleHint = st => `${st.reps} reps · ${st.rest} rest`;
 const tplHint = t => (t && Number.isInteger(t.style) && L.STYLES[t.style] ? styleHint(L.STYLES[t.style]) : ''); // only workouts made by the split helper
 const ORD = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 const opts = (from, to, cur, word) => Array.from({ length: to - from + 1 }, (_, i) => from + i).map(n =>
@@ -1162,6 +1178,9 @@ const gymWrap = (title, body, cls = '') => `<div class="backdrop" data-act="g-cl
   <div class="sheet gsheet ${cls}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="hs-head"><div><h3>${esc(title)}</h3></div><button class="x" data-act="g-close" aria-label="Close">×</button></div>${body}</div>`;
 const dayChips = (act, on) => `<div class="gdays">${WD.map((d, i) => `<button class="gday${on.includes(i) ? ' on' : ''}" data-act="${act}" data-v="${i}" aria-pressed="${on.includes(i)}">${d.slice(0, 2)}</button>`).join('')}</div>`;
+// the split as cards (the user: clear, and you can see how each exercise is done): name + training days + Start; open one
+// to see its exercises (sets, warm-ups) and tap any of them for the how-to page with the moving figure
+let gymOpenTpl; // the open card (default: today's workout, else the first)
 function renderGym() {
   const g = G(), t = today();
   if (!g.templates.length && !g.workouts.length) return `<h2>Gym</h2>
@@ -1172,30 +1191,36 @@ function renderGym() {
   const draft = g.workouts.find(w => !w.done), tt = L.todayTemplate(data, t);
   const recent = g.workouts.filter(w => w.done).sort((x, y) => (x.day === y.day ? y.updated - x.updated : x.day < y.day ? 1 : -1)).slice(0, 10);
   const tplName = id => (g.templates.find(x => x.id === id) || {}).name;
+  const openId = gymOpenTpl === undefined ? (tt || g.templates[0] || {}).id : gymOpenTpl;
+  const plan = it => { const p = L.planOf(it); return `${p.sets} set${p.sets === 1 ? '' : 's'}${p.warm ? ` · ${p.warm} warm-up${p.warm === 1 ? '' : 's'}` : ''}`; };
+  const card = p => { const open = p.id === openId;
+    return `<div class="gcard${open ? ' open' : ''}">
+      <div class="gcard-h"><button class="gcard-t" data-act="g-tplopen" data-id="${p.id}" aria-expanded="${open}">
+          <b>${esc(p.name)}${tt && tt.id === p.id ? ' <em>Today</em>' : ''}</b>${weekMarks(p.days)}<span class="muted">${p.items.length} exercise${p.items.length === 1 ? '' : 's'}</span></button>
+        <button class="gs" data-act="g-start" data-id="${p.id}">Start</button></div>
+      ${open ? `<div class="gcard-b">${p.items.length ? p.items.map((it, k) => `<button class="gcx" data-act="g-exo" data-id="${it.ex}">
+          <span class="gcx-n">${k + 1}</span><span class="gcx-t"><b>${esc(exName(it.ex))}</b><small>${plan(it)}</small></span><i>How to ›</i></button>`).join('')
+        : '<p class="muted">No exercises yet.</p>'}
+        <button class="btn link" data-act="g-tpl" data-id="${p.id}">Edit workout</button></div>` : ''}
+    </div>`; };
   return `<h2>Gym</h2>
     <button class="btn primary" data-act="g-start"${!draft && tt ? ` data-id="${tt.id}"` : ''}>${draft ? 'Continue workout' : tt ? `Start workout · ${esc(tt.name)}` : 'Start workout'}</button>
     <h3 class="gh">My split</h3>
-    ${g.templates.length ? `<ul class="list">${g.templates.map(p => `<li class="grow">
-      <button class="gt" data-act="g-tpl" data-id="${p.id}"><b>${esc(p.name)}</b><span class="muted">${dayList(p.days)} · ${p.items.length} exercise${p.items.length === 1 ? '' : 's'}</span></button>
-      <button class="gs" data-act="g-start" data-id="${p.id}">Start</button></li>`).join('')}</ul>` : '<p class="muted">No workouts planned yet.</p>'}
+    ${g.templates.length ? `<div class="gcards2">${g.templates.map(card).join('')}</div>` : '<p class="muted">No workouts planned yet.</p>'}
     <div class="glinks"><button class="btn link" data-act="g-tpl" data-id="new">+ New workout</button><button class="btn link" data-act="g-helper">Suggest a split</button></div>
     <h3 class="gh">Recent</h3>
     ${recent.length ? `<ul class="list">${recent.map(w => `<li><button class="gt" data-act="g-past" data-id="${w.id}">
       <b>${label(w.day)}${w.tpl && tplName(w.tpl) ? ' · ' + esc(tplName(w.tpl)) : ''}</b>
       <span class="muted">${w.items.length} exercise${w.items.length === 1 ? '' : 's'} · ${doneSets(w)} sets</span></button></li>`).join('')}</ul>` : '<p class="muted">No workouts yet.</p>'}`;
 }
-
 // split helper: one screen per step (the user's flow), Back on every step after the first.
 // days (times a week + rest days) → split (up to 3 + "Choose for me"; days + time, Details for the rest) → mode (Suggest
 // exercises / I have my own) → style (training style + session length, Generate) → a short "building" screen → My week.
 const helperType = s => (s.type === 'auto' ? L.DEFAULT_TYPE[s.perWeek] : s.type);
 const helperMinutes = s => s.minutes || L.sessionMinutes(helperType(s)); // 0 = "Leave it to OLYX"
-const helperStyle = s => (s.auto ? 2 : s.style); // "Leave it to OLYX" = the middle
-const helperSplit = (s, own) => L.suggestSplit({ type: helperType(s), perWeek: s.perWeek, daysOff: s.off, minutes: helperMinutes(s), style: helperStyle(s), own });
-// short: reps, working sets, warm-up range (no rest times, no per-lift detail)
-const shortHint = i => { const st = L.STYLES[i], w = [L.helperPlan(i, false).warm, L.helperPlan(i, true).warm];
-  return `${st.reps} reps · ${st.sets} sets · ${w[0] === w[1] ? w[0] : w.join('–')} warm-up sets`; };
-const HSTEPS = { days: 'Suggest a split', split: 'Pick a split', mode: 'Exercises', style: 'Training style', loading: 'Building your split' };
+const helperSplit = (s, own) => L.suggestSplit({ type: helperType(s), perWeek: s.perWeek, daysOff: s.off, minutes: helperMinutes(s), style: 2, own,
+  sets: s.sets, warm: s.warm === 'auto' ? undefined : s.warm }); // the user's working sets and warm-ups
+const HSTEPS = { days: 'Suggest a split', split: 'Pick a split', mode: 'Exercises', style: 'Sets', loading: 'Building your split' };
 const HBACK = { split: 'days', mode: 'split', style: 'mode' };
 const LENGTHS = [[40, '30–45 min'], [52, '45–60 min'], [67, '60–75 min'], [82, '75–90 min'], [105, '90–120 min']];
 // the week as 7 small day marks, training days lit
@@ -1225,12 +1250,12 @@ function helperSheet() {
     ${opt('g-hmode', 'gen', false, 'Suggest exercises', 'We pick well-known exercises that are easy to learn. Not every one will suit you; swap any of them later in My week.')}
     ${opt('g-hmode', 'own', false, 'I have my own', 'We set up your training days. You add your exercises, sets and warm-ups in My week.')}</div>`;
   else if (s.step === 'style') body = `
-    <div class="gstyle">
-      ${seg('g-hauto', s.auto ? 1 : 0, [[1, 'Leave it to OLYX'], [0, 'Choose myself']])}
-      ${s.auto ? '' : `
-        <input type="range" min="0" max="4" step="1" value="${s.style}" data-g="hstyle" aria-label="Training style, strength to hypertrophy">
-        <div class="gsl"><span>Strength</span><span>Hypertrophy</span></div>
-        <p class="ghint">${shortHint(s.style)}</p>`}</div>
+    <p class="gq">Working sets per exercise</p>
+    <div class="hstep"><button data-act="g-hsets" data-v="${s.sets - 1}" aria-label="One set less" ${s.sets <= 1 ? 'disabled' : ''}>−</button>
+      <b>${s.sets}</b><button data-act="g-hsets" data-v="${s.sets + 1}" aria-label="One set more" ${s.sets >= 5 ? 'disabled' : ''}>+</button></div>
+    <p class="gq">Warm-up sets per exercise</p>
+    ${seg('g-hwarm', s.warm, [['auto', '1–2'], [0, 'None'], [1, '1'], [2, '2'], [3, '3']])}
+    ${s.warm === 'auto' ? '<p class="muted ghint">2 before the big lifts, 1 before the rest.</p>' : ''}
     <p class="gq">How long is a session?</p>
     <div class="gchips">${[[0, 'Leave it to OLYX'], ...LENGTHS].map(([m, t]) => `<button class="gchip${s.minutes === m ? ' on' : ''}" data-act="g-hmin" data-v="${m}" aria-pressed="${s.minutes === m}">${t}</button>`).join('')}</div>
     <button class="btn primary" data-act="g-hgen">Generate</button>`;
@@ -1245,8 +1270,9 @@ function helperSheet() {
 function helperApply(s, own) {
   const split = helperSplit(s, own);
   if (!split.length) return false;
-  const { habit } = L.applySplit(data, own ? split : Object.assign(split, { style: helperStyle(s) }), today(), Date.now(), k => EX.byKey(k).name);
-  save(); gymSheet = { kind: 'week', day: split[0].days[0] }; Sfx.play('pop');
+  const { habit } = L.applySplit(data, own ? split : Object.assign(split, { style: 2 }), today(), Date.now(), k => EX.byKey(k).name);
+  save(); tab = 'gym'; Sfx.play('pop');
+  gymSheet = own ? { kind: 'week', day: split[0].days[0] } : null; // suggested: straight to the finished split; your own: My week to add exercises
   if (notifyAfterGym) { notifyAfterGym = false; ask = 'notify'; }
   return true;
 }
@@ -1285,13 +1311,21 @@ const secOf = e => e.sub || e.group;
 const isOwn = e => !(e.lib && EX.byKey(e.lib)) && !EX.find(e.name); // incl. exercises whose library entry was removed
 const exRow = e => `<li class="glr"><span>${esc(e.name)}${e.muscle ? `<small class="muted"> · ${esc(e.muscle)}</small>` : ''}</span>${e.lib ? `<button class="gi" data-act="g-exo" data-lib="${e.lib}" aria-label="How to do ${esc(e.name)}">i</button>` : ''}
     <button class="gs" data-act="g-libadd" ${e.lib ? `data-lib="${e.lib}"` : `data-id="${e.id}"`} aria-label="Add ${esc(e.name)}">+</button></li>`;
+// under the body map: search results while typing, else the picked muscle's exercises
+function libResults() {
+  const s = gymSheet, q = (s.q || '').trim().toLowerCase();
+  if (q) { const hits = EX.LIST.filter(e => e.name.toLowerCase().includes(q));
+    return `<h3 class="gh">Results</h3><ul class="list glib">${hits.map(e => exRow({ name: e.name, lib: e.key })).join('') || '<li class="muted">No exercises match. Add it as your own exercise.</li>'}</ul>`; }
+  return s.sec ? `<h3 class="gh">${esc(s.sec)}</h3><ul class="list glib">${EX.LIST.filter(e => secOf(e) === s.sec).map(e => exRow({ name: e.name, lib: e.key })).join('')}</ul>` : '';
+}
 function librarySheet() {
   const s = gymSheet, fresh = s.drawn !== s.view; // a new window slides in; taps inside it don't
   s.drawn = s.view;
   if (s.view === 'map') return gymWrap('Our library', `<button class="btn link gback" data-act="g-libview" data-v="own">‹ Back</button>
-    <p class="muted">Tap a muscle to see its exercises.</p>
+    <input type="search" data-g="libq" value="${esc(s.q || '')}" placeholder="Search all exercises" aria-label="Search all exercises">
+    <p class="muted">Or tap a muscle to see its exercises.</p>
     <div class="gstep${fresh ? ' in' : ''}">${EX.bodyPickerSvg(s.sec)}</div>
-    ${s.sec ? `<h3 class="gh">${esc(s.sec)}</h3><ul class="list glib">${EX.LIST.filter(e => secOf(e) === s.sec).map(e => exRow({ name: e.name, lib: e.key })).join('')}</ul>` : ''}`);
+    <div id="glibres">${libResults()}</div>`);
   const own = G().exercises.filter(isOwn);
   return gymWrap('Add exercise', `<h3 class="gh">My own exercise</h3>
     <input data-g="libown" value="${esc(s.own || '')}" placeholder="Exercise name" maxlength="40" aria-label="Your own exercise name">
@@ -1337,7 +1371,7 @@ function gymAction(b) {
   const flip = (arr, x) => arr.includes(x) ? arr.filter(y => y !== x) : [...arr, x].sort((p, q) => p - q);
   switch (b.dataset.act) {
     case 'g-close': gymSheet = (gymSheet && gymSheet.from) || null; break; // exercise detail returns to where it was opened
-    case 'g-helper': gymSheet = { kind: 'helper', step: 'days', perWeek: 3, off: [], type: null, minutes: 0, auto: true, style: 2 }; Sfx.play('soft'); break;
+    case 'g-helper': gymSheet = { kind: 'helper', step: 'days', perWeek: 3, off: [], type: null, minutes: 0, sets: 2, warm: 'auto' }; Sfx.play('soft'); break;
     case 'g-hper': s.perWeek = Number(v); s.type = null; break;
     case 'g-hoff': s.off = flip(s.off, Number(v)); break;
     case 'g-hnext': s.step = 'split'; s.detail = null; Sfx.play('soft'); break; // "Suggest split"
@@ -1345,7 +1379,10 @@ function gymAction(b) {
     case 'g-hdetail': s.detail = s.detail === v ? null : v; break;
     case 'g-htype': s.type = v; s.step = 'mode'; break;
     case 'g-hmode': if (v === 'own') { replaceOk().then(ok => { if (ok && helperApply(s, true)) render(); }); return; } s.step = 'style'; break;
-    case 'g-hauto': s.auto = v === '1'; break;
+    case 'g-tplopen': { const cur = gymOpenTpl === undefined ? (L.todayTemplate(data, today()) || G().templates[0] || {}).id : gymOpenTpl;
+      gymOpenTpl = cur === b.dataset.id ? null : b.dataset.id; break; }
+    case 'g-hsets': s.sets = Math.max(1, Math.min(5, Number(v))); break;
+    case 'g-hwarm': s.warm = v === 'auto' ? 'auto' : Number(v); break;
     case 'g-hmin': s.minutes = Number(v); break;
     case 'g-hgen': // a short "building" screen, then straight to My week
       replaceOk().then(ok => {
@@ -1426,7 +1463,7 @@ document.addEventListener('input', ev => {
   if (!f || !gymSheet) return;
   const k = Number(el.dataset.k);
   if (f === 'libownsec') gymSheet.ownSec = el.value;
-  else if (f === 'hstyle') { gymSheet.style = Number(el.value); el.parentNode.querySelector('.ghint').textContent = shortHint(gymSheet.style); }
+  else if (f === 'libq') { gymSheet.q = el.value; const r = document.getElementById('glibres'); if (r) r.innerHTML = libResults(); }
   else if (f === 'libown') gymSheet.own = el.value;
   else if (f === 'wkg' || f === 'wreps') workoutInput(el, f);
   else if (f === 'mn' || f === 'mr' || f === 'mk') mainInput(el, f);

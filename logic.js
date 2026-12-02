@@ -190,6 +190,10 @@
     Anterior: 'anterior', Posterior: 'posterior', 'Chest & back': 'chestback', 'Shoulders & arms': 'shoulderarms' };
   const PREF_DAYS = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5] };
   // the helper decides sets and warm-ups (the user's rule: compound lifts get more warm-ups than isolation)
+  const planFor = (style, multi, sets, warm) => {
+    const p = helperPlan(style, multi);
+    return { sets: count(sets, 1, 8, p.sets), warm: count(warm, 0, 4, sets === undefined ? p.warm : multi ? 2 : 1) };
+  };
   function helperPlan(style, compound) {
     if (style <= 1) return compound ? { sets: 3, warm: 3 } : { sets: 2, warm: 1 }; // strength
     return compound ? { sets: 2, warm: 2 } : { sets: 2, warm: 1 };                // balanced / hypertrophy (1–2 working)
@@ -216,7 +220,9 @@
   }
   // → [{ name, days, style, items: [{ lib, sets, warm }] }]; exercise count from session length and the style's sets × rest.
   // own = the user picks the exercises: empty workouts, no style (My week then asks sets / warm-ups per exercise)
-  function suggestSplit({ type, perWeek, daysOff = [], minutes, style = 2, own = false }) {
+  // sets / warm: the user's choice in the helper (warm 'auto' or missing = 2 on multi-joint lifts, 1 on the rest); without
+  // them the training style decides (helperPlan)
+  function suggestSplit({ type, perWeek, daysOff = [], minutes, style = 2, own = false, sets, warm }) {
     const T = SPLIT_TYPES[type || DEFAULT_TYPE[perWeek]], seq = T && T.seq[perWeek];
     const days = seq ? pickDays(perWeek, daysOff, (T.days && T.days[perWeek]) || PREF_DAYS[perWeek], seq, T.spaced) : [];
     if (days.length !== perWeek || !seq) return [];
@@ -225,12 +231,12 @@
       seq.forEach((name, i) => { let t = out.find(x => x.name === name); if (!t) out.push(t = { name, days: [], items: [] }); t.days.push(days[i]); });
       return out;
     }
-    const st = STYLES[style] || STYLES[2], per = 2 + st.setsN * (st.restMin + 1);
+    const st = STYLES[style] || STYLES[2], setsN = count(sets, 1, 8, st.setsN), per = 2 + setsN * (st.restMin + 1);
     const n = Math.max(3, Math.min(8, Math.floor((minutes - 5) / per))), out = [];
     seq.forEach((name, i) => {
       let t = out.find(x => x.name === name);
       if (!t) {
-        t = { name, days: [], style, items: pickExercises(SPLIT_KEYS[SPLIT_TYPE[name]], n).map(([lib, , multi]) => ({ lib, ...helperPlan(style, multi) })) };
+        t = { name, days: [], style, items: pickExercises(SPLIT_KEYS[SPLIT_TYPE[name]], n).map(([lib, , multi]) => ({ lib, ...planFor(style, multi, sets, warm) })) };
         out.push(t);
       }
       t.days.push(days[i]);
