@@ -197,7 +197,9 @@
     Anterior: 'anterior', Posterior: 'posterior', 'Chest & back': 'chestback', 'Shoulders & arms': 'shoulderarms' };
   const PREF_DAYS = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5] };
   // the helper decides sets and warm-ups (the user's rule: compound lifts get more warm-ups than isolation)
-  const planFor = (style, multi, sets, warm) => {
+  // sets / warm may be a range [lo, hi] (the user's "2–3"): multi-joint lifts get the top, the rest the bottom
+  const planFor = (style, multi, setsIn, warmIn) => {
+    const pick = x => (Array.isArray(x) ? x[multi ? 1 : 0] : x), sets = pick(setsIn), warm = pick(warmIn);
     const p = helperPlan(style, multi);
     return { sets: count(sets, 1, 8, p.sets), warm: count(warm, 0, 4, sets === undefined ? p.warm : multi ? 2 : 1) };
   };
@@ -238,7 +240,7 @@
       seq.forEach((name, i) => { let t = out.find(x => x.name === name); if (!t) out.push(t = { name, days: [], items: [] }); t.days.push(days[i]); });
       return out;
     }
-    const st = STYLES[style] || STYLES[2], setsN = count(sets, 1, 8, st.setsN), per = 2 + setsN * (st.restMin + 1);
+    const st = STYLES[style] || STYLES[2], setsN = count(Array.isArray(sets) ? Math.round((sets[0] + sets[1]) / 2) : sets, 1, 8, st.setsN), per = 2 + setsN * (st.restMin + 1);
     const n = Math.max(3, Math.min(8, Math.floor((minutes - 5) / per))), out = [];
     seq.forEach((name, i) => {
       let t = out.find(x => x.name === name);

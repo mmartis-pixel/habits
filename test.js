@@ -689,6 +689,14 @@ assert.notStrictEqual(L.newId(), L.newId());
   assert.ok(/MIT/.test(EX.CREDIT));
 }
 
+// --- helper ranges (the user's "2–3 sets"): multi-joint lifts get the top, the rest the bottom ---
+{
+  const r = L.suggestSplit({ type: 'ul', perWeek: 4, minutes: 67, sets: [2, 3], warm: [1, 2] });
+  const items = r.flatMap(t => t.items), multi = new Set(Object.values(L.SPLIT_KEYS).flat().filter(e => e[2]).map(e => e[0]));
+  assert.ok(items.length && items.every(i => multi.has(i.lib) ? i.sets === 3 && i.warm === 2 : i.sets === 2 && i.warm === 1));
+  assert.ok(items.some(i => multi.has(i.lib)) && items.some(i => !multi.has(i.lib)));
+}
+
 // --- Health Connect: goals, auto-tick, sleep per day, merge, validate ---
 {
   const hb = (id, name, note = '', created = '2026-11-01') => ({ id, name, note, type: 'check', freq: { kind: 'daily' }, created, archived: false });

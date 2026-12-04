@@ -631,10 +631,11 @@
   .gchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
   .gchip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--muted); font-weight: 600; font-size: .8rem; }
   .gchip.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
-  .gmine { margin: 18px 0 6px; padding: 12px 14px 4px; border-radius: 14px; border: 1px dashed #2f3440; }
-  .gmine p { margin: 0 0 6px; font-size: .82rem; color: var(--muted); } .gmine span { display: block; font-size: .75rem; color: #6b7280; margin-top: 4px; }
-  .gmine .gchips { margin: 6px 0 10px; } .gmine .gchip { color: #6b7280; border-color: #2a2e37; }
-  .gmine .gchip.on { background: none; border-color: var(--muted); color: var(--text); }
+  .gmine { margin: 18px 0 8px; padding: 14px 14px 6px; border-radius: 16px; border: 1px solid #3a404c; background: var(--card); box-shadow: 0 6px 18px rgb(0 0 0 / .25); }
+  .gmine p { margin: 0 0 8px; font-size: .9rem; font-weight: 700; color: var(--text); } .gmine span { display: block; font-size: .78rem; color: var(--muted); margin-top: 6px; }
+  .gmine .gchips { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 8px; margin: 6px 0 12px; }
+  .gmine .gchip { padding: 10px 6px; font-size: .9rem; color: var(--text); border-color: #3a404c; background: var(--bg); }
+  .gmine .gchip.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
   .glib { max-height: 52vh; overflow-y: auto; gap: 6px; }
   .glr { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
   .glr span { flex: 1; } .glr .gs { padding: 6px 14px; }
@@ -1248,7 +1249,9 @@ function renderGym() {
 const helperType = s => (s.type === 'auto' ? L.DEFAULT_TYPE[s.perWeek] : s.type);
 const helperMinutes = s => s.minutes || L.sessionMinutes(helperType(s)); // 0 = "Leave it to us"
 const helperSplit = (s, own) => L.suggestSplit({ type: helperType(s), perWeek: s.perWeek, daysOff: s.off, minutes: helperMinutes(s), style: 2, own,
-  sets: s.sets === 'auto' ? 2 : s.sets, warm: s.warm === 'auto' ? undefined : s.warm }); // the user's working sets and warm-ups
+  sets: s.sets === 'auto' ? 2 : rangeOf(s.sets), warm: s.warm === 'auto' ? undefined : rangeOf(s.warm) }); // the user's ranges, e.g. '2-3'
+const rangeOf = v => String(v).split('-').map(Number);
+const RANGES = [['1-2', '1–2'], ['2-3', '2–3'], ['3-4', '3–4']];
 const HSTEPS = { days: 'Suggest a split', split: 'Pick a split', mode: 'Exercises', style: 'Sets', length: 'Session length', loading: 'Building your split' };
 const HBACK = { split: 'days', mode: 'split', style: 'mode', length: 'style' };
 // quiet (grey) choices next to "Choose for me": tap one to pick it, tap it again to leave it to us
@@ -1286,8 +1289,8 @@ function helperSheet() {
     body = `<p class="gq">We'll set your sets</p>
     <p class="muted">2 working sets per exercise, with warm-ups before each: 2 before the big lifts, 1 before the rest.</p>
     <div class="gmine"><p>If you like, pick them yourself</p>
-      <span>Working sets</span>${mineChips('g-hsets', s.sets, [1, 2, 3, 4].map(n => [n, String(n)]))}
-      <span>Warm-up sets</span>${mineChips('g-hwarm', s.warm, [[0, 'None'], [1, '1'], [2, '2'], [3, '3']])}</div>
+      <span>Working sets</span>${mineChips('g-hsets', s.sets, RANGES)}
+      <span>Warm-up sets</span>${mineChips('g-hwarm', s.warm, RANGES)}</div>
     <button class="btn primary" data-act="g-hnext2">${mine ? 'Continue' : 'Choose for me'}</button>`;
   } else if (s.step === 'length') body = `<p class="gq">We'll fit the session to your split</p>
     <p class="muted">About ${helperMinutes({ ...s, minutes: 0 })} minutes for ${esc(L.SPLIT_TYPES[helperType(s)].name)}.</p>
@@ -1419,8 +1422,8 @@ function gymAction(b) {
     case 'g-hmode': if (v === 'own') { replaceOk().then(ok => { if (ok && helperApply(s, true)) render(); }); return; } s.step = 'style'; break;
     case 'g-tplopen': { const cur = gymOpenTpl === undefined ? (L.todayTemplate(data, today()) || G().templates[0] || {}).id : gymOpenTpl;
       gymOpenTpl = cur === b.dataset.id ? null : b.dataset.id; break; }
-    case 'g-hsets': s.sets = v === 'auto' ? 'auto' : Math.max(1, Math.min(5, Number(v))); break;
-    case 'g-hwarm': s.warm = v === 'auto' ? 'auto' : Number(v); break;
+    case 'g-hsets': s.sets = v; break; // 'auto' or a range like '2-3'
+    case 'g-hwarm': s.warm = v; break;
     case 'g-hmin': s.minutes = v === 'auto' ? 0 : Number(v); break;
     case 'g-hnext2': s.step = 'length'; Sfx.play('soft'); break; // Sets → Session length
     case 'g-hgen': // a short "building" screen, then straight to My week
