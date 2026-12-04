@@ -634,6 +634,7 @@
   .gmine { margin: 18px 0 8px; padding: 14px 14px 6px; border-radius: 16px; border: 1px solid #3a404c; background: var(--card); box-shadow: 0 6px 18px rgb(0 0 0 / .25); }
   .gmine p { margin: 0 0 8px; font-size: .9rem; font-weight: 700; color: var(--text); } .gmine span { display: block; font-size: .78rem; color: var(--muted); margin-top: 6px; }
   .gmine .gchips { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 8px; margin: 6px 0 12px; }
+  .gmine .gchips.g4 { grid-template-columns: repeat(4, 1fr); }
   .gmine .gchip { padding: 10px 6px; font-size: .9rem; color: var(--text); border-color: #3a404c; background: var(--bg); }
   .gmine .gchip.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
   .glib { max-height: 52vh; overflow-y: auto; gap: 6px; }
@@ -1250,12 +1251,12 @@ const helperType = s => (s.type === 'auto' ? L.DEFAULT_TYPE[s.perWeek] : s.type)
 const helperMinutes = s => s.minutes || L.sessionMinutes(helperType(s)); // 0 = "Leave it to us"
 const helperSplit = (s, own) => L.suggestSplit({ type: helperType(s), perWeek: s.perWeek, daysOff: s.off, minutes: helperMinutes(s), style: 2, own,
   sets: s.sets === 'auto' ? 2 : rangeOf(s.sets), warm: s.warm === 'auto' ? undefined : rangeOf(s.warm) }); // the user's ranges, e.g. '2-3'
-const rangeOf = v => String(v).split('-').map(Number);
+const rangeOf = v => { const r = String(v).split('-').map(Number); return r.length > 1 ? r : [r[0], r[0]]; }; // '0' = no warm-ups
 const RANGES = [['1-2', '1–2'], ['2-3', '2–3'], ['3-4', '3–4']];
 const HSTEPS = { days: 'Suggest a split', split: 'Pick a split', mode: 'Exercises', style: 'Sets', length: 'Session length', loading: 'Building your split' };
 const HBACK = { split: 'days', mode: 'split', style: 'mode', length: 'style' };
 // quiet (grey) choices next to "Choose for me": tap one to pick it, tap it again to leave it to us
-const mineChips = (act, cur, opts) => `<div class="gchips">${opts.map(([v, t]) => { const on = String(v) === String(cur);
+const mineChips = (act, cur, opts, cls = '') => `<div class="gchips${cls}">${opts.map(([v, t]) => { const on = String(v) === String(cur);
   return `<button class="gchip${on ? ' on' : ''}" data-act="${act}" data-v="${on ? 'auto' : v}" aria-pressed="${on}">${t}</button>`; }).join('')}</div>`;
 const LENGTHS = [[40, '30–45 min'], [52, '45–60 min'], [67, '60–75 min'], [82, '75–90 min'], [105, '90–120 min']];
 // the week as 7 small day marks, training days lit
@@ -1290,7 +1291,7 @@ function helperSheet() {
     <p class="muted">2 working sets per exercise, with warm-ups before each: 2 before the big lifts, 1 before the rest.</p>
     <div class="gmine"><p>If you like, pick them yourself</p>
       <span>Working sets</span>${mineChips('g-hsets', s.sets, RANGES)}
-      <span>Warm-up sets</span>${mineChips('g-hwarm', s.warm, RANGES)}</div>
+      <span>Warm-up sets</span>${mineChips('g-hwarm', s.warm, [['0', 'None'], ...RANGES], ' g4')}</div>
     <button class="btn primary" data-act="g-hnext2">${mine ? 'Continue' : 'Choose for me'}</button>`;
   } else if (s.step === 'length') body = `<p class="gq">We'll fit the session to your split</p>
     <p class="muted">About ${helperMinutes({ ...s, minutes: 0 })} minutes for ${esc(L.SPLIT_TYPES[helperType(s)].name)}.</p>

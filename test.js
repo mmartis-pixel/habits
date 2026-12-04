@@ -695,6 +695,8 @@ assert.notStrictEqual(L.newId(), L.newId());
   const items = r.flatMap(t => t.items), multi = new Set(Object.values(L.SPLIT_KEYS).flat().filter(e => e[2]).map(e => e[0]));
   assert.ok(items.length && items.every(i => multi.has(i.lib) ? i.sets === 3 && i.warm === 2 : i.sets === 2 && i.warm === 1));
   assert.ok(items.some(i => multi.has(i.lib)) && items.some(i => !multi.has(i.lib)));
+  const none = L.suggestSplit({ type: 'ul', perWeek: 4, minutes: 67, sets: [2, 3], warm: [0, 0] }).flatMap(t => t.items); // "None"
+  assert.ok(none.length && none.every(i => i.warm === 0));
 }
 
 // --- Health Connect: goals, auto-tick, sleep per day, merge, validate ---
