@@ -28,6 +28,7 @@
   .hcv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; } .hcv p { margin: 0; padding: 10px 8px; border-radius: 12px; background: var(--bg); font-size: .72rem; color: var(--muted); text-align: center; }
   .hcv b { display: block; font-size: 1.05rem; color: var(--text); white-space: nowrap; } .conn-c.hcon i { font-style: normal; color: var(--muted); }
   .hcb { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; } .hcb .btn.link { width: auto; padding: 4px 0; font-size: .82rem; }
+  .conn h2 { margin: 14px 0 0; } .conn > p.muted { margin: 0; } .conn-c small.how { margin: 8px 0 0; font-size: .72rem; line-height: 1.4; }
   nav button.main { flex: 1.2; color: var(--text); } nav button.main.on { color: var(--accent); }
   nav button.main::before { content: ''; display: block; width: 34px; height: 4px; margin: -10px auto 8px; border-radius: 0 0 4px 4px; background: transparent; }
   nav button.main.on::before { background: var(--accent); }
@@ -992,11 +993,15 @@ function healthStats(days) {
   const vals = days.map(k => (data.health || {})[k]).filter(Boolean);
   const avg = f => { const xs = vals.map(v => v[f]).filter(x => x != null); return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null; };
   const s = avg('steps'), z = avg('sleep'), c = avg('cal');
-  if (s == null && z == null && c == null) return '';
+  const w = [...vals].reverse().map(v => v.weight).find(x => x != null); // latest weight, not an average
+  const more = [[avg('active'), x => `${x} min`, 'Workout'], [avg('water'), litres, 'Water'], [avg('food'), x => x.toLocaleString('en'), 'kcal eaten'],
+    [avg('protein'), x => `${x} g`, 'Protein'], [avg('mind'), x => `${x} min`, 'Mindful'], [w, x => `${x} kg`, 'Weight, latest']]
+    .filter(([x]) => x != null).map(([x, f, l]) => `<div class="card"><b>${f(x)}</b><span>${l}</span></div>`).join('');
+  if (s == null && z == null && c == null && !more) return '';
   return `<h2>Health <span class="muted">· daily average</span></h2><div class="cards">
       <div class="card"><b>${s == null ? '—' : s.toLocaleString('en')}</b><span>Steps</span></div>
       <div class="card"><b>${z == null ? '—' : sleepText(z)}</b><span>Sleep</span></div>
-      <div class="card"><b>${c == null ? '—' : c.toLocaleString('en')}</b><span>Active kcal</span></div></div>`;
+      <div class="card"><b>${c == null ? '—' : c.toLocaleString('en')}</b><span>Active kcal</span></div>${more}</div>`;
 }
 function renderStats() {
   const t = today();
@@ -1759,38 +1764,51 @@ function renderSettingsPage() {
   return `<button class="btn link gback" data-tab="profile">‹ Profile</button><h1 class="title">Settings</h1>${renderSettings()}`;
 }
 // Connect (the user's idea): link the apps and watches people already use, so habits fill in by themselves and the
-// stats get richer. Health Connect works in the Android app; the rest says what is coming.
+// stats get richer. Everything on Android flows through Health Connect: each app below writes into it, OLYX reads it.
+// ponytail: no direct per-app APIs (Strava/Garmin need their own developer keys and a server); add when asked.
 const CONNECTORS = [
-  ['Apple Health', 'iPhone and Apple Watch', 'Steps, sleep, calories, workouts'],
-  ['Strava', 'Runs, rides and swims', 'Your Run habit ticks itself'],
-  ['Garmin Connect', 'Garmin watches', 'Runs, sleep, steps'],
-  ['Calorie trackers', 'MyFitnessPal, Cronometer and similar', 'Calories and protein for your Diet habit'],
+  ['Garmin Connect', 'Garmin watches', 'Runs, walks, sleep, steps', 'Garmin Connect app › More › Settings › Connected apps › Health Connect › allow all'],
+  ['Samsung Health', 'Galaxy phones and watches', 'Steps, sleep, workouts, water', 'Samsung Health › Settings › Health Connect › allow all'],
+  ['Fitbit and Pixel Watch', 'Fitbit app', 'Steps, sleep, workouts', 'Fitbit app › You › Settings › Health Connect › turn on'],
+  ['Strava', 'Runs, rides and swims', 'Your Run habit ticks itself', 'Strava › Settings › Applications, services and devices › Health Connect › allow'],
+  ['Calorie trackers', 'MyFitnessPal, Cronometer and similar', 'Calories, protein and water', 'In the app: Settings › Connected apps › Health Connect › allow nutrition and water'],
+  ['Oura, Withings, Polar', 'Rings, scales, watches', 'Sleep, weight, workouts', 'In the app: Settings › Health Connect › allow'],
 ];
 function renderConnect() {
+  const via = HC() ? `<em${healthOn() ? ' class="on"' : ''}>${healthOn() ? 'Ready' : 'Connect above'}</em>` : '<em>Android app</em>';
   return `<h1 class="title">Connect</h1>
     <p class="muted">Link the apps and watches you already use. Your habits tick themselves and your stats get much richer.</p>
-    <div class="conn">${healthCard()}${CONNECTORS.map(([name, from, gives]) => `<div class="conn-c"><div><b>${name}</b><small>${from}</small><span>${gives}</span></div><em>Coming soon</em></div>`).join('')}</div>`;
+    <div class="conn">${healthCard()}
+    <h2>Through Health Connect</h2>
+    <p class="muted">These apps send their data to Health Connect. Turn it on once in the app, OLYX picks it up from there.</p>
+    ${CONNECTORS.map(([name, from, gives, how]) => `<div class="conn-c"><div><b>${name}</b><small>${from}</small><span>${gives}</span><small class="how">${how}</small></div>${via}</div>`).join('')}
+    <div class="conn-c"><div><b>Apple Health</b><small>iPhone and Apple Watch</small><span>Needs an OLYX iPhone app. Not yet.</span></div><em>Later</em></div></div>`;
 }
 
-// Health Connect (Android app): reads steps, sleep and active calories. Habits called Steps / Sleep tick themselves
-// (L.applyHealth); the daily totals also show in Profile stats. Synced when the app opens or comes back.
+// Health Connect (Android app): reads steps, sleep, calories, workouts, water, food, mindfulness and weight. Habits
+// like Steps / Sleep / Run / Water / Meditate tick themselves (L.applyHealth); the daily totals also show in Profile
+// stats. Synced when the app opens or comes back. ui.health.v 2 = asked for the full list (v1 only had 3 types).
 const HC = () => (NATIVE && Capacitor.Plugins.Health) || null;
-const HC_READ = ['steps', 'sleep', 'calories'];
+const HC_READ = ['steps', 'sleep', 'calories', 'workouts', 'dietaryWater', 'dietaryEnergyConsumed', 'dietaryProtein', 'mindfulness', 'weight'];
 const healthOn = () => !!(HC() && ui.health && ui.health.on);
 const sleepText = m => `${Math.floor(m / 60)}h${m % 60 ? ` ${Math.round(m % 60)}m` : ''}`;
+const litres = ml => `${+(ml / 1000).toFixed(1)} l`;
+// The goal OLYX reads from a habit's name, in words: "10,000 steps", "7h", "2 l", "20 min", "any run".
+const goalText = ({ kind, goal }) => kind === 'steps' ? `${goal.toLocaleString('en')} steps` : kind === 'sleep' ? sleepText(goal)
+  : kind === 'water' ? litres(goal) : goal > 1 ? `${goal} min` : `any ${kind === 'active' ? 'workout' : kind}`;
 function healthCard() {
   const head = `<div><b>Health Connect</b><small>Android phones and watches: Samsung, Pixel Watch, Garmin and more</small>`;
-  if (!HC()) return `<div class="conn-c">${head}<span>Steps, sleep and calories. Works in the OLYX Android app.</span></div><em>Android app</em></div>`;
-  if (!healthOn()) return `<div class="conn-c hcon">${head}<span>Your Steps and Sleep habits tick themselves. Steps, sleep and calories in your stats.</span>
+  if (!HC()) return `<div class="conn-c">${head}<span>Steps, sleep, workouts, water and more. Works in the OLYX Android app.</span></div><em>Android app</em></div>`;
+  if (!healthOn()) return `<div class="conn-c hcon">${head}<span>Steps, Sleep, Run, Walk, Workout, Water and Meditate habits tick themselves. All of it in your stats.</span>
     <button class="btn primary" data-act="hc-connect">Connect Health Connect</button></div></div>`;
   const v = (data.health || {})[L.healthDay(new Date())] || {};
-  const linked = data.habits.filter(h => !h.archived && L.healthGoal(h)).map(h => {
-    const g = L.healthGoal(h);
-    return `${esc(h.name)} <i>(${g.kind === 'steps' ? g.goal.toLocaleString('en') + ' steps' : sleepText(g.goal)})</i>`;
-  });
+  const linked = data.habits.filter(h => !h.archived && L.healthGoal(h)).map(h => `${esc(h.name)} <i>(${goalText(L.healthGoal(h))})</i>`);
+  const extra = [[v.active, x => `${x} min`, 'workout'], [v.water, litres, 'water'], [v.food, x => x.toLocaleString('en'), 'kcal eaten']]
+    .filter(([x]) => x != null).map(([x, f, l]) => `<p><b>${f(x)}</b>${l}</p>`).join('');
   return `<div class="conn-c hcon">${head}
-    <div class="hcv"><p><b>${v.steps != null ? v.steps.toLocaleString('en') : '–'}</b>steps</p><p><b>${v.sleep != null ? sleepText(v.sleep) : '–'}</b>sleep</p><p><b>${v.cal != null ? v.cal.toLocaleString('en') : '–'}</b>active kcal</p></div>
-    <span>${linked.length ? `Ticks itself: ${linked.join(', ')}` : 'Add a habit called Steps or Sleep and it ticks itself.'}</span>
+    <div class="hcv"><p><b>${v.steps != null ? v.steps.toLocaleString('en') : '–'}</b>steps</p><p><b>${v.sleep != null ? sleepText(v.sleep) : '–'}</b>sleep</p><p><b>${v.cal != null ? v.cal.toLocaleString('en') : '–'}</b>active kcal</p>${extra}</div>
+    <span>${linked.length ? `Ticks itself: ${linked.join(', ')}` : 'Add a habit called Steps, Sleep, Run, Water or Meditate and it ticks itself.'}</span>
+    ${ui.health.v === 2 ? '' : '<button class="btn primary" data-act="hc-connect">Also read workouts, water and more</button>'}
     <div class="hcb"><button class="btn link" data-act="hc-sync">Refresh</button><button class="btn link" data-act="hc-settings">Health Connect settings</button><button class="btn link" data-act="hc-off">Disconnect</button></div>
     </div><em class="on">Connected</em></div>`;
 }
@@ -1800,7 +1818,7 @@ async function healthConnect() {
   if (!av.available) return toast('Health Connect is not ready', 'Install or update Health Connect from Google Play, then try again.');
   const r = await H.requestAuthorization({ read: HC_READ, write: [] }).catch(() => null);
   if (!r || !(r.readAuthorized || []).length) return toast('No access given', 'You can connect any time.');
-  ui.health = { on: true }; saveUi();
+  ui.health = { on: true, v: 2 }; saveUi();
   await healthSync(true);
   render();
 }
@@ -1812,14 +1830,22 @@ async function healthSync(loud = false) {
     const H = HC(), end = new Date(), start = new Date(end);
     start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - 6); // the last 7 days: catches up days the app was not opened
     const from = L.healthDay(start), range = { startDate: start.toISOString(), endDate: end.toISOString() };
-    const sum = dataType => H.queryAggregated({ dataType, ...range, bucket: 'day', aggregation: 'sum' }).then(r => r.samples || []).catch(() => []);
-    const [steps, cal, sleep] = await Promise.all([sum('steps'), sum('calories'),
-      H.readSamples({ dataType: 'sleep', startDate: new Date(start.getTime() - 12 * 3600e3).toISOString(), endDate: range.endDate, limit: 100 }).then(r => r.samples || []).catch(() => [])]);
-    const days = {}, put = (k, f, x) => { if (k >= from) (days[k] = days[k] || {})[f] = x; };
+    // Each read fails on its own (e.g. a type the user did not allow) without stopping the others.
+    const agg = (dataType, aggregation = 'sum') => H.queryAggregated({ dataType, ...range, bucket: 'day', aggregation }).then(r => r.samples || []).catch(() => []);
+    const read = (dataType, since = start) => H.readSamples({ dataType, startDate: since.toISOString(), endDate: range.endDate, limit: 200 }).then(r => r.samples || []).catch(() => []);
+    const [steps, cal, water, food, protein, weight, sleep, mind, wk] = await Promise.all([agg('steps'), agg('calories'),
+      agg('dietaryWater'), agg('dietaryEnergyConsumed'), agg('dietaryProtein'), agg('weight', 'average'),
+      read('sleep', new Date(start.getTime() - 12 * 3600e3)), read('mindfulness'),
+      H.queryWorkouts({ ...range, limit: 100 }).then(r => r.workouts || []).catch(() => [])]);
+    const days = {}, put = (k, f, x) => { if (k >= from && x != null) (days[k] = days[k] || {})[f] = x; };
     const bucketDay = x => L.healthDay(new Date(Date.parse(x.startDate) + 12 * 3600e3)); // buckets start at local midnight
-    for (const x of steps) put(bucketDay(x), 'steps', x.value);
-    for (const x of cal) put(bucketDay(x), 'cal', x.value);
+    for (const [list, f, k = 1] of [[steps, 'steps'], [cal, 'cal'], [water, 'water', 1000], [food, 'food'], [protein, 'protein'], [weight, 'weight']])
+      for (const x of list) put(bucketDay(x), f, x.value * k); // water comes in litres, stored in ml
     for (const [k, m] of Object.entries(L.sleepByDay(sleep))) put(k, 'sleep', m);
+    const mins = {};
+    for (const x of mind) { const k = L.healthDay(new Date(x.startDate)); mins[k] = (mins[k] || 0) + x.value; }
+    for (const [k, m] of Object.entries(mins)) put(k, 'mind', m);
+    for (const [k, w] of Object.entries(L.workoutsByDay(wk))) for (const [f, m] of Object.entries(w)) put(k, f, m);
     const before = JSON.stringify(data.health || {}), ticked = [];
     for (const [k, vals] of Object.entries(days)) ticked.push(...L.applyHealth(data, k, vals, Date.now()));
     if (ticked.length || JSON.stringify(data.health || {}) !== before) save();
@@ -2607,7 +2633,7 @@ document.addEventListener('click', ev => {
     case 'hc-connect': healthConnect(); return;
     case 'hc-sync': healthSync(true); return;
     case 'hc-settings': HC().openHealthConnectSettings().catch(() => {}); return;
-    case 'hc-off': confirmThen({ title: 'Disconnect Health Connect?', text: 'Steps and Sleep stop ticking themselves. Days already filled in stay.', yes: 'Disconnect' },
+    case 'hc-off': confirmThen({ title: 'Disconnect Health Connect?', text: 'Habits stop ticking themselves from Health Connect. Days already filled in stay.', yes: 'Disconnect' },
       () => { ui.health = { on: false }; saveUi(); }); return;
     case 'ask-x': dismissAsk(); break;
     case 'ask-gymyes': ask = null; tab = 'gym'; break;

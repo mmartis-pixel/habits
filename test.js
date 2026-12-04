@@ -710,7 +710,30 @@ assert.notStrictEqual(L.newId(), L.newId());
   assert.deepStrictEqual(L.healthGoal(hb('a', 'Sleep', '7,5 h')), { kind: 'sleep', goal: 450 });
   assert.deepStrictEqual(L.healthGoal(hb('a', 'Sleep 8h')), { kind: 'sleep', goal: 480 });
   assert.strictEqual(L.healthGoal(hb('a', 'Phone off before bed')), null);
-  assert.strictEqual(L.healthGoal(hb('a', 'Walk outside', '20 min')), null);
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'Walk outside', '20 min')), { kind: 'walk', goal: 20 });
+  // more habits through Health Connect (2026-12-04): water, run, yoga, meditate, workout
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'Water', '2 litres a day')), { kind: 'water', goal: 2000 });
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'Water', '1500 ml')), { kind: 'water', goal: 1500 });
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'Water', '8 glasses')), { kind: 'water', goal: 2000 });
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'Run', '30 min')), { kind: 'run', goal: 30 });
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'Run', '5 km')), { kind: 'run', goal: 1 }); // distance: any run counts
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'Stretch', '10 min')), { kind: 'yoga', goal: 10 });
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'Meditate', '5 min')), { kind: 'mind', goal: 5 });
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'Workout')), { kind: 'active', goal: 20 });
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'Gym')), { kind: 'active', goal: 20 });
+  assert.strictEqual(L.healthGoal(hb('a', 'Read', '10 pages')), null);
+  assert.strictEqual(L.healthGoal(hb('a', 'Push-ups', '50 a day')), null);
+  const wk = L.workoutsByDay([
+    { workoutType: 'running', duration: 1800, startDate: new Date(2026, 10, 19, 7).toISOString() },
+    { workoutType: 'walking', duration: 1200, startDate: new Date(2026, 10, 19, 12).toISOString() },
+    { workoutType: 'strengthTraining', duration: 3600, startDate: new Date(2026, 10, 19, 18).toISOString() },
+    { workoutType: 'yoga', startDate: new Date(2026, 10, 20, 8).toISOString(), endDate: new Date(2026, 10, 20, 8, 15).toISOString() },
+  ]);
+  assert.deepStrictEqual(wk, { '2026-11-19': { run: 30, active: 90, walk: 20 }, '2026-11-20': { yoga: 15, active: 15 } });
+  const d2 = { version: 1, habits: [hb('w', 'Water', '2 litres a day'), hb('g', 'Workout'), hb('m', 'Meditate', '10 min')], log: {}, pauses: [] };
+  assert.deepStrictEqual(L.applyHealth(d2, T, { water: 2100, active: 25, mind: 6, weight: 81.26 }, 1), ['w', 'g']);
+  assert.strictEqual(d2.health[T].weight, 81.3);
+  assert.ok(L.validate(d2));
 
   const d = { version: 1, habits: [hb('s', 'Steps', '10,000 a day'), hb('z', 'Sleep', '7+ hours'), hb('r', 'Read')], log: {}, pauses: [] };
   assert.deepStrictEqual(L.applyHealth(d, T, { steps: 9000, sleep: 300 }, 1), []);

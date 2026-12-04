@@ -574,21 +574,46 @@
     return worst;
   }
 
-  // ---- Health Connect (Android app): daily totals data.health[day] = { steps, sleep (minutes asleep), cal }.
-  // A habit called Steps or Sleep ticks itself once the day reaches its goal, read from the name or note
-  // ("10,000 a day", "8k", "7+ hours"). Only a cell nobody touched yet: unticking by hand sticks.
-  const HEALTH_FIELDS = ['steps', 'sleep', 'cal'];
-  const healthKind = h => (/\bsteps?\b/i.test(h.name) ? 'steps' : /\bsleep/i.test(h.name) ? 'sleep' : null);
+  // ---- Health Connect (Android app): daily totals data.health[day] = { steps, sleep (minutes asleep), cal (active kcal),
+  // water (ml), food (kcal eaten), protein (g), mind (mindful minutes), weight (kg), run / walk / yoga / active (workout
+  // minutes; active = every workout but walks) }. Garmin, Samsung Health, Fitbit, Strava, MyFitnessPal and the rest arrive
+  // through Health Connect. A habit ticks itself once the day reaches its goal, read from the name or note
+  // ("10,000 a day", "8k", "7+ hours", "2 litres", "30 min"). Only a cell nobody touched yet: unticking by hand sticks.
+  const HEALTH_FIELDS = ['steps', 'sleep', 'cal', 'water', 'food', 'protein', 'mind', 'weight', 'run', 'walk', 'yoga', 'active'];
+  // [kind = the data.health field, name test, default goal]; first match wins
+  const HEALTH_HABITS = [
+    ['steps', /\bsteps?\b/i, 10000], ['sleep', /\bsleep/i, 420], ['water', /\b(water|hydrat)/i, 2000],
+    ['run', /\b(run|runs|running|jog|jogging)\b/i, 1], ['walk', /\bwalk/i, 20], ['yoga', /\b(yoga|pilates|stretch)/i, 10],
+    ['mind', /\b(meditat|mindful|breath)/i, 5], ['active', /\b(workout|gym|training|lifting|exercise|weights|sport)\b/i, 20],
+  ];
+  const healthKind = h => (HEALTH_HABITS.find(([, re]) => re.test(h.name)) || [null])[0];
   function healthGoal(h) {
-    const kind = healthKind(h);
-    if (!kind) return null;
-    const m = `${h.name} ${h.note || ''}`.match(/(\d+(?:[.,]\d+)*)\s*(k(?![a-z]))?/i);
+    const row = HEALTH_HABITS.find(([, re]) => re.test(h.name));
+    if (!row) return null;
+    const [kind, , def] = row, text = `${h.name} ${h.note || ''}`;
+    const m = text.match(/(\d+(?:[.,]\d+)*)\s*(k(?![a-z]))?/i), num = m ? parseFloat(m[1].replace(',', '.')) : 0;
+    let goal = def;
     if (kind === 'steps') {
-      const n = !m ? 0 : m[2] ? parseFloat(m[1].replace(',', '.')) * 1000 : Number(m[1].replace(/[.,]/g, ''));
-      return { kind, goal: n >= 100 && n <= 100000 ? Math.round(n) : 10000 };
+      const n = !m ? 0 : m[2] ? num * 1000 : Number(m[1].replace(/[.,]/g, ''));
+      if (n >= 100 && n <= 100000) goal = Math.round(n);
+    } else if (kind === 'sleep') { if (num >= 3 && num <= 14) goal = Math.round(num * 60); }
+    else if (kind === 'water') { // litres, millilitres or glasses
+      const ml = /glass|cup/i.test(text) ? num * 250 : num >= 100 ? num : num * 1000;
+      if (ml >= 250 && ml <= 10000) goal = Math.round(ml);
+    } else if (num >= 1 && num <= 300 && !/km|mile/i.test(text)) goal = Math.round(num); // minutes
+    return { kind, goal };
+  }
+  // workouts -> minutes per calendar day of their start: run, walk, yoga (yoga / pilates / stretching), active (all but walks)
+  function workoutsByDay(workouts) {
+    const out = {}, kind = t => (/^running/.test(t) ? 'run' : t === 'walking' || t === 'hiking' ? 'walk' : /yoga|pilates|stretch|flexib/.test(t) ? 'yoga' : null);
+    for (const x of workouts || []) {
+      const min = x.duration > 0 ? x.duration / 60 : (Date.parse(x.endDate) - Date.parse(x.startDate)) / 60e3;
+      if (!(min > 0)) continue;
+      const d = out[healthDay(new Date(x.startDate))] = out[healthDay(new Date(x.startDate))] || {}, k = kind(x.workoutType || '');
+      if (k) d[k] = (d[k] || 0) + min;
+      if (k !== 'walk') d.active = (d.active || 0) + min;
     }
-    const hours = m ? parseFloat(m[1].replace(',', '.')) : 0;
-    return { kind, goal: hours >= 3 && hours <= 14 ? Math.round(hours * 60) : 420 };
+    return out;
   }
   // the calendar day of a moment (health apps count midnight to midnight; app days end at 04:00)
   const healthDay = date => dayKey(new Date(date.getTime() + DAY_START_HOUR * 3600e3));
@@ -606,7 +631,7 @@
   }
   function applyHealth(data, day, vals, now = Date.now()) {
     const cur = { ...((data.health || {})[day] || {}) };
-    for (const f of HEALTH_FIELDS) if (typeof vals[f] === 'number' && isFinite(vals[f]) && vals[f] >= 0) cur[f] = Math.round(vals[f]);
+    for (const f of HEALTH_FIELDS) if (typeof vals[f] === 'number' && isFinite(vals[f]) && vals[f] >= 0) cur[f] = f === 'weight' ? Math.round(vals[f] * 10) / 10 : Math.round(vals[f]);
     if (Object.keys(cur).length) (data.health = data.health || {})[day] = cur;
     const ticked = [];
     for (const h of data.habits) {
@@ -686,7 +711,7 @@
     return out;
   }
 
-  const api = { healthKind, healthGoal, healthDay, sleepByDay, applyHealth, gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, setMain, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, REMIND_HOURS, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak,
+  const api = { healthKind, healthGoal, healthDay, sleepByDay, workoutsByDay, applyHealth, HEALTH_HABITS, gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, setMain, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, REMIND_HOURS, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak,
     streak, bestStreak, percent, percentBetween, monthStats, cellStatus, weakDay, validate, newId, defaultData };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HabitLogic = api;
