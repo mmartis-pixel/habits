@@ -1343,7 +1343,7 @@ function weekSheet() {
       <button class="btn gaddex" data-act="g-wadd">+ Add exercise</button>
       <button class="btn link" data-act="g-wrest">Make it a rest day</button>
       <button class="btn link gdanger" data-act="g-wdelete">Delete "${esc(tpl.name)}"${also ? ' from every day' : ''}</button>` : '<p class="muted">Rest day. Type a workout name above to train on this day.</p>'}
-    <button class="btn primary" data-act="g-close">Done</button>`);
+    <button class="btn primary" data-act="g-weekdone">Done</button>`);
 }
 // exercise library, two windows (the user's design):
 // 1) My own exercise (name + muscle), your saved exercises, and a big "Choose from our library"
@@ -1417,6 +1417,7 @@ function gymAction(b) {
   const flip = (arr, x) => arr.includes(x) ? arr.filter(y => y !== x) : [...arr, x].sort((p, q) => p - q);
   switch (b.dataset.act) {
     case 'g-close': gymSheet = (gymSheet && gymSheet.from) || null; break; // exercise detail returns to where it was opened
+    case 'g-weekdone': gymSheet = (gymSheet && gymSheet.from) || null; if (G().templates.some(t => t.days.length)) gymNotify(true); break; // your workout is ready: notifications window (the user)
     case 'g-helper': gymSheet = { kind: 'helper', step: 'days', perWeek: 3, off: [], type: null, minutes: 0, sets: 'auto', warm: 'auto' }; Sfx.play('soft'); break;
     case 'g-hper': s.perWeek = Number(v); s.type = null; break;
     case 'g-hoff': s.off = flip(s.off, Number(v)); break;
