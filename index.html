@@ -631,6 +631,10 @@
   .gchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
   .gchip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--muted); font-weight: 600; font-size: .8rem; }
   .gchip.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .gauto { display: block; width: 100%; text-align: left; color: var(--text); margin: 4px 0 0; padding: 16px; border-radius: 16px; border: 1px solid #3a404c; background: var(--card); transition: border-color .15s, opacity .15s; }
+  .gauto b { display: block; font-size: 1.15rem; margin-bottom: 6px; } .gauto p { margin: 0; font-size: .88rem; line-height: 1.45; color: var(--muted); }
+  .gauto.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: rgb(52 211 153 / .08); } .gauto.on b { color: var(--accent); }
+  .gauto:not(.on) { opacity: .6; }
   .gmine { margin: 18px 0 8px; padding: 14px 14px 6px; border-radius: 16px; border: 1px solid #3a404c; background: var(--card); box-shadow: 0 6px 18px rgb(0 0 0 / .25); }
   .gmine p { margin: 0 0 8px; font-size: .9rem; font-weight: 700; color: var(--text); } .gmine span { display: block; font-size: .78rem; color: var(--muted); margin-top: 6px; }
   .gmine .gchips { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 8px; margin: 6px 0 12px; }
@@ -1287,14 +1291,14 @@ function helperSheet() {
     ${opt('g-hmode', 'own', false, 'I have my own', 'We set up your training days. You add your exercises, sets and warm-ups in My week.')}</div>`;
   else if (s.step === 'style') { // the user: mainly leave it to us; picking your own is there, but quiet (grey)
     const mine = s.sets !== 'auto' || s.warm !== 'auto';
-    body = `<p class="gq">We'll set your sets</p>
-    <p class="muted">2 working sets per exercise, with warm-ups before each: 2 before the big lifts, 1 before the rest.</p>
+    body = `<button class="gauto${mine ? '' : ' on'}" data-act="g-hauto"><b>We'll set your sets</b>
+      <p>2 working sets per exercise, with warm-ups before each: 2 before the big lifts, 1 before the rest.</p></button>
     <div class="gmine"><p>If you like, pick them yourself</p>
       <span>Working sets</span>${mineChips('g-hsets', s.sets, RANGES)}
       <span>Warm-up sets</span>${mineChips('g-hwarm', s.warm, [['0', 'None'], ...RANGES], ' g4')}</div>
     <button class="btn primary" data-act="g-hnext2">${mine ? 'Continue' : 'Choose for me'}</button>`;
-  } else if (s.step === 'length') body = `<p class="gq">We'll fit the session to your split</p>
-    <p class="muted">About ${helperMinutes({ ...s, minutes: 0 })} minutes for ${esc(L.SPLIT_TYPES[helperType(s)].name)}.</p>
+  } else if (s.step === 'length') body = `<button class="gauto${s.minutes ? '' : ' on'}" data-act="g-hauto"><b>We'll fit the session to your split</b>
+      <p>About ${helperMinutes({ ...s, minutes: 0 })} minutes for ${esc(L.SPLIT_TYPES[helperType(s)].name)}.</p></button>
     <div class="gmine"><p>If you like, pick the length yourself</p>${mineChips('g-hmin', s.minutes, LENGTHS)}</div>
     <button class="btn primary" data-act="g-hgen">${s.minutes ? 'Generate' : 'Choose for me'}</button>`;
   else if (s.step === 'loading') body = `<div class="gload" role="status">
@@ -1423,10 +1427,11 @@ function gymAction(b) {
     case 'g-hmode': if (v === 'own') { replaceOk().then(ok => { if (ok && helperApply(s, true)) render(); }); return; } s.step = 'style'; break;
     case 'g-tplopen': { const cur = gymOpenTpl === undefined ? (L.todayTemplate(data, today()) || G().templates[0] || {}).id : gymOpenTpl;
       gymOpenTpl = cur === b.dataset.id ? null : b.dataset.id; break; }
-    case 'g-hsets': s.sets = v; break; // 'auto' or a range like '2-3'
+    case 'g-hsets': s.sets = v; if (v !== 'auto' && s.warm === 'auto') s.warm = '0'; break; // a range like '2-3'; warm-ups left alone = None (the user)
     case 'g-hwarm': s.warm = v; break;
     case 'g-hmin': s.minutes = v === 'auto' ? 0 : Number(v); break;
     case 'g-hnext2': s.step = 'length'; Sfx.play('soft'); break; // Sets → Session length
+    case 'g-hauto': if (s.step === 'length') s.minutes = 0; else { s.sets = 'auto'; s.warm = 'auto'; } break; // tap the "We'll..." card = leave it to us
     case 'g-hgen': // a short "building" screen, then straight to My week
       replaceOk().then(ok => {
         if (!ok) return;
