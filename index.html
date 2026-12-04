@@ -2259,9 +2259,17 @@ const ONBOARD_IDEAS = ['Steps', 'Sleep', 'Water', 'Workout', 'Read', 'Meditate',
 const LOGO = '<svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ee7b7"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs>'
   + '<path d="M60.7 18.8A33 33 0 1 0 81.2 39.3" fill="none" stroke="url(#lg1)" stroke-width="9.7" stroke-linecap="round"/><circle cx="73.3" cy="26.7" r="7" fill="#ecfdf5"/></svg>';
 let notifyAfterGym = false; // the welcome's notifications question, held back while you set up your workout
-let askThenToday = false;   // ...and once it is answered you land on Today (the user)
-const gymNotify = () => { if (!notifyAfterGym) return; notifyAfterGym = false; if (wantsNotify() && !ui.notifyNo) { ask = 'notify'; askThenToday = true; } };
-const afterNotify = () => { if (!askThenToday) return; askThenToday = false; tab = 'today'; viewDay = today(); gymSheet = null; };
+let askThenToday = false;   // ...and once it is answered you move on (the user)
+let welcomeBasics = false;  // no habits picked in the welcome: move on to Plan with the "we picked 3 basics" note, else Today
+// once the split is saved or you leave Gym: the notifications window, then on to Today / Plan. Notifications already
+// sorted: you stay where you are (leaving Gym: the tab you tapped, with the basics note if we picked them)
+const gymNotify = leaving => {
+  if (!notifyAfterGym) return;
+  if (canRemind() && wantsNotify() && !ui.notifyNo) { notifyAfterGym = false; ask = 'notify'; askThenToday = true; }
+  else if (leaving) { notifyAfterGym = false; if (welcomeBasics) ask = 'basics'; welcomeBasics = false; }
+};
+const afterNotify = () => { if (!askThenToday) return; askThenToday = false; viewDay = today(); gymSheet = null;
+  tab = welcomeBasics ? 'plan' : 'today'; if (welcomeBasics) ask = 'basics'; welcomeBasics = false; };
 let onboard = null; // { step: 0 welcome | 1 habits | 2 workout | 3 notifications, picked: [SUGGEST index] }
 // welcome (the user's design): 8 habits as clean tiles, nothing ticked ("Later" when none is picked); then the workout:
 // setting it up opens the split helper right away (notifications are asked once you're back); notifications last.
@@ -2301,10 +2309,11 @@ function onboardAction(act, b) {
   }
   if (act === 'ob-next' && s.step < last) { s.step++; Sfx.play('soft'); return; }
   if (act === 'ob-gym' || act === 'ob-own') { // the workout right now; the notifications window waits until you close it
+    welcomeBasics = !!s.basics; // where you land once Gym is done: Plan (we picked the 3 basics) or Today
     finishOnboarding();
     tab = 'gym'; // the Gym tab: suggest a split or create your own there
     if (act === 'ob-own') gymSheet = { kind: 'week', day: L.dow(today()) }; // your own workouts: My week, starting today
-    notifyAfterGym = canRemind() && wantsNotify() && !ui.notifyNo; // asked once the split is saved or you leave Gym
+    notifyAfterGym = true; // the notifications window (if still wanted) once the split is saved or you leave Gym, then onwards
     return;
   }
   // the end: the notifications answer is final here, so no second "Never miss a day" window afterwards
@@ -2312,11 +2321,12 @@ function onboardAction(act, b) {
   if (act === 'ob-notify') enableReminder();
   const basics = s.basics;
   finishOnboarding();
+  tab = basics ? 'plan' : 'today';
   ask = basics ? 'basics' : null;
 }
 function finishOnboarding() {
   onboard = null; ui.onboarded = true; saveUi(); save();
-  viewDay = today(); tab = 'plan'; // the welcome ends where you can change it all
+  viewDay = today(); tab = 'plan';
   Sfx.play('pop');
 }
 
@@ -2534,7 +2544,7 @@ document.addEventListener('click', ev => {
   if (!ev.target.closest('#tip, .dt')) hideTip();
   const b = ev.target.closest('button, .backdrop, .cel-bg, g[data-act]'); // g: labels and muscles on the body map
   if (!b) return;
-  if (b.dataset.tab && b.dataset.tab !== 'gym') gymNotify();
+  if (b.dataset.tab && b.dataset.tab !== 'gym') gymNotify(true);
   if (b.dataset.tab) { tab = b.dataset.tab; editing = detail = review = gymSheet = null; recsOpen = false; if (tab === 'today') viewDay = today(); return render(); }
   const id = b.dataset.id;
   if ((b.dataset.act || '').startsWith('g-')) return gymAction(b); // Gym tab
@@ -2675,7 +2685,7 @@ document.addEventListener('submit', ev => {
 });
 
 // X on a start-up window (also Android back): remember the answer, a pill stays on Today
-function dismissAsk() { if (ask === 'notify') { ui.notifyNo = true; afterNotify(); } else ui.installNo = true; saveUi(); ask = null; pickAsk(); }
+function dismissAsk() { const was = ask; if (was === 'notify') ui.notifyNo = true; else ui.installNo = true; saveUi(); ask = null; if (was === 'notify') afterNotify(); pickAsk(); }
 // Android back: close what's on top first; from Today with nothing open, leave the app
 if (NATIVE) Capacitor.Plugins.App.addListener('backButton', () => {
   hideTip();
