@@ -1311,7 +1311,7 @@ function helperApply(s, own) {
   const { habit } = L.applySplit(data, own ? split : Object.assign(split, { style: 2 }), today(), Date.now(), k => EX.byKey(k).name);
   save(); tab = 'gym'; Sfx.play('pop');
   gymSheet = own ? { kind: 'week', day: split[0].days[0] } : null; // suggested: straight to the finished split; your own: My week to add exercises
-  if (notifyAfterGym) { notifyAfterGym = false; ask = 'notify'; }
+  gymNotify();
   return true;
 }
 const replaceOk = () => (G().templates.length ? askConfirm({ title: 'Replace your split?', text: 'Your current workouts are replaced. Past workouts stay.', yes: 'Replace' }) : Promise.resolve(true));
@@ -2254,6 +2254,9 @@ const ONBOARD_IDEAS = ['Steps', 'Sleep', 'Water', 'Workout', 'Read', 'Meditate',
 const LOGO = '<svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ee7b7"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs>'
   + '<path d="M60.7 18.8A33 33 0 1 0 81.2 39.3" fill="none" stroke="url(#lg1)" stroke-width="9.7" stroke-linecap="round"/><circle cx="73.3" cy="26.7" r="7" fill="#ecfdf5"/></svg>';
 let notifyAfterGym = false; // the welcome's notifications question, held back while you set up your workout
+let askThenToday = false;   // ...and once it is answered you land on Today (the user)
+const gymNotify = () => { if (!notifyAfterGym) return; notifyAfterGym = false; if (wantsNotify() && !ui.notifyNo) { ask = 'notify'; askThenToday = true; } };
+const afterNotify = () => { if (!askThenToday) return; askThenToday = false; tab = 'today'; viewDay = today(); gymSheet = null; };
 let onboard = null; // { step: 0 welcome | 1 habits | 2 workout | 3 notifications, picked: [SUGGEST index] }
 // welcome (the user's design): 8 habits as clean tiles, nothing ticked ("Later" when none is picked); then the workout:
 // setting it up opens the split helper right away (notifications are asked once you're back); notifications last.
@@ -2436,7 +2439,7 @@ const GYM_WORDS = ['gym', 'workout', 'training', 'lifting'];
 const offerGym = name => { if (GYM_WORDS.some(wd => name.toLowerCase().split(/[^a-z]+/).includes(wd)) && !L.gymOf(data).templates.length) { recsOpen = false; ask = 'gymsetup'; } };
 let signinChoice = null; // resolves the sign-in question: true = use the account's data, false = keep both
 function pickAsk() {
-  if (ask || onboard) return;
+  if (ask || onboard || notifyAfterGym) return; // held back while you set up your workout
   if (wantsNotify() && !ui.notifyNo) ask = 'notify';
   else if (wantsInstall() && !ui.installNo) ask = 'install';
 }
@@ -2526,7 +2529,7 @@ document.addEventListener('click', ev => {
   if (!ev.target.closest('#tip, .dt')) hideTip();
   const b = ev.target.closest('button, .backdrop, .cel-bg, g[data-act]'); // g: labels and muscles on the body map
   if (!b) return;
-  if (b.dataset.tab && notifyAfterGym && b.dataset.tab !== 'gym') { notifyAfterGym = false; ask = 'notify'; }
+  if (b.dataset.tab && b.dataset.tab !== 'gym') gymNotify();
   if (b.dataset.tab) { tab = b.dataset.tab; editing = detail = review = gymSheet = null; recsOpen = false; if (tab === 'today') viewDay = today(); return render(); }
   const id = b.dataset.id;
   if ((b.dataset.act || '').startsWith('g-')) return gymAction(b); // Gym tab
@@ -2594,7 +2597,7 @@ document.addEventListener('click', ev => {
     case 'ask-gymyes': ask = null; tab = 'gym'; break;
     case 'ask-gymno': case 'ask-basicsok': ask = null; break;
     case 'ask-account': case 'ask-merge': { const done = signinChoice; signinChoice = null; ask = null; if (done) done(b.dataset.act === 'ask-account'); break; }
-    case 'ask-yes': { const was = ask; ask = null; if (was === 'notify') { ui.notifyNo = true; saveUi(); enableReminder().then(() => { pickAsk(); render(); }); } else { ui.installNo = true; saveUi(); installApp(); } break; }
+    case 'ask-yes': { const was = ask; ask = null; if (was === 'notify') { ui.notifyNo = true; saveUi(); afterNotify(); enableReminder().then(() => { pickAsk(); render(); }); } else { ui.installNo = true; saveUi(); installApp(); } break; }
     case 'ask-notify': enableReminder(); return;
     case 'install-ask': if (installEvt) { installApp(); return; } ask = 'install'; break;
     case 'setrem': if (b.dataset.v === 'on') enableReminder(); else disableReminder(); return;
@@ -2667,7 +2670,7 @@ document.addEventListener('submit', ev => {
 });
 
 // X on a start-up window (also Android back): remember the answer, a pill stays on Today
-function dismissAsk() { if (ask === 'notify') ui.notifyNo = true; else ui.installNo = true; saveUi(); ask = null; pickAsk(); }
+function dismissAsk() { if (ask === 'notify') { ui.notifyNo = true; afterNotify(); } else ui.installNo = true; saveUi(); ask = null; pickAsk(); }
 // Android back: close what's on top first; from Today with nothing open, leave the app
 if (NATIVE) Capacitor.Plugins.App.addListener('backButton', () => {
   hideTip();
@@ -2736,12 +2739,13 @@ if ('serviceWorker' in navigator && !NATIVE) { // the app ships its files inside
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSw && Date.now() - openedAt < 8000 && !editing) location.reload(); });
 }
 
+// onboarding until it was finished once (also if the app was closed halfway through)
+if (!ui.onboarded && !data.habits.length && !Object.keys(data.log).length) onboard = { step: 0, picked: [] }; // nothing ticked: the user picks
+// (first: the welcome asks about notifications itself, so the window must not queue up behind it)
 // notifications window right away; install waits a moment for Chrome's own install prompt
 if (wantsNotify() && !ui.notifyNo) pickAsk(); else setTimeout(() => { if (!ask && !editing && !detail && !review) { pickAsk(); render(); } }, 2500);
 // keep the reminder registration fresh (time zone, server record) every time the app opens
 if (canRemind() && ui.reminder && ui.reminder.on) enableReminder(true).then(reportDone);
-// onboarding until it was finished once (also if the app was closed halfway through)
-if (!ui.onboarded && !data.habits.length && !Object.keys(data.log).length) onboard = { step: 0, picked: [] }; // nothing ticked: the user picks
 // first days of a new month: show last month's review once
 {
   const t = today(), prev = shiftMonth(t.slice(0, 7), -1), s = L.monthStats(data, prev, t);
