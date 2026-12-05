@@ -709,7 +709,29 @@ assert.notStrictEqual(L.newId(), L.newId());
   assert.deepStrictEqual(L.healthGoal(hb('a', 'Sleep', '7+ hours')), { kind: 'sleep', goal: 420 });
   assert.deepStrictEqual(L.healthGoal(hb('a', 'Sleep', '7,5 h')), { kind: 'sleep', goal: 450 });
   assert.deepStrictEqual(L.healthGoal(hb('a', 'Sleep 8h')), { kind: 'sleep', goal: 480 });
-  assert.strictEqual(L.healthGoal(hb('a', 'Phone off before bed')), null);
+  // screen time (2026-12-05): limits, ticked once the day is over
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'Phone off before bed')), { kind: 'bed', goal: 300 }); // 23:00
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'No phone in bed')), { kind: 'bed', goal: 300 });
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'No phone after 22:00')), { kind: 'bed', goal: 240 });
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'No screens after 10pm')), { kind: 'bed', goal: 240 });
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'No phone after 10:30')), { kind: 'bed', goal: 270 });
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'No phone after midnight')), { kind: 'bed', goal: 300 }); // no number: default
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'No phone after 0:30')), { kind: 'bed', goal: 390 });
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'Screen time', 'under 2h')), { kind: 'screen', goal: 120 });
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'Screen time under 90 min')), { kind: 'screen', goal: 90 });
+  assert.deepStrictEqual(L.healthGoal(hb('a', 'Less phone')), { kind: 'screen', goal: 120 });
+  {
+    const at = (d, h, m = 0) => new Date(2026, 10, d, h, m).getTime();
+    const from = new Date(2026, 10, 18).getTime(), now = at(20, 9);
+    const ph = L.phoneByDay([{ s: at(18, 10), e: at(18, 11) }, { s: at(18, 21), e: at(18, 22, 30) }, { s: at(19, 23, 30), e: at(20, 0, 15) }, { s: at(20, 8), e: at(20, 8, 20) }], from, now);
+    assert.deepStrictEqual(ph['2026-11-18'], { screen: 150, bed: 270 }); // last use 22:30
+    assert.deepStrictEqual(ph['2026-11-19'], { screen: 30, bed: 375 }); // until 00:15
+    assert.deepStrictEqual(ph['2026-11-20'], { screen: 35 }); // night not over yet: no bed
+    const d3 = { version: 1, habits: [hb('n', 'No phone after 23:00'), hb('q', 'Screen time under 2h')], log: {}, pauses: [] };
+    assert.deepStrictEqual(L.applyHealth(d3, '2026-11-18', ph['2026-11-18'], now), ['n']); // 150 min > 2h
+    assert.deepStrictEqual(L.applyHealth(d3, '2026-11-19', ph['2026-11-19'], now), ['q']); // 00:15 > 23:00
+    assert.deepStrictEqual(L.applyHealth(d3, '2026-11-20', { screen: 35 }, now), []); // today: not over yet
+  }
   assert.deepStrictEqual(L.healthGoal(hb('a', 'Walk outside', '20 min')), { kind: 'walk', goal: 20 });
   // more habits through Health Connect (2026-12-04): water, run, yoga, meditate, workout
   assert.deepStrictEqual(L.healthGoal(hb('a', 'Water', '2 litres a day')), { kind: 'water', goal: 2000 });

@@ -579,9 +579,15 @@
   // minutes; active = every workout but walks) }. Garmin, Samsung Health, Fitbit, Strava, MyFitnessPal and the rest arrive
   // through Health Connect. A habit ticks itself once the day reaches its goal, read from the name or note
   // ("10,000 a day", "8k", "7+ hours", "2 litres", "30 min"). Only a cell nobody touched yet: unticking by hand sticks.
-  const HEALTH_FIELDS = ['steps', 'sleep', 'cal', 'water', 'food', 'protein', 'mind', 'weight', 'run', 'walk', 'yoga', 'active'];
+  // Screen time (Android app, usage access): screen = minutes the phone was unlocked that day; bed = minutes after 18:00
+  // of the last phone use that evening or night (until 06:00), 0 = none. Both are limits: the habit ticks once the day
+  // is over and stayed at or under the goal ("Screen time under 2h", "No phone after 22:00", "No phone in bed").
+  const HEALTH_FIELDS = ['steps', 'sleep', 'cal', 'water', 'food', 'protein', 'mind', 'weight', 'run', 'walk', 'yoga', 'active', 'screen', 'bed'];
+  const LIMITS = new Set(['screen', 'bed']);
   // [kind = the data.health field, name test, default goal]; first match wins
   const HEALTH_HABITS = [
+    ['bed', /\bno (phone|screens?|mobile)\b|\bphone[- ]free\b|\b(phone|screens?)\b.*\b(bed|night)\b/i, 300],
+    ['screen', /\bscreen[- ]?time\b|\bless (phone|screen)|\bphone (under|below|max|less)/i, 120],
     ['steps', /\bsteps?\b/i, 10000], ['sleep', /\bsleep/i, 420], ['water', /\b(water|hydrat)/i, 2000],
     ['run', /\b(run|runs|running|jog|jogging)\b/i, 1], ['walk', /\bwalk/i, 20], ['yoga', /\b(yoga|pilates|stretch)/i, 10],
     ['mind', /\b(meditat|mindful|breath)/i, 5], ['active', /\b(workout|gym|training|lifting|exercise|weights|sport)\b/i, 20],
@@ -597,6 +603,19 @@
       const n = !m ? 0 : m[2] ? num * 1000 : Number(m[1].replace(/[.,]/g, ''));
       if (n >= 100 && n <= 100000) goal = Math.round(n);
     } else if (kind === 'sleep') { if (num >= 3 && num <= 14) goal = Math.round(num * 60); }
+    else if (kind === 'bed') { // bedtime: "after 22:00", "after 10pm", "after 10" (= 22:00); stored as minutes after 18:00
+      const t = text.match(/\b(?:after|from|past|by)\s+(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?/i);
+      if (t) {
+        let hr = +t[1];
+        if (/pm/i.test(t[3] || '') && hr < 12) hr += 12; else if (/am/i.test(t[3] || '') && hr === 12) hr = 0; else if (!t[3] && hr >= 6 && hr < 12) hr += 12;
+        if (hr < 6) hr += 24;
+        const m = (hr - 18) * 60 + (+t[2] || 0);
+        if (m >= 0 && m <= 720) goal = m;
+      }
+    } else if (kind === 'screen') { // "2h", "1.5 hours", "90 min"
+      const mins = /\d\s*(h|hours?|hrs?)\b/i.test(text) ? num * 60 : num;
+      if (mins >= 10 && mins <= 720) goal = Math.round(mins);
+    }
     else if (kind === 'water') { // litres, millilitres or glasses
       const ml = /glass|cup/i.test(text) ? num * 250 : num >= 100 ? num : num * 1000;
       if (ml >= 250 && ml <= 10000) goal = Math.round(ml);
@@ -629,6 +648,24 @@
     }
     return out;
   }
+  // phone use (unlocked intervals { s, e } in ms, from the Android app) -> per calendar day { screen, bed }.
+  // from = start of the data asked for. bed only for evenings whose night (18:00 to 06:00) is over and fully covered.
+  function phoneByDay(intervals, from, now = Date.now()) {
+    const out = {}, list = (intervals || []).filter(x => x.e > x.s);
+    const day0 = new Date(from); day0.setHours(0, 0, 0, 0);
+    for (let d = new Date(day0); d <= now; d.setDate(d.getDate() + 1)) {
+      const k = healthDay(new Date(d.getTime() + 12 * 3600e3)), next = new Date(d); next.setDate(d.getDate() + 1);
+      const clip = (a, b) => list.reduce((t, x) => t + Math.max(0, Math.min(x.e, b) - Math.max(x.s, a)), 0);
+      const v = out[k] = { screen: Math.round(clip(d.getTime(), Math.min(next.getTime(), now)) / 60e3) };
+      const ev = new Date(d); ev.setHours(18, 0, 0, 0);
+      const morning = new Date(next); morning.setHours(6, 0, 0, 0);
+      if (morning.getTime() <= now && ev.getTime() >= from) {
+        const last = list.filter(x => x.e > ev.getTime() && x.s < morning.getTime()).reduce((m, x) => Math.max(m, Math.min(x.e, morning.getTime())), ev.getTime());
+        v.bed = Math.round((last - ev.getTime()) / 60e3);
+      }
+    }
+    return out;
+  }
   function applyHealth(data, day, vals, now = Date.now()) {
     const cur = { ...((data.health || {})[day] || {}) };
     for (const f of HEALTH_FIELDS) if (typeof vals[f] === 'number' && isFinite(vals[f]) && vals[f] >= 0) cur[f] = f === 'weight' ? Math.round(vals[f] * 10) / 10 : Math.round(vals[f]);
@@ -636,7 +673,8 @@
     const ticked = [];
     for (const h of data.habits) {
       const g = !h.archived && healthGoal(h);
-      if (!g || !(cur[g.kind] >= g.goal) || !eligible(data, h, day) || isDone(data, h.id, day) || (data.stamps || {})[`${day}|${h.id}`]) continue;
+      const met = g && (LIMITS.has(g.kind) ? cur[g.kind] != null && cur[g.kind] <= g.goal && day < healthDay(new Date(now)) : cur[g.kind] >= g.goal);
+      if (!met || !eligible(data, h, day) || isDone(data, h.id, day) || (data.stamps || {})[`${day}|${h.id}`]) continue;
       toggle(data, h.id, day, now);
       ticked.push(h.id);
     }
@@ -711,7 +749,7 @@
     return out;
   }
 
-  const api = { healthKind, healthGoal, healthDay, sleepByDay, workoutsByDay, applyHealth, HEALTH_HABITS, gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, setMain, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, REMIND_HOURS, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak,
+  const api = { healthKind, healthGoal, healthDay, sleepByDay, workoutsByDay, phoneByDay, applyHealth, HEALTH_HABITS, gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, setMain, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, REMIND_HOURS, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak,
     streak, bestStreak, percent, percentBetween, monthStats, cellStatus, weakDay, validate, newId, defaultData };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HabitLogic = api;
