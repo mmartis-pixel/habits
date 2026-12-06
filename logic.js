@@ -334,16 +334,8 @@
     if (warm) row.warm = true;
     return row;
   }
-  // warm-up n (0-based) from the top working weight, the user's rule: 50–60% × 8–10, 66–75% × 5–7, 80–90% × 3–5 (4th: 90% × 2)
-  const WARM_STEPS = [[0.55, 9], [0.7, 6], [0.85, 4], [0.9, 2]];
-  // top weight: the heaviest working kg typed in this workout, else last time's heaviest working set
-  function warmRow(data, it, n, excludeId) {
-    const kgs = rows => rows.filter(s => !s.warm && typeof s.kg === 'number').map(s => s.kg);
-    const now = kgs(it.sets), last = kgs(lastSets(data, it.ex, excludeId) || []), top = Math.max(0, ...(now.length ? now : last));
-    const [pct, reps] = WARM_STEPS[Math.min(n, WARM_STEPS.length - 1)], row = { reps, done: false, warm: true };
-    if (top) row.kg = Math.round(top * pct / 2.5) * 2.5; // ponytail: plates in 2.5 kg steps; light dumbbells may want 1 kg steps
-    return row;
-  }
+  // a new warm-up row is left empty: the user fills in weight and reps (2026-12-06: no automatic warm-up numbers)
+  const warmRow = () => ({ reps: 0, done: false, warm: true });
   // a workout exercise starts with one working set; its plan says how many set / warm-up chips it gets.
   // Added mid-workout (no template): 2 sets, 1 warm-up (the user's default for own exercises).
   const workoutItem = (data, exId, plan = { sets: 2, warm: 1 }) => ({ ex: exId, plan, sets: [prefillRow(data, exId, false, 0)] });

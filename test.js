@@ -522,8 +522,8 @@ assert.notStrictEqual(L.newId(), L.newId());
   assert.deepStrictEqual(L.exerciseHistory(g, 'e1'), [{ day: T, kg: 80 }]);
   const w2 = L.startWorkout(g, '2026-11-26', 't1', 30);
   assert.deepStrictEqual(w2.items[0].sets, [{ kg: 80, reps: 8, done: false }]);
-  L.setRowCount(g, w2, 0, true, 1, 31);                                  // "1st warm-up" chip: on top, 55% of top 80 kg × 9
-  assert.deepStrictEqual(w2.items[0].sets[0], { reps: 9, done: false, warm: true, kg: 45 });
+  L.setRowCount(g, w2, 0, true, 1, 31);                                  // "1st warm-up" chip: on top, empty (the user fills it)
+  assert.deepStrictEqual(w2.items[0].sets[0], { reps: 0, done: false, warm: true });
   assert.strictEqual(w2.items[0].sets.length, 2);
   w2.items[0].sets = [{ kg: 200, reps: 1, done: true, warm: true }, { kg: 85, reps: 6, done: true }];
   assert.deepStrictEqual(L.finishWorkout(g, w2.id, 40).records, [{ ex: 'e1', kg: 85 }]);
@@ -584,13 +584,13 @@ assert.notStrictEqual(L.newId(), L.newId());
   assert.deepStrictEqual(mid, { ex: 'e9', plan: { sets: 2, warm: 1 }, sets: [{ reps: 0, done: false }] });
   assert.ok(L.validate(d));
 
-  // warm-ups from the top working weight typed now: 55% × 9, 70% × 6, 85% × 4 (2.5 kg steps); no weight yet = reps only
+  // warm-ups start empty, whatever the working weight
   const wi = { ex: 'e9', plan: { sets: 3, warm: 3 }, sets: [{ kg: 100, reps: 5, done: false }] }, ww = { id: 'ww', items: [wi] };
   L.setRowCount(d, ww, 0, true, 3, 20);
-  assert.deepStrictEqual(wi.sets.filter(x => x.warm).map(x => [x.kg, x.reps]), [[55, 9], [70, 6], [85, 4]]);
+  assert.deepStrictEqual(wi.sets.filter(x => x.warm).map(x => [x.kg, x.reps]), [[undefined, 0], [undefined, 0], [undefined, 0]]);
   const wn = { ex: 'e8', sets: [{ reps: 0, done: false }] };
   L.setRowCount(d, { id: 'wn', items: [wn] }, 0, true, 1, 21);
-  assert.deepStrictEqual(wn.sets[0], { reps: 9, done: false, warm: true });
+  assert.deepStrictEqual(wn.sets[0], { reps: 0, done: false, warm: true });
 }
 
 // --- gym: the helper's "Sets" step: working sets and warm-ups chosen by the user ---
