@@ -28,7 +28,16 @@
   .hcv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; } .hcv p { margin: 0; padding: 10px 8px; border-radius: 12px; background: var(--bg); font-size: .72rem; color: var(--muted); text-align: center; }
   .hcv b { display: block; font-size: 1.05rem; color: var(--text); white-space: nowrap; } .conn-c.hcon i { font-style: normal; color: var(--muted); }
   .hcb { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; } .hcb .btn.link { width: auto; padding: 4px 0; font-size: .82rem; }
-  .conn h2 { margin: 14px 0 0; } .conn > p.muted { margin: 0; } .conn-c small.how { margin: 8px 0 0; font-size: .72rem; line-height: 1.4; }
+  .conn-c small.how { margin: 8px 0 0; font-size: .72rem; line-height: 1.4; }
+  .srcs { display: grid; gap: 8px; max-width: 560px; margin-top: 14px; }
+  .src { border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+  .src > summary { display: flex; align-items: center; gap: 12px; padding: 13px 16px; list-style: none; cursor: pointer; }
+  .src > summary::-webkit-details-marker { display: none; }
+  .src > summary div { flex: 1; min-width: 0; } .src > summary b { display: block; font-size: .95rem; } .src > summary small { display: block; color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .src > summary::after { content: '›'; color: var(--muted); font-size: 1.3rem; line-height: 1; transition: transform .2s; }
+  .src[open] > summary::after { transform: rotate(90deg); }
+  .src .sb { padding: 0 16px 14px; font-size: .85rem; } .src .sb p { margin: 0 0 10px; line-height: 1.45; }
+  .src ol { margin: 0 0 12px; padding-left: 18px; color: var(--muted); line-height: 1.5; } .src .btn.primary { width: 100%; }
   .conn-c > .btn.sm, .conn-c > .btn.link { flex: none; width: auto; padding: 8px 16px; font-size: .85rem; } .conn-c > .btn.link { padding: 8px 0; }
   nav button.main { flex: 1.2; color: var(--text); } nav button.main.on { color: var(--accent); }
   nav button.main::before { content: ''; display: block; width: 34px; height: 4px; margin: -10px auto 8px; border-radius: 0 0 4px 4px; background: transparent; }
@@ -1781,21 +1790,14 @@ const DIRECT = [
   ['oura', 'Oura Ring', 'Sleep, steps, workouts, meditation', 'Sleep, Steps, Workout and Meditate habits tick themselves'],
   ['whoop', 'WHOOP', 'Sleep and workouts', 'Sleep and Workout habits tick themselves'],
 ];
-function directCard([p, name, from, gives]) {
-  const st = (ui.links || {})[p] || {};
-  const right = !sync ? '<button class="btn link" data-tab="settings">Sign in first</button>'
-    : st.linked ? '<em class="on">Connected</em>' : st.ready ? `<button class="btn primary sm" data-act="lk-start" data-p="${p}">Connect</button>` : '<em>Soon</em>';
-  return `<div class="conn-c"><div><b>${name}</b><small>${from}</small><span>${gives}</span>
-    ${st.linked ? `<div class="hcb"><button class="btn link" data-act="lk-off" data-p="${p}">Disconnect</button></div>` : ''}</div>${right}</div>`;
-}
+// a connected provider (not yet connected ones are rows in the list below)
+const directCard = ([p, name, from, gives]) => `<div class="conn-c"><div><b>${name}</b><small>${from}</small><span>${gives}</span>
+    <div class="hcb"><button class="btn link" data-act="lk-off" data-p="${p}">Disconnect</button></div></div><em class="on">Connected</em></div>`;
 const SCR = () => (NATIVE && Capacitor.Plugins.ScreenTime) || null;
 let scrOk = null; // usage access given (null = not checked yet)
 const clockText = minAfter6pm => { const t = (18 * 60 + minAfter6pm) % 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
-function screenCard() {
+function screenCard() { // only once turned on in the Android app (off = a row in the list)
   const head = `<div><b>Screen time</b><small>This phone</small>`;
-  if (!SCR()) return `<div class="conn-c">${head}<span>No phone in bed, Screen time under 2h: they tick themselves. Works in the OLYX Android app.</span></div><em>Android app</em></div>`;
-  if (!(ui.screen && ui.screen.on)) return `<div class="conn-c hcon">${head}<span>Habits like "No phone in bed", "No phone after 22:00" or "Screen time under 2h" tick themselves the next morning. Only when the phone was unlocked is read, never which apps.</span>
-    <button class="btn primary" data-act="lk-scr">Turn on screen time</button></div></div>`;
   if (!scrOk) return `<div class="conn-c hcon">${head}<span>Allow <b style="display:inline">Usage access</b> for OLYX in the Android settings, then come back.</span>
     <button class="btn primary" data-act="lk-scr">Open Usage access</button>
     <small class="how">Switch greyed out? Android blocks it for apps installed outside Google Play. Open App info, tap ⋮ (top right) › Allow restricted settings, then try Usage access again.</small>
@@ -1814,19 +1816,30 @@ const CONNECTORS = [
   ['Calorie trackers', 'MyFitnessPal, Cronometer and similar', 'Calories, protein and water', 'In the app: Settings › Connected apps › Health Connect › allow nutrition and water'],
   ['Withings, Polar, Coros', 'Scales and watches', 'Sleep, weight, workouts', 'In the app: Settings › Health Connect › allow'],
 ];
+// 2026-12-06 the user found Connect confusing, and the big Health Connect button useless for most people: what is
+// connected sits on top; everything else is a closed row per app, and its setup (with the button) shows only when opened.
+const srcRow = (name, gives, body) => `<details class="src"><summary><div><b>${name}</b><small>${gives}</small></div></summary><div class="sb">${body}</div></details>`;
+const hcSteps = how => `<ol><li>${how}</li><li>In OLYX: connect Health Connect.</li></ol>${!HC() ? '<p class="muted">Works in the OLYX Android app.</p>'
+  : healthOn() ? '<p class="muted">Health Connect is already on in OLYX. Nothing else to do here.</p>'
+  : '<button class="btn primary" data-act="hc-connect">Connect Health Connect</button>'}`;
 function renderConnect() {
-  const live = DIRECT.filter(([p]) => ((ui.links || {})[p] || {}).ready); // only providers whose keys are set on the server
-  const via = HC() ? `<em${healthOn() ? ' class="on"' : ''}>${healthOn() ? 'Ready' : 'Connect above'}</em>` : '<em>Android app</em>';
+  const links = ui.links || {}, live = DIRECT.filter(([p]) => (links[p] || {}).ready); // only providers whose keys are set on the server
+  const scrOn = !!(SCR() && ui.screen && ui.screen.on);
+  const top = (healthOn() ? healthCard() : '') + (scrOn ? screenCard() : '') + live.filter(([p]) => links[p].linked).map(directCard).join('');
+  const rows = [
+    scrOn ? '' : srcRow('Screen time', 'No phone in bed, Screen time under 2h', SCR()
+      ? '<p>Ticks itself the next morning. Only when the phone was unlocked is read, never which apps.</p><button class="btn primary" data-act="lk-scr">Turn on screen time</button>'
+      : '<p class="muted">Works in the OLYX Android app.</p>'),
+    ...live.filter(([p]) => !links[p].linked).map(([p, name, from, gives]) => srcRow(name, from, `<p>${gives}.</p>${sync
+      ? `<button class="btn primary" data-act="lk-start" data-p="${p}">Connect ${name}</button>`
+      : '<p class="muted">Needs your OLYX account: sign in under Profile › Settings first.</p>'}`)),
+    ...CONNECTORS.filter(([name]) => !live.some(([, n]) => n === name)).map(([name, from, gives, how]) => srcRow(name, gives, hcSteps(how))),
+    srcRow('Other health apps', 'Anything that writes to Health Connect', hcSteps('In the app: Settings › Health Connect › allow.')),
+  ];
   return `<h1 class="title">Connect</h1>
-    <p class="muted">Link the apps and watches you already use. Your habits tick themselves and your stats get much richer.</p>
-    <div class="conn">${healthCard()}
-    ${screenCard()}${live.length ? `<h2>Direct</h2>
-    <p class="muted">${sync ? 'Sign in at the app and allow OLYX. Works on the web and in the Android app.' : 'Needs your OLYX account: sign in under Profile › Settings first.'}</p>
-    ${live.map(directCard).join('')}` : ''}
-    <h2>Through Health Connect</h2>
-    <p class="muted">These apps send their data to Health Connect. Turn it on once in the app, OLYX picks it up from there.</p>
-    ${CONNECTORS.map(([name, from, gives, how]) => `<div class="conn-c"><div><b>${name}</b><small>${from}</small><span>${gives}</span><small class="how">${how}</small></div>${via}</div>`).join('')}
-    <div class="conn-c"><div><b>Apple Health</b><small>iPhone and Apple Watch</small><span>Needs an OLYX iPhone app. Not yet.</span></div><em>Later</em></div></div>`;
+    <p class="muted">Pick an app you use. Your habits tick themselves.</p>
+    ${top ? `<div class="conn">${top}</div><h2>Add more</h2>` : ''}
+    <div class="srcs">${rows.join('')}</div>`;
 }
 
 // Health Connect (Android app): reads steps, sleep, calories, workouts, water, food, mindfulness and weight. Habits
@@ -1841,11 +1854,8 @@ const litres = ml => `${+(ml / 1000).toFixed(1)} l`;
 const goalText = ({ kind, goal }) => kind === 'steps' ? `${goal.toLocaleString('en')} steps` : kind === 'sleep' ? sleepText(goal)
   : kind === 'screen' ? `under ${sleepText(goal)}` : kind === 'bed' ? `nothing after ${clockText(goal)}`
   : kind === 'water' ? litres(goal) : goal > 1 ? `${goal} min` : `any ${kind === 'active' ? 'workout' : kind}`;
-function healthCard() {
+function healthCard() { // only once connected (not connected = the setup inside each app's row)
   const head = `<div><b>Health Connect</b><small>Android phones and watches: Samsung, Pixel Watch, Garmin and more</small>`;
-  if (!HC()) return `<div class="conn-c">${head}<span>Steps, sleep, workouts, water and more. Works in the OLYX Android app.</span></div><em>Android app</em></div>`;
-  if (!healthOn()) return `<div class="conn-c hcon">${head}<span>Steps, Sleep, Run, Walk, Workout, Water and Meditate habits tick themselves. All of it in your stats.</span>
-    <button class="btn primary" data-act="hc-connect">Connect Health Connect</button></div></div>`;
   const v = (data.health || {})[L.healthDay(new Date())] || {};
   const linked = data.habits.filter(h => !h.archived && L.healthGoal(h)).map(h => `${esc(h.name)} <i>(${goalText(L.healthGoal(h))})</i>`);
   const extra = [[v.active, x => `${x} min`, 'workout'], [v.water, litres, 'water'], [v.food, x => x.toLocaleString('en'), 'kcal eaten']]
@@ -2194,6 +2204,8 @@ function detailSheet() {
   const st = L.streak(data, h, t), unit = h.freq.kind === 'weekly' ? ' wk' : '';
   const p30 = L.percent(data, h, t, 30);
   const total = Object.values(data.log).filter(v => v.includes(h.id)).length;
+  // a Workout habit with no split yet: a way straight to Gym to plan one (the user's wish, 2026-12-06)
+  const g = data.gym || {}, gymLess = (h.id === g.habitId || /\b(workout|gym)\b/i.test(h.name)) && !(g.templates || []).length;
   return `<div class="backdrop" data-act="dclose"></div>
     <div class="sheet hsheet" role="dialog" aria-modal="true" aria-label="${esc(h.name)} history">
       <div class="hs-head"><div><h3>${esc(h.name)}</h3><span class="muted">${esc([freqText(h.freq), h.note].filter(Boolean).join(' · '))}</span></div>
@@ -2208,6 +2220,7 @@ function detailSheet() {
         <button data-act="dmonth" data-v="1" aria-label="Next month" ${ym < t.slice(0, 7) ? '' : 'disabled'}>›</button></div>
       <div class="hcal">${cells}</div>
       <p class="muted">Tap a day to mark it done or not done.</p>
+      ${gymLess ? '<button class="btn primary" data-tab="gym">Set up your workout</button>' : ''}
     </div>`;
 }
 
