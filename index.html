@@ -1800,17 +1800,19 @@ const CONNECTORS = [
   ['Garmin Connect', 'Garmin watches', 'Runs, walks, sleep, steps', 'Garmin Connect app › More › Settings › Connected apps › Health Connect › allow all'],
   ['Samsung Health', 'Galaxy phones and watches', 'Steps, sleep, workouts, water', 'Samsung Health › Settings › Health Connect › allow all'],
   ['Fitbit and Pixel Watch', 'Fitbit app', 'Steps, sleep, workouts', 'Fitbit app › You › Settings › Health Connect › turn on'],
+  ['Strava', 'Runs, rides and swims', 'Your Run habit ticks itself', 'Strava › Settings › Applications, services and devices › Health Connect › allow'],
   ['Calorie trackers', 'MyFitnessPal, Cronometer and similar', 'Calories, protein and water', 'In the app: Settings › Connected apps › Health Connect › allow nutrition and water'],
   ['Withings, Polar, Coros', 'Scales and watches', 'Sleep, weight, workouts', 'In the app: Settings › Health Connect › allow'],
 ];
 function renderConnect() {
+  const live = DIRECT.filter(([p]) => ((ui.links || {})[p] || {}).ready); // only providers whose keys are set on the server
   const via = HC() ? `<em${healthOn() ? ' class="on"' : ''}>${healthOn() ? 'Ready' : 'Connect above'}</em>` : '<em>Android app</em>';
   return `<h1 class="title">Connect</h1>
     <p class="muted">Link the apps and watches you already use. Your habits tick themselves and your stats get much richer.</p>
     <div class="conn">${healthCard()}
-    <h2>Direct</h2>
+    ${screenCard()}${live.length ? `<h2>Direct</h2>
     <p class="muted">${sync ? 'Sign in at the app and allow OLYX. Works on the web and in the Android app.' : 'Needs your OLYX account: sign in under Profile › Settings first.'}</p>
-    ${DIRECT.map(directCard).join('')}${screenCard()}
+    ${live.map(directCard).join('')}` : ''}
     <h2>Through Health Connect</h2>
     <p class="muted">These apps send their data to Health Connect. Turn it on once in the app, OLYX picks it up from there.</p>
     ${CONNECTORS.map(([name, from, gives, how]) => `<div class="conn-c"><div><b>${name}</b><small>${from}</small><span>${gives}</span><small class="how">${how}</small></div>${via}</div>`).join('')}
