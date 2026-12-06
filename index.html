@@ -116,6 +116,12 @@
   .banner.info button.x { color: var(--muted); font-size: 1.2rem; line-height: 1; }
 
   /* not scheduled today */
+  details.hi > summary { display: flex; align-items: baseline; gap: 8px; cursor: pointer; list-style: none; }
+  details.hi > summary::-webkit-details-marker { display: none; }
+  details.hi > summary > i { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); color: var(--muted);
+    font: italic 600 11px/16px Georgia, serif; text-align: center; transform: translateY(-1px); }
+  details.hi[open] > summary > i { color: var(--accent); border-color: rgb(111 212 174 / .5); }
+  details.hi > p { margin: 0 0 10px; line-height: 1.45; }
   details.more { margin-top: 16px; }
   details.more summary { cursor: pointer; color: var(--muted); font-size: .9rem; padding: 6px 2px; list-style: none; }
   details.more summary::before { content: '▸ '; }
@@ -1062,17 +1068,17 @@ function renderStats() {
       <div class="card"><b>${perfect}</b><span>Perfect days</span></div>
       <div class="card"><b>${missed}</b><span>Missed</span></div>
     </div>${healthStats(days)}
-    <h2>What you did, day by day</h2>
+    ${infoH('What you did, day by day', 'Tap a date to open that day and fix it.')}
     ${habits.length ? `<div class="mx-wrap"><table class="mx"><tr><th class="nm"></th>${head}</tr>${grid}</table></div>
     <div class="legend"><span><i class="c done"></i>Done</span><span><i class="c missed"></i>Missed</span><span><i class="c off"></i>Not scheduled</span>
-      <span><i class="c bonus"></i>Bonus</span><span><i class="c paused"></i>Paused</span></div>
-    <p class="muted">Tap a date to open that day and fix it.</p>` : '<p class="muted">No habits yet.</p>'}
+      <span><i class="c bonus"></i>Bonus</span><span><i class="c paused"></i>Paused</span></div>` : '<p class="muted">No habits yet.</p>'}
     <h2>Last 12 weeks${perfect12 ? ` <span class="muted">· ${perfect12} perfect day${perfect12 === 1 ? '' : 's'}</span>` : ''}</h2>
     <div class="dots">${cells}</div>
-    <h2>Habits</h2>
-    <table><tr><th>Habit</th><th>Streak</th><th>Best</th><th>${range} d</th><th>Most missed</th></tr>${rows}</table>
-    <p class="muted">Tap a habit for its full history. Streak counts scheduled days in a row (weeks for flexible habits). Paused and unscheduled days are skipped; today doesn't count against you until it's over. "Most missed" shows a weekday that clearly stands out — skipped at least 35 % of the time over the last 90 days.</p>`;
+    ${infoH('Habits', 'Tap a habit for its full history. Streak counts scheduled days in a row (weeks for flexible habits). Paused and unscheduled days are skipped; today doesn\'t count against you until it\'s over. "Most missed" shows a weekday that clearly stands out — skipped at least 35 % of the time over the last 90 days.')}
+    <table><tr><th>Habit</th><th>Streak</th><th>Best</th><th>${range} d</th><th>Most missed</th></tr>${rows}</table>`;
 }
+// A heading with a small (i): its explanation shows only when tapped (2026-12-06, the user: too much small grey text)
+const infoH = (title, text) => `<details class="hi"><summary><h2>${title}</h2><i>i</i></summary><p class="muted">${text}</p></details>`;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 // red (0 %) → orange (~45 %) → yellow (~66 %) → green (99 %), blended continuously
@@ -1932,28 +1938,24 @@ function renderSettings() {
   return `
     <h2>Sound</h2>
     ${seg('setsound', ui.sound === false ? 'off' : 'on', [['on', 'On'], ['off', 'Off']])}
-    <h2>Effects</h2>
+    ${infoH('Effects', 'System: small animations always, big ones (confetti, rays) only if your device doesn\'t ask for reduced motion. Full: everything. Still: no animation. Saved per device.')}
     ${seg('setmotion', ui.motion || 'system', [['system', 'System'], ['full', 'Full'], ['still', 'Still']])}
-    <p class="muted">System: small animations always, big ones (confetti, rays) only if your device doesn't ask for reduced motion. Full: everything. Still: no animation. Saved per device.</p>
-    <h2>Notifications</h2>
-    ${!canRemind() ? '<p class="muted">This browser can\'t show notifications. On Android use Chrome and install OLYX to the home screen.</p>' : `
+    ${!canRemind() ? '<h2>Notifications</h2><p class="muted">This browser can\'t show notifications. On Android use Chrome and install OLYX to the home screen.</p>' : `
+      ${infoH('Notifications', 'Reminders only while something is still left. Once your day is complete, they stop for that day (on all your synced devices).')}
       ${seg('setrem', ui.reminder && ui.reminder.on ? 'on' : 'off', [['on', 'On'], ['off', 'Off']])}
-      <p class="muted">${esc(remStatus || `Reminders only while something is still left. Once your day is complete, they stop for that day (on all your synced devices).`)}</p>`}
-    <h2>App</h2>
-    ${standalone() ? '<p class="muted">OLYX is installed on this device.</p>' : installEvt
+      ${remStatus ? `<p class="muted">${esc(remStatus)}</p>` : ''}`}
+    ${standalone() ? '' : `<h2>App</h2>${installEvt
       ? '<button class="btn primary" data-act="install">Install OLYX on this device</button>'
-      : `<p class="muted">${INSTALL_STEPS} On a computer use the install icon at the right of the address bar.</p>`}
-    <h2>Backup</h2>
-    <p class="muted">Your data lives on this device${sync ? ' and in your account' : ' only'}. Last backup: ${data.lastExport ? label(data.lastExport) : 'never'}.
-      ${persisted === true ? 'Storage is persistent.' : persisted === false ? 'The browser may clear storage when space runs low — export regularly.' : ''}</p>
+      : `<p class="muted">${INSTALL_STEPS} On a computer use the install icon at the right of the address bar.</p>`}`}
+    ${infoH('Backup', `Your data lives on this device${sync ? ' and in your account' : ' only'}. Last backup: ${data.lastExport ? label(data.lastExport) : 'never'}.
+      ${persisted === true ? 'Storage is persistent.' : persisted === false ? 'The browser may clear storage when space runs low — export regularly.' : ''}`)}
     <button class="btn" data-act="export">Export backup (.json)</button>
     <button class="btn" data-act="import">Import backup</button>
-    <h2>Account</h2>
-    ${sync ? `
-      <p class="muted">Signed in as <b>${esc(sync.email)}</b> — your habits sync to every device where you sign in. ${esc(syncStatus)}</p>
+    ${sync ? `${infoH('Account', 'Your habits sync to every device where you sign in.')}
+      <p class="muted">Signed in as <b>${esc(sync.email)}</b>${syncStatus ? ` · ${esc(syncStatus)}` : ''}</p>
       <button class="btn" data-act="syncnow">Sync now</button>
       <button class="btn" data-act="signout">Sign out on this device</button>
-      <button class="btn link" data-act="delacct">Delete my account data</button>` : `
+      <button class="btn link" data-act="delacct">Delete my account data</button>` : `<h2>Account</h2>
       <p class="muted">Sign in to back up your habits and use them on your phone and computer. <a href="privacy.html" class="plink">Privacy</a></p>
       <div id="gbtn" class="gbtn"></div>
       ${syncStatus ? `<p class="muted">${esc(syncStatus)}</p>` : ''}`}`;
