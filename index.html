@@ -44,14 +44,45 @@
   nav button.main { flex: 1.2; color: var(--text); } nav button.main.on { color: var(--accent); }
   nav button.main::before { content: ''; display: block; width: 34px; height: 4px; margin: -10px auto 8px; border-radius: 0 0 4px 4px; background: transparent; }
   nav button.main.on::before { background: var(--accent); }
-  .gearb { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
-  .gearb svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .gearb { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  .gearb svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .ptop { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .ptop .title { margin-top: 0; margin-bottom: 0; }
+  .pbtns { display: flex; gap: 8px; }
+  /* Profile: account card, journey numbers, flames, help row */
+  .acct { display: flex; align-items: center; gap: 14px; padding: 14px; margin: 14px 0 4px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); }
+  .acct .av { width: 56px; height: 56px; flex: none; border-radius: 50%; display: grid; place-items: center; background: rgb(var(--acc) / .15); color: var(--accent); font-size: 1.5rem; font-weight: 700; }
+  .acct b { display: block; font-size: 1.05rem; } .acct small { display: block; color: var(--muted); }
+  .acct .btn { width: auto; margin: 6px 0 0; padding: 8px 14px; font-size: .85rem; }
+  .fchips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fchip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px 4px 6px; border-radius: 999px; font-size: .8rem; font-weight: 600; border: 1px solid var(--line); color: var(--muted); }
+  .fchip.lit { color: var(--tc); border-color: color-mix(in srgb, var(--tc) 40%, transparent); background: color-mix(in srgb, var(--tc) 10%, transparent); }
+  .fchip:not(.lit) svg { filter: grayscale(1); opacity: .45; }
+  .helpr { width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 28px; padding: 13px 14px; text-align: left; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  .helpr .gearb { color: var(--accent); flex: none; } .helpr span { flex: 1; } .helpr b { display: block; } .helpr small { color: var(--muted); } .helpr i { color: var(--muted); font-style: normal; font-size: 1.3rem; }
+  /* Today: the week as day rings (Mon–Sun), filled by how much was done; a done day = glowing badge with a check */
+  .dweek { display: flex; align-items: center; gap: 0; margin: 0 -6px 4px; }
+  .dweek > .wnav { flex: none; width: 22px; height: 48px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 1.3rem; }
+  .dweek > .wnav:disabled { opacity: .25; }
+  .dwd { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0 7px; border: 0; border-radius: 14px; background: none; color: var(--text); }
+  .dwd .w { font-size: .7rem; font-weight: 600; color: var(--muted); } .dwd.on { background: #1a1d23; } .dwd.on .w, .dwd.now .w { color: var(--text); }
+  .dwd .dn { position: relative; width: 38px; height: 38px; } .dwd .dn > svg { width: 38px; height: 38px; transform: rotate(-90deg); }
+  .dwd .dn b { position: absolute; inset: 0; display: grid; place-items: center; font-size: .8rem; font-weight: 600; }
+  .dwd .dn b svg { width: 18px; height: 18px; fill: none; stroke: #f2f4f7; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+  .dwd.pre b, .dwd.fut b { color: #4a505c; } .dwd:disabled { cursor: default; }
+  /* day complete: the logo dot pulls the ring full and fades, the badge lights up, the check settles in (tap to skip) */
+  .dov { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgb(12 13 16 / .82); }
+  .dov .big { position: relative; width: 150px; height: 150px; } .dov .big > * { position: absolute; inset: 0; }
+  .dov .rg { width: 150px; height: 150px; transform: rotate(-90deg); } .dov .disc { transform-box: fill-box; transform-origin: center; }
+  .dov .num { display: grid; place-items: center; font-size: 1.9rem; font-weight: 700; }
+  .dov .ck { left: 50%; top: 50%; width: 70px; height: 70px; margin: -35px 0 0 -35px; fill: none; stroke: #f2f4f7; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .dov .t1 { font-size: 1.25rem; font-weight: 700; margin-top: 6px; } .dov .t2 { color: var(--tc, #f0b45a); font-weight: 600; } .dov .t3 { color: var(--tc); font-size: .85rem; font-weight: 700; } .dov .t2 span { display: inline-block; }
 
   .day { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
   .day > button { width: 48px; height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 1.6rem; line-height: 1; }
   .day > button:disabled { opacity: .3; }
   .day .date { text-align: center; font-weight: 700; font-size: 1.15rem; }
   .day .score { text-align: center; color: var(--accent); font-weight: 700; font-size: 1.6rem; }
+  .day > div { flex: 1; }
 
   .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   .list.paused { opacity: .4; }
@@ -59,6 +90,10 @@
   .habit .box { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--muted); display: grid; place-items: center; font-weight: 800; color: var(--bg); }
   .habit.done .box { background: rgb(var(--acc) / .14); border-color: rgb(var(--acc) / .6); } .habit.done .box svg { stroke: var(--accent); }
   .habit.done .name { color: var(--muted); }
+  .habit.done { border-color: rgb(var(--acc) / .55); box-shadow: 0 0 14px rgb(var(--acc) / .12); }
+  /* just ticked: the row's outline turns green and lights up for a moment; the check settles in (no bounce, row stays still) */
+  .habit.done.ignite { animation: hglow .7s ease-out; }
+  @keyframes hglow { 0% { border-color: var(--line); box-shadow: 0 0 0 0 rgb(var(--acc) / 0); } 40% { border-color: rgb(var(--acc) / .95); box-shadow: 0 0 22px 2px rgb(var(--acc) / .4); } }
   .habit.met:not(.done) { opacity: .55; }
   .txt { display: flex; flex-direction: column; }
   .note { font-size: .85rem; color: var(--muted); }
@@ -153,6 +188,7 @@
   .seg button { flex: 1; border: 0; background: none; padding: 8px 0; border-radius: 9px; color: var(--muted); font-weight: 600; }
   .seg button.on { background: var(--line); color: var(--text); }
   .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .cards.c2 { grid-template-columns: 1fr 1fr; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
   .card b { display: block; font-size: 1.4rem; }
   .card span { font-size: .75rem; color: var(--muted); }
@@ -203,8 +239,10 @@
   .cold .flame { filter: grayscale(1) !important; opacity: .5; animation: none !important; }
   .cold .flame .sp { display: none; }
   /* tick: box pops, flame catches fire, embers rise, number bumps */
-  .habit.ignite .box { animation: box-pop .35s cubic-bezier(.2, 1.8, .4, 1); }
-  @keyframes box-pop { 0% { transform: scale(.6); } 100% { transform: scale(1); } }
+  .habit.ignite .box { animation: box-in .24s cubic-bezier(.2, .9, .3, 1); }
+  .habit.ignite .box path { stroke-dasharray: 22; animation: ck-draw .22s .12s ease-out backwards; }
+  @keyframes box-in { from { transform: scale(1.5); opacity: 0; } }
+  @keyframes ck-draw { from { stroke-dashoffset: 22; } }
   .streak { position: relative; }
   .streak.ignite { animation: pill-flash .9s ease-out; }
   @keyframes pill-flash { 0% { background: color-mix(in srgb, var(--tc) 45%, transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--tc) 60%, transparent); } }
@@ -747,6 +785,8 @@ function orbitRing(bg = '#0c0d10') {
 document.querySelector('#splash .sp-comet').innerHTML = orbitRing();
 </script><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="perfectGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a3e6cb"/><stop offset="1" stop-color="#3fae86"/></linearGradient>
+  <!-- a done day's badge: lit from inside (day rings in Today + the day-complete animation) -->
+  <radialGradient id="dayGlow"><stop offset="0" stop-color="#6fd4ae" stop-opacity=".75"/><stop offset=".65" stop-color="#6fd4ae" stop-opacity=".22"/><stop offset="1" stop-color="#6fd4ae" stop-opacity=".06"/></radialGradient>
   <!-- streak flame tiers: 0 Spark, 7 Ember, 14 Blaze, 30 Blue, 50 Violet, 100 Golden, 200 Inferno, 365 Legend -->
   <linearGradient id="fl0" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ea580c"/><stop offset=".6" stop-color="#f97316"/><stop offset="1" stop-color="#fbbf24"/></linearGradient>
   <linearGradient id="fl1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#c2410c"/><stop offset=".55" stop-color="#f97316"/><stop offset="1" stop-color="#fde047"/></linearGradient>
@@ -761,10 +801,10 @@ document.querySelector('#splash .sp-comet').innerHTML = orbitRing();
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="tip" role="tooltip"></div>
 <nav>
-  <button data-tab="connect">Connect</button>
+  <button data-tab="plan">Plan</button>
   <button data-tab="gym">Gym</button>
   <button data-tab="today" class="main">Today</button>
-  <button data-tab="plan">Plan</button>
+  <button data-tab="stats">Stats</button>
   <button data-tab="profile">Profile</button>
 </nav>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
@@ -985,6 +1025,23 @@ function habitRow(h, paused) {
   </button></li>`;
 }
 
+// 2026-12-12 (the user, like calorie apps): the week you look at, Mon–Sun, as day rings filled by the share done (same
+// colours as the Stats dots); a done day = the glowing badge with a check from the day-complete animation. Days before
+// your first habit are grey, future ones dotted. Tap a day to open it; ‹ › flip weeks.
+function weekRow(t) {
+  const ws = L.weekStart(viewDay), first = data.habits.map(h => h.created).filter(Boolean).sort()[0] || t;
+  const r = 15.5, C = 2 * Math.PI * r;
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => {
+    const k = L.addDays(ws, i), fut = k > t, pre = k < first, paused = !fut && L.isPaused(data, k);
+    const s = fut || pre ? null : L.dayScore(data, k), p = s && s.total ? s.done / s.total : 0, full = !paused && p === 1;
+    const track = `<circle cx="19" cy="19" r="${r}" fill="none" stroke="${pre ? '#1d2027' : '#23262e'}" stroke-width="4"${fut ? ' stroke-dasharray="2 3"' : ''}/>`;
+    const arc = full ? `<circle cx="19" cy="19" r="${r}" fill="url(#dayGlow)" stroke="#6fd4ae" stroke-width="4"/>`
+      : !paused && p > 0 ? `<circle cx="19" cy="19" r="${r}" fill="none" stroke="${pctColor(p)}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}"/>` : '';
+    return `<button class="dwd${k === viewDay ? ' on' : ''}${k === t ? ' now' : ''}${pre || paused ? ' pre' : ''}${fut ? ' fut' : ''}" data-act="day" data-day="${k}" ${fut ? 'disabled' : ''}
+      aria-label="${label(k)}${s && s.total ? `, ${s.done} of ${s.total} done` : ''}"><span class="w">${WD[i][0]}</span><span class="dn"><svg viewBox="0 0 38 38">${track}${arc}</svg><b>${full ? CHECK : Number(k.slice(8))}</b></span></button>`;
+  });
+  return `<div class="dweek"><button class="wnav" data-act="wprev" aria-label="Previous week">‹</button>${days.join('')}<button class="wnav" data-act="wnext" aria-label="Next week" ${L.addDays(ws, 7) > t ? 'disabled' : ''}>›</button></div>`;
+}
 function renderToday() {
   const t = today(), y = L.addDays(t, -1);
   if (viewDay > t) viewDay = t;
@@ -1010,15 +1067,14 @@ function renderToday() {
     ${pills ? `<div class="pills">${pills}</div>` : ''}
     ${open ? `<div class="banner info"><span>Yesterday: ${open} not logged</span>
       <button data-act="review">Review</button><button class="x" data-act="dismiss" aria-label="Dismiss">×</button></div>` : ''}
+    ${weekRow(t)}
     <header class="day">
-      <button data-act="prev" aria-label="Previous day">‹</button>
       <div>
         <div class="date">${label(viewDay)}</div>
         <div class="score ${allDone && celebrate ? 'pop' : ''}">${paused ? 'Paused' : `${s.done}/${s.total}`}</div>
         <div class="sub">${allDone ? 'Day complete' : ''}</div>
         ${ps ? `<div class="pstreak tc${tierOf(ps)} ${allDone ? '' : 'cold'}">${flame(ps)}<b>${ps}</b> perfect day${ps === 1 ? '' : 's'} in a row</div>` : ''}
       </div>
-      <button data-act="next" aria-label="Next day" ${viewDay >= t ? 'disabled' : ''}>›</button>
     </header>
     <ul class="list ${paused ? 'paused' : ''}">
       ${planned.map(h => habitRow(h, paused)).join('') || `<li class="empty">${empty}</li>`}
@@ -1113,13 +1169,14 @@ function renderStats() {
 const infoH = (title, text) => `<details class="hi"><summary><h2>${title}</h2><i>i</i></summary><p class="muted">${text}</p></details>`;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-// red (0 %) → orange (~45 %) → yellow (~66 %) → green (99 %), blended continuously
+// red (0 %) → orange (~45 %) → yellow (~66 %) → the brand mint (100 %), blended continuously. Softer since
+// 2026-12-12 (the user found the old neon green aggressive): less saturated, and a full day ends on the logo's mint.
 function pctColor(p) {
-  const stops = [[0, 0], [.33, 14], [.5, 30], [.66, 50], [.8, 88], [1, 140]];
+  const stops = [[0, 6], [.33, 18], [.5, 32], [.66, 44], [.8, 95], [1, 157]];
   let i = 1;
   while (i < stops.length - 1 && p > stops[i][0]) i++;
   const [p0, h0] = stops[i - 1], [p1, h1] = stops[i];
-  return `hsl(${Math.round(h0 + (h1 - h0) * (p - p0) / (p1 - p0))} 85% 58%)`;
+  return `hsl(${Math.round(h0 + (h1 - h0) * (p - p0) / (p1 - p0))} 55% 63%)`;
 }
 // one day as a dot (12-week view + monthly review); colour = share done, perfect day = glowing green
 function dayDot(k, t) {
@@ -1793,15 +1850,43 @@ function pastAction(b) {
   return null;
 }
 
-// Profile = your stats, with Settings behind the gear (the user's bottom bar: Gym, Diet, Today, Plan, Profile)
-const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>';
+// 2026-12-12 the user's bar: Plan · Gym · Today · Stats · Profile. Stats = what Profile used to show; Profile = you
+// (account, totals, flames earned, help); Connect and Settings sit behind the plug and gear icons, top right.
+const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
+const PLUG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>';
+const BUOY = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24"/></svg>';
+const SUPPORT = 'olyxsupport@gmail.com'; // "Help and feedback" opens a pre-filled e-mail here
 const BIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 const PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg>';
 const CHART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
 function renderProfile() {
-  return `<div class="ptop"><h1 class="title">Profile</h1><button class="gearb" data-tab="settings" aria-label="Settings">${GEAR}</button></div>
-    ${sync ? `<p class="muted">${esc(sync.email)}</p>` : ''}${renderStats()}`;
+  const t = today(), hs = data.habits.filter(h => !h.archived);
+  const started = data.habits.map(h => h.created).filter(Boolean).sort()[0];
+  const checkins = Object.values(data.log || {}).reduce((n, ids) => n + ids.length, 0);
+  const perfect = Object.keys(data.log || {}).filter(k => k <= t && L.isPerfect(data, k)).length;
+  const best = Math.max(0, ...data.habits.map(h => L.bestStreak(data, h, t)));
+  const top = Math.max(best, L.perfectStreak(data, t));
+  const who = sync ? sync.email : '';
+  return `<div class="ptop"><h1 class="title">Profile</h1><div class="pbtns">
+      <button class="gearb" data-tab="connect" aria-label="Connect apps">${PLUG}</button>
+      <button class="gearb" data-tab="settings" aria-label="Settings">${GEAR}</button></div></div>
+    <div class="acct"><div class="av">${who ? esc(who[0].toUpperCase()) : '☺'}</div><div>
+      ${who ? `<b>${esc(who.split('@')[0])}</b><small>${esc(who)}</small>` : '<b>Not signed in</b><small>Sign in to back up your habits</small>'}
+      ${started ? `<small>With OLYX since ${new Date(started + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</small>` : ''}
+      ${who ? '' : '<button class="btn primary" data-tab="settings">Sign in</button>'}</div></div>
+    <h2>Your journey</h2>
+    <div class="cards c2">
+      <div class="card"><b>${checkins.toLocaleString('en')}</b><span>Check-ins</span></div>
+      <div class="card"><b>${best}</b><span>Longest streak</span></div>
+      <div class="card"><b>${perfect}</b><span>Perfect days</span></div>
+      <div class="card"><b>${hs.length}</b><span>Active habits</span></div>
+    </div>
+    <h2>Flames earned</h2>
+    <div class="fchips">${TIERS.map((x, i) => `<span class="fchip tc${i} ${top >= Math.max(1, x.at) ? 'lit' : ''}" title="${x.at} days">${flame(Math.max(1, x.at), 'mini')}${x.name}</span>`).join('')}</div>
+    <button class="helpr" data-act="help"><span class="gearb">${BUOY}</span><span><b>Help and feedback</b><small>Write to us, we reply</small></span><i>›</i></button>`;
 }
+const renderStatsPage = () => `<h1 class="title">Stats</h1>${renderStats()}`;
+const renderConnectPage = () => `<button class="btn link gback" data-tab="profile">‹ Profile</button>${renderConnect()}`;
 function renderSettingsPage() {
   return `<button class="btn link gback" data-tab="profile">‹ Profile</button><h1 class="title">Settings</h1>${renderSettings()}`;
 }
@@ -2001,7 +2086,7 @@ function render() {
   document.body.classList.toggle('onboarding', !!onboard);
   if (onboard) { view.innerHTML = renderOnboard(); applyMotion(); mountGoogle(); return; }
   const oldSheet = view.querySelector('.sheet'), sheetKey = oldSheet && oldSheet.getAttribute('aria-label'), sheetTop = oldSheet ? oldSheet.scrollTop : 0;
-  view.innerHTML = { today: renderToday, plan: renderPlan, gym: renderGym, connect: renderConnect, diet: renderConnect, profile: renderProfile, stats: renderProfile, settings: renderSettingsPage }[tab]()
+  view.innerHTML = { today: renderToday, plan: renderPlan, gym: renderGym, connect: renderConnectPage, diet: renderConnectPage, profile: renderProfile, stats: renderStatsPage, settings: renderSettingsPage }[tab]()
     + (detail ? detailSheet() : review ? reviewSheet() : gymSheet ? gymSheetHtml() : ask ? askModal() : '');
   view.classList.toggle('wide', tab === 'plan'); view.classList.toggle('gymv', tab === 'gym');
   const newSheet = view.querySelector('.sheet');
@@ -2011,7 +2096,7 @@ function render() {
   }
   document.body.classList.toggle('locked', !!(editing || detail || review || gymSheet || ask || recsOpen));
   applyMotion();
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === (tab === 'settings' || tab === 'stats' ? 'profile' : tab)));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === (['settings', 'connect', 'diet'].includes(tab) ? 'profile' : tab)));
   const name = document.querySelector('#hform input[name=name]');
   if (name && !name.value && !document.querySelector('.quick')) name.focus();
   const mx = document.querySelector('.mx-wrap');
@@ -2053,14 +2138,15 @@ function applyMotion() {
   if (calm()) document.querySelectorAll('svg.pose').forEach(s => { s.pauseAnimations(); s.setCurrentTime(1.6); }); // reduced motion: hold pose 3
 }
 function nextCelebration() {
-  if (document.querySelector('.cel') || !queue.length) return;
+  if (document.querySelector('.cel, .dov') || !queue.length) return;
   const c = queue.shift();
+  if (c.kind === 'day') return dayAnim(c);
   Sfx.play(c.kind === 'day' ? 'day' : 'tier');
   const el = document.createElement('div');
   el.className = 'cel';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
-  el.innerHTML = '<div class="cel-bg" data-act="celclose"></div>' + (c.kind === 'tier' ? tierCard(c) : c.kind === 'record' ? recordCard(c) : dayCard(c));
+  el.innerHTML = '<div class="cel-bg" data-act="celclose"></div>' + (c.kind === 'tier' ? tierCard(c) : recordCard(c));
   document.body.appendChild(el);
   document.body.classList.add('locked');
   el.querySelector('.cel-card button').focus({ preventScroll: true });
@@ -2087,24 +2173,46 @@ function tierCard({ n, name, unit }) {
     <button class="btn primary" data-act="celclose">Keep going</button>
   </div>`;
 }
-function dayCard({ ps, tierUp }) {
-  const t = today();
-  const week = [];
-  for (let i = 6; i >= 0; i--) {
-    const k = L.addDays(t, -i);
-    const st = L.isPerfect(data, k) ? 'on' : L.isPaused(data, k) ? 'pause' : 'off';
-    week.push(`<div class="wd ${st}${k === t ? ' now' : ''}"><i>${st === 'on' ? CHECK : ''}</i><span>${WD[L.dow(k)].slice(0, 2)}</span></div>`);
-  }
-  return `<div class="cel-card cel-day tc${tierOf(ps)}">
-    <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" cx="60" cy="60" r="52"/><path class="ck" d="M38 62l15 15 30-32"/></svg>
-    <div class="cel-title">Day complete</div>
-    <div class="cel-streak">${flame(ps, 'mid')}<b data-to="${ps}">${ps}</b><span>perfect day${ps === 1 ? '' : 's'} in a row</span></div>
-    ${tierUp ? `<div class="cel-badge">${TIERS[tierOf(ps)].name} unlocked</div>` : ''}
-    <div class="week">${week.join('')}</div>
-    <div class="cel-sub">${MESSAGES[Math.floor(Math.random() * MESSAGES.length)]}</div>
-    <button class="btn primary" data-act="celclose">Continue</button>
-    <button class="btn link" data-act="share" data-v="streak">Share</button>
-  </div>`;
+// Day complete (2026-12-12, the user's pick, replaces the full-screen card): the logo dot pulls the ring to full (at
+// least half a lap) and fades out on arrival, the badge lights up from inside, the check settles in, a soft glow, then
+// "Perfect day · N in a row". About 2.3 s, tap to skip. Reduced motion / Still: just a toast.
+function dayAnim({ ps, from, score, tierUp }) {
+  Sfx.play('day');
+  if (navigator.vibrate) navigator.vibrate([15, 60, 15, 60, 30]);
+  if (calm()) { toast('Perfect day', ps > 1 ? `${ps} in a row` : ''); return nextCelebration(); }
+  const C = 2 * Math.PI * 62, s0 = Math.min(from || 0, .5) * 360, tc = tierOf(ps), G = a => `rgb(111 212 174 / ${a})`;
+  const el = document.createElement('div');
+  el.className = `dov tc${tc}`;
+  el.setAttribute('role', 'status');
+  el.innerHTML = `<div class="big"><svg viewBox="0 0 150 150"><circle class="disc" cx="75" cy="75" r="62" fill="url(#dayGlow)"/></svg>
+    <svg class="rg" viewBox="0 0 150 150"><circle cx="75" cy="75" r="62" fill="none" stroke="#23262e" stroke-width="12"/>
+      <circle class="arc" cx="75" cy="75" r="62" fill="none" stroke="#6fd4ae" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - s0 / 360)}"/>
+      <g class="dotg" style="transform-origin:75px 75px;transform:rotate(${s0}deg)"><circle class="dot" cx="137" cy="75" r="9" fill="#f2f4f7" style="transform-box:fill-box;transform-origin:center"/></g></svg>
+    <b class="num">${score}</b><svg class="ck" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg></div>
+    <div class="t1">Perfect day</div>
+    ${ps > 1 ? `<div class="t2"><span>${ps - 1}</span> in a row</div>` : ''}
+    ${tierUp ? `<div class="t3">${TIERS[tc].name} unlocked</div>` : ''}`;
+  document.body.appendChild(el);
+  const q = s => el.querySelector(s), o = { fill: 'both' }, E = 'cubic-bezier(.45,0,.25,1)', T0 = 120, RUN = 560, full = T0 + RUN;
+  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
+  q('.arc').animate([{ strokeDashoffset: C * (1 - s0 / 360) }, { strokeDashoffset: 0 }], { duration: RUN, delay: T0, easing: E, ...o });
+  q('.dotg').animate([{ transform: `rotate(${s0}deg)` }, { transform: 'rotate(360deg)' }], { duration: RUN, delay: T0, easing: E, ...o });
+  q('.dot').animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.2)' }], { duration: 220, delay: full - 40, easing: 'ease-in', ...o });
+  q('.num').animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.7)' }], { duration: 180, delay: full - 40, ...o });
+  q('.disc').animate([{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 360, delay: full, easing: 'cubic-bezier(.2,.8,.3,1)', ...o });
+  q('.ck').animate([{ transform: 'scale(1.5)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 260, delay: full + 220, easing: 'cubic-bezier(.2,.9,.3,1)', ...o });
+  q('.ck path').animate([{ strokeDasharray: 16, strokeDashoffset: 16 }, { strokeDasharray: 16, strokeDashoffset: 0 }], { duration: 240, delay: full + 260, easing: 'ease-out', ...o });
+  q('.big').animate([{ filter: `drop-shadow(0 0 0 ${G(0)})` }, { filter: `drop-shadow(0 0 24px ${G(.7)})` }, { filter: `drop-shadow(0 0 0 ${G(0)})` }], { duration: 800, delay: full + 420, easing: 'ease-out' });
+  [...el.children].slice(1).forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: full + 460 + i * 90, easing: 'ease-out', ...o }));
+  const n = q('.t2 span');
+  if (n) setTimeout(() => { n.textContent = ps; n.animate([{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' }); }, full + 700);
+  let gone = false;
+  const close = () => {
+    if (gone) return; gone = true; clearTimeout(tm);
+    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220 }).onfinish = () => { el.remove(); nextCelebration(); };
+  };
+  const tm = setTimeout(close, full + 1650);
+  el.addEventListener('click', e => { e.stopPropagation(); close(); });
 }
 function countUp(el) {
   const to = Number(el.dataset.to);
@@ -2688,6 +2796,11 @@ document.addEventListener('click', ev => {
   switch (b.dataset.act) {
     case 'prev': viewDay = L.addDays(viewDay, -1); break;
     case 'next': if (viewDay < today()) viewDay = L.addDays(viewDay, 1); break;
+    case 'day': viewDay = b.dataset.day; break;
+    case 'wprev': viewDay = L.addDays(viewDay, -7); break;
+    case 'wnext': { const n = L.addDays(viewDay, 7), t = today(); viewDay = n > t ? t : n; break; }
+    case 'help': if (!SUPPORT) return toast('Support e-mail coming soon');
+      location.href = `mailto:${SUPPORT}?subject=${encodeURIComponent('OLYX support')}&body=${encodeURIComponent(`\n\n—\nOLYX ${NATIVE ? 'Android app' : 'web app'}`)}`; return;
     case 'toggle': {
       const t = today();
       const before = L.dayScore(data, viewDay), streakBefore = L.streak(data, h, t);
@@ -2702,9 +2815,10 @@ document.addEventListener('click', ev => {
       } else if (streakAfter > streakBefore && SMALL_MILESTONES.includes(streakAfter) && once(`small|${id}|${streakAfter}`)) {
         toast(`${streakAfter}-${unit} streak`, `${h.name} — keep it going`);
       }
-      if (celebrate && viewDay === t && once('day')) {
-        const ps = L.perfectStreak(data, t);
-        queue.push({ kind: 'day', ps, tierUp: ps >= 7 && TIERS.some(x => x.at === ps) });
+      if (celebrate) { // every time a day gets complete (short, tap to skip); the streak line only on today
+        const ps = viewDay === t ? L.perfectStreak(data, t) : 0;
+        queue.push({ kind: 'day', ps, from: before.done / after.total, score: `${after.done}/${after.total}`,
+          tierUp: ps >= 7 && TIERS.some(x => x.at === ps) && once(`ptier|${ps}`) });
       }
       if (navigator.vibrate && !queue.length) navigator.vibrate(8);
       break;
