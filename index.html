@@ -1995,10 +1995,12 @@ const APPS = [
   { k: 'samsung', n: 'Samsung Health', pkg: 'com.sec.android.app.shealth', c: '#1c9e75', l: 'S', cat: 'w', g: 'Steps, sleep, workouts, water', h: ['steps', 'sleep', 'run', 'walk', 'yoga', 'active', 'water'], how: 'Samsung Health › Settings › Health Connect › allow all' },
   { k: 'fitbit', n: 'Fitbit / Pixel Watch', pkg: 'com.fitbit.FitbitMobile', c: '#00a7b0', l: 'F', cat: 'w', g: 'Steps, sleep, workouts', h: ['steps', 'sleep', 'run', 'walk', 'yoga', 'active'], how: 'Fitbit app › You › Settings › Health Connect › turn on' },
   { k: 'polar', n: 'Polar', pkg: 'fi.polar.polarflow', c: '#d10027', l: 'P', cat: 'w', g: 'Workouts, sleep, steps', h: ['steps', 'sleep', 'run', 'walk', 'active'], direct: ['Workouts', 'Sleep', 'Steps'] },
-  { k: 'oura', n: 'Oura Ring', pkg: 'com.ouraring.oura', c: '#3b4252', l: 'O', cat: 'w', g: 'Sleep, steps, workouts, meditation', h: ['sleep', 'steps', 'active', 'mind'], direct: ['Sleep', 'Steps', 'Workouts', 'Meditation'] },
-  { k: 'whoop', n: 'WHOOP', pkg: 'com.whoop.android', c: '#22252b', l: 'W', cat: 'w', g: 'Sleep and workouts', h: ['sleep', 'active'], direct: ['Sleep', 'Workouts'] },
+  { k: 'oura', n: 'Oura Ring', pkg: 'com.ouraring.oura', c: '#3b4252', l: 'O', cat: 'w', g: 'Sleep, steps, workouts, meditation', h: ['sleep', 'steps', 'active', 'mind'], direct: ['Sleep', 'Steps', 'Workouts', 'Meditation'], how: 'Oura app › Settings › Health Connect › allow' },
+  { k: 'whoop', n: 'WHOOP', pkg: 'com.whoop.android', c: '#22252b', l: 'W', cat: 'w', g: 'Sleep and workouts', h: ['sleep', 'active'], direct: ['Sleep', 'Workouts'], how: 'WHOOP app › More › App settings › Integrations › Health Connect › allow' },
   // Withings hidden (the user, 2026-12-13): accounts made after Oct 2026 need paid Withings+ to share. Worker part stays ready.
-  // Strava direct would need a paid Strava subscription for the developer app (2026-12-13): stays through the phone.
+  // Strava direct would need a paid Strava subscription for the developer app, WHOOP a paid WHOOP membership, Oura an
+  // account made in the Oura phone app: the user skipped all three (2026-12-13), they go through the phone. Worker code
+  // for them stays ready; set their keys and ui.links[k].ready turns them direct.
   { k: 'strava', n: 'Strava', pkg: 'com.strava', c: '#e8562a', l: 'S', cat: 's', g: 'Runs, rides, walks', h: ['run', 'walk', 'active'], direct: ['Activities: type, start and length'], how: 'Strava › Settings › Applications, services and devices › Health Connect › allow' },
   { k: 'mfp', n: 'MyFitnessPal', pkg: 'com.myfitnesspal.android', c: '#0b6bc9', l: 'M', cat: 'f', g: 'Calories, protein, water', h: ['water'], how: 'MyFitnessPal › Settings › Connected apps › Health Connect › allow nutrition and water' },
   { k: 'crono', n: 'Cronometer', pkg: 'com.cronometer.android', c: '#f06a35', l: 'C', cat: 'f', g: 'Calories, protein, water', h: ['water'], how: 'Cronometer › Settings › Health Connect › allow nutrition and water' },
@@ -2008,7 +2010,7 @@ const phoneLogo = `<span class="alogo" style="background:#3a3f49">${PHONE}</span
 const appHow = a => a.how || `${a.n} app › Settings › Health Connect › allow`;
 const appLogo = a => `<span class="alogo" style="background:${a.c}">${a.l}</span>`;
 // signed out (no list from the server yet): the ones with keys on the server today count as direct, so the sheet can say "sign in".
-// ponytail: mirrors the worker secrets by hand (2026-12-13: Polar); update when Oura/WHOOP keys are added
+// ponytail: mirrors the worker secrets by hand (2026-12-13: Polar only); update if Strava/Oura/WHOOP keys are ever added
 const isDirect = a => !!a.direct && (ui.links ? !!(ui.links[a.k] || {}).ready : a.k === 'polar');
 // through the phone: connected = Health Connect has data written by that app (ui.hcSeen = package names seen, filled by
 // readHealthConnect); tapped Connect but nothing from it yet = waiting (ui.apps = the apps the person added)
