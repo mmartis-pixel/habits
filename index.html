@@ -1994,8 +1994,9 @@ const APPS = [
 const PHONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>';
 const appHow = a => a.how || `${a.n} app › Settings › Health Connect › allow`;
 const appLogo = a => `<span class="alogo" style="background:${a.c}">${a.l}</span>`;
-// signed out (no list from the server yet): the ones that are live today count as direct, so the sheet can say "sign in"
-const isDirect = a => !!a.direct && (ui.links ? !!(ui.links[a.k] || {}).ready : ['strava', 'oura', 'whoop'].includes(a.k));
+// signed out (no list from the server yet): the ones with keys on the server today count as direct, so the sheet can say "sign in".
+// ponytail: mirrors the worker secrets by hand (2026-12-13: Polar, Withings); update when Strava/Oura/WHOOP keys are added
+const isDirect = a => !!a.direct && (ui.links ? !!(ui.links[a.k] || {}).ready : ['polar', 'withings'].includes(a.k));
 const appOn = a => isDirect(a) ? !!((ui.links || {})[a.k] || {}).linked : healthOn() && !!(ui.apps || {})[a.k];
 let appK = null; // open Connect sheet: an APPS key, or 'other'
 const directCard = a => `<div class="conn-c hcon"><div><div class="ahead">${appLogo(a)}<div><b>${a.n}</b><small>Direct</small></div></div>
