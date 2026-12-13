@@ -35,7 +35,7 @@
   .arows { display: grid; gap: 6px; max-width: 560px; }
   .arow { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
   .arow > div { flex: 1; min-width: 0; } .arow b { display: block; font-size: .95rem; } .arow small { display: block; color: var(--muted); font-size: .78rem; }
-  .arow.off { opacity: .55; } .arow > small { flex: none; }
+  .arow.off { opacity: .55; } .arow > small { flex: none; } .arow .btn.link { margin: 0; border-color: var(--line); color: var(--muted); }
   .arow .btn { flex: none; width: auto; margin: 0; padding: 7px 14px; font-size: .85rem; font-weight: 600; border: 1px solid rgb(var(--acc) / .5); background: none; color: var(--accent); }
   .alogo { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 1.05rem; color: #fff; }
   .alogo svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
@@ -1980,24 +1980,28 @@ function renderSettingsPage() {
 // Health Connect and OLYX reads it there (Android app only). ui.apps = the phone apps the person connected (Health Connect
 // doesn't say which app wrote what, so it's their own list for the card). Screen time comes from Android's usage access.
 const APPS = [
-  { k: 'garmin', n: 'Garmin Connect', c: '#007cc3', l: 'G', cat: 'w', g: 'Runs, walks, sleep, steps', how: 'Garmin Connect › More › Settings › Connected apps › Health Connect › allow all' },
-  { k: 'samsung', n: 'Samsung Health', c: '#1c9e75', l: 'S', cat: 'w', g: 'Steps, sleep, workouts, water', how: 'Samsung Health › Settings › Health Connect › allow all' },
-  { k: 'fitbit', n: 'Fitbit / Pixel Watch', c: '#00a7b0', l: 'F', cat: 'w', g: 'Steps, sleep, workouts', how: 'Fitbit app › You › Settings › Health Connect › turn on' },
-  { k: 'polar', n: 'Polar', c: '#d10027', l: 'P', cat: 'w', g: 'Workouts, sleep, steps', direct: ['Workouts', 'Sleep', 'Steps'], t: 'Workout, Run, Sleep and Steps habits tick themselves' },
-  { k: 'oura', n: 'Oura Ring', c: '#3b4252', l: 'O', cat: 'w', g: 'Sleep, steps, workouts, meditation', direct: ['Sleep', 'Steps', 'Workouts', 'Meditation'], t: 'Sleep, Steps, Workout and Meditate habits tick themselves' },
-  { k: 'whoop', n: 'WHOOP', c: '#22252b', l: 'W', cat: 'w', g: 'Sleep and workouts', direct: ['Sleep', 'Workouts'], t: 'Sleep and Workout habits tick themselves' },
-  { k: 'withings', n: 'Withings', c: '#2b5d8a', l: 'W', cat: 'w', g: 'Sleep, steps, workouts', direct: ['Sleep', 'Steps', 'Workouts'], t: 'Sleep, Steps and Workout habits tick themselves' },
-  { k: 'strava', n: 'Strava', c: '#e8562a', l: 'S', cat: 's', g: 'Runs, rides, walks', direct: ['Activities: type, start and length'], t: 'Run, Walk and Workout habits tick themselves', how: 'Strava › Settings › Applications, services and devices › Health Connect › allow' },
-  { k: 'mfp', n: 'MyFitnessPal', c: '#0b6bc9', l: 'M', cat: 'f', g: 'Calories, protein, water', how: 'MyFitnessPal › Settings › Connected apps › Health Connect › allow nutrition and water' },
-  { k: 'crono', n: 'Cronometer', c: '#f06a35', l: 'C', cat: 'f', g: 'Calories, protein, water', how: 'Cronometer › Settings › Health Connect › allow nutrition and water' },
+  { k: 'garmin', n: 'Garmin Connect', pkg: 'com.garmin.android.apps.connectmobile', c: '#007cc3', l: 'G', cat: 'w', g: 'Runs, walks, sleep, steps', how: 'Garmin Connect › More › Settings › Connected apps › Health Connect › allow all' },
+  { k: 'samsung', n: 'Samsung Health', pkg: 'com.sec.android.app.shealth', c: '#1c9e75', l: 'S', cat: 'w', g: 'Steps, sleep, workouts, water', how: 'Samsung Health › Settings › Health Connect › allow all' },
+  { k: 'fitbit', n: 'Fitbit / Pixel Watch', pkg: 'com.fitbit.FitbitMobile', c: '#00a7b0', l: 'F', cat: 'w', g: 'Steps, sleep, workouts', how: 'Fitbit app › You › Settings › Health Connect › turn on' },
+  { k: 'polar', n: 'Polar', pkg: 'fi.polar.polarflow', c: '#d10027', l: 'P', cat: 'w', g: 'Workouts, sleep, steps', direct: ['Workouts', 'Sleep', 'Steps'], t: 'Workout, Run, Sleep and Steps habits tick themselves' },
+  { k: 'oura', n: 'Oura Ring', pkg: 'com.ouraring.oura', c: '#3b4252', l: 'O', cat: 'w', g: 'Sleep, steps, workouts, meditation', direct: ['Sleep', 'Steps', 'Workouts', 'Meditation'], t: 'Sleep, Steps, Workout and Meditate habits tick themselves' },
+  { k: 'whoop', n: 'WHOOP', pkg: 'com.whoop.android', c: '#22252b', l: 'W', cat: 'w', g: 'Sleep and workouts', direct: ['Sleep', 'Workouts'], t: 'Sleep and Workout habits tick themselves' },
+  // Withings hidden (the user, 2026-12-13): accounts made after Oct 2026 need paid Withings+ to share. Worker part stays ready.
+  { k: 'strava', n: 'Strava', pkg: 'com.strava', c: '#e8562a', l: 'S', cat: 's', g: 'Runs, rides, walks', direct: ['Activities: type, start and length'], t: 'Run, Walk and Workout habits tick themselves', how: 'Strava › Settings › Applications, services and devices › Health Connect › allow' },
+  { k: 'mfp', n: 'MyFitnessPal', pkg: 'com.myfitnesspal.android', c: '#0b6bc9', l: 'M', cat: 'f', g: 'Calories, protein, water', how: 'MyFitnessPal › Settings › Connected apps › Health Connect › allow nutrition and water' },
+  { k: 'crono', n: 'Cronometer', pkg: 'com.cronometer.android', c: '#f06a35', l: 'C', cat: 'f', g: 'Calories, protein, water', how: 'Cronometer › Settings › Health Connect › allow nutrition and water' },
 ];
 const PHONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>';
 const appHow = a => a.how || `${a.n} app › Settings › Health Connect › allow`;
 const appLogo = a => `<span class="alogo" style="background:${a.c}">${a.l}</span>`;
 // signed out (no list from the server yet): the ones with keys on the server today count as direct, so the sheet can say "sign in".
-// ponytail: mirrors the worker secrets by hand (2026-12-13: Polar, Withings); update when Strava/Oura/WHOOP keys are added
-const isDirect = a => !!a.direct && (ui.links ? !!(ui.links[a.k] || {}).ready : ['polar', 'withings'].includes(a.k));
-const appOn = a => isDirect(a) ? !!((ui.links || {})[a.k] || {}).linked : healthOn() && !!(ui.apps || {})[a.k];
+// ponytail: mirrors the worker secrets by hand (2026-12-13: Polar); update when Strava/Oura/WHOOP keys are added
+const isDirect = a => !!a.direct && (ui.links ? !!(ui.links[a.k] || {}).ready : a.k === 'polar');
+// through the phone: connected = Health Connect has data written by that app (ui.hcSeen = package names seen, filled by
+// readHealthConnect); tapped Connect but nothing from it yet = waiting (ui.apps = the apps the person added)
+const seenApp = a => (ui.hcSeen || []).some(p => p.startsWith(a.pkg));
+const appOn = a => isDirect(a) ? !!((ui.links || {})[a.k] || {}).linked : healthOn() && seenApp(a);
+const appWait = a => !isDirect(a) && healthOn() && !!(ui.apps || {})[a.k] && !seenApp(a);
 let appK = null; // open Connect sheet: an APPS key, or 'other'
 const directCard = a => `<div class="conn-c hcon"><div><div class="ahead">${appLogo(a)}<div><b>${a.n}</b><small>Direct</small></div></div>
     <span>${a.t}</span><div class="hcb"><button class="btn link" data-act="lk-off" data-p="${a.k}">Disconnect</button></div></div><em class="on">Connected</em></div>`;
@@ -2019,13 +2023,15 @@ function screenCard() { // only once turned on in the Android app (off = a row i
 function renderConnect() {
   const scrOn = !!(SCR() && ui.screen && ui.screen.on), phone = APPS.filter(a => !isDirect(a) && appOn(a));
   const top = (healthOn() ? healthCard(phone) : '') + (scrOn ? screenCard() : '') + APPS.filter(a => isDirect(a) && appOn(a)).map(directCard).join('');
-  const rest = APPS.filter(a => !appOn(a));
+  const rest = APPS.filter(a => !appOn(a) && !appWait(a));
+  const wait = APPS.filter(appWait).map(a => `<div class="arow">${appLogo(a)}<div><b>${a.n}</b><small>Waiting for its first data. Turn on sharing: ${appHow(a)}</small></div>
+    <button class="btn link" data-act="app-rm" data-k="${a.k}">Remove</button></div>`).join('');
   const row = (logo, name, gives, act, ok) => `<div class="arow${ok ? '' : ' off'}">${logo}<div><b>${name}</b><small>${gives}</small></div>${ok ? `<button class="btn" ${act}>Connect</button>` : '<small>Android app</small>'}</div>`;
   const group = (title, rows) => rows.length ? `<h2>${title}</h2><div class="arows">${rows.join('')}</div>` : '';
   const cat = c => rest.filter(a => a.cat === c).map(a => row(appLogo(a), a.n, a.g, `data-act="app" data-k="${a.k}"`, isDirect(a) || !!HC()));
   return `<h1 class="title">Connect</h1>
     <p class="muted">Pick the apps you use. Your habits tick themselves.</p>
-    ${top ? `<h2>Connected</h2><div class="conn">${top}</div>` : ''}
+    ${top || wait ? `<h2>Your apps</h2><div class="conn">${top}${wait}</div>` : ''}
     ${group('Watches, rings and scales', cat('w'))}${group('Workouts', cat('s'))}${group('Food and water', cat('f'))}
     ${group('This phone', scrOn ? [] : [row(`<span class="alogo" style="background:#3a3f49">${PHONE}</span>`, 'Screen time', 'No phone in bed, Screen time under 2h', 'data-act="lk-scr"', !!SCR())])}
     <button class="aother" data-act="app" data-k="other">Using another app? Show more</button>`;
@@ -2054,7 +2060,7 @@ function appConnected(k) {
   appK = null;
   if (k !== 'other') { ui.apps = { ...(ui.apps || {}), [k]: 1 }; saveUi(); }
   const a = APPS.find(x => x.k === k);
-  toast(`${a ? a.n : 'Your app'} connected`, 'Your habits tick themselves from now on.', CHECK);
+  toast(`${a ? a.n : 'Your app'} added`, 'It shows as connected once its first data arrives.', CHECK);
   render(); healthSync();
 }
 
@@ -2141,10 +2147,14 @@ async function readHealthConnect(start, range, from, put, mindInto, workoutsInto
   const H = HC();
     const agg = (dataType, aggregation = 'sum') => H.queryAggregated({ dataType, ...range, bucket: 'day', aggregation }).then(r => r.samples || []).catch(() => []);
     const read = (dataType, since = start) => H.readSamples({ dataType, startDate: since.toISOString(), endDate: range.endDate, limit: 200 }).then(r => r.samples || []).catch(() => []);
-    const [steps, cal, water, food, protein, weight, sleep, mind, wk] = await Promise.all([agg('steps'), agg('calories'),
+    const recent = new Date(Date.now() - 2 * 864e5); // raw steps / food of the last 2 days: only to see which apps write them
+    const [steps, cal, water, food, protein, weight, sleep, mind, wk, rSteps, rFood] = await Promise.all([agg('steps'), agg('calories'),
       agg('dietaryWater'), agg('dietaryEnergyConsumed'), agg('dietaryProtein'), agg('weight', 'average'),
       read('sleep', new Date(start.getTime() - 12 * 3600e3)), read('mindfulness'),
-      H.queryWorkouts({ ...range, limit: 100 }).then(r => r.workouts || []).catch(() => [])]);
+      H.queryWorkouts({ ...range, limit: 100 }).then(r => r.workouts || []).catch(() => []), read('steps', recent), read('dietaryEnergyConsumed', recent)]);
+    const seen = new Set(ui.hcSeen || []);
+    for (const x of [...rSteps, ...rFood, ...sleep, ...mind, ...wk]) if (x.sourceId) seen.add(x.sourceId);
+    if (seen.size !== (ui.hcSeen || []).length) { ui.hcSeen = [...seen]; saveUi(); }
     const bucketDay = x => L.healthDay(new Date(Date.parse(x.startDate) + 12 * 3600e3)); // buckets start at local midnight
     for (const [list, f, k = 1] of [[steps, 'steps'], [cal, 'cal'], [water, 'water', 1000], [food, 'food'], [protein, 'protein'], [weight, 'weight']])
       for (const x of list) put(bucketDay(x), f, x.value * k); // water comes in litres, stored in ml
@@ -2970,7 +2980,8 @@ document.addEventListener('click', ev => {
     case 'hc-sync': healthSync(true); return;
     case 'hc-settings': HC().openHealthConnectSettings().catch(() => {}); return;
     case 'hc-off': confirmThen({ title: 'Disconnect the phone apps?', text: 'Habits stop ticking themselves from them. Days already filled in stay.', yes: 'Disconnect' },
-      () => { ui.health = { on: false }; ui.apps = {}; saveUi(); }); return;
+      () => { ui.health = { on: false }; ui.apps = {}; ui.hcSeen = []; saveUi(); }); return;
+    case 'app-rm': ui.apps = { ...ui.apps }; delete ui.apps[b.dataset.k]; saveUi(); break;
     case 'app': appK = b.dataset.k; break;
     case 'app-close': appK = null; break;
     case 'app-allow': { const k = appK; healthConnect().then(ok => ok && appConnected(k)); return; }
