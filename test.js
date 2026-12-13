@@ -702,6 +702,10 @@ assert.notStrictEqual(L.newId(), L.newId());
 // --- Health Connect: goals, auto-tick, sleep per day, merge, validate ---
 {
   const hb = (id, name, note = '', created = '2026-11-01') => ({ id, name, note, type: 'check', freq: { kind: 'daily' }, created, archived: false });
+  for (const [kind, [, def, step, min, max, name]] of Object.entries(L.HEALTH_NEW)) for (const v of [min, def, max, def + step]) {
+    const goal = kind === 'steps' ? v : kind === 'sleep' || kind === 'screen' ? v * 60 : kind === 'water' ? v * 1000 : v;
+    assert.deepStrictEqual(L.healthGoal(hb('a', name(v))), { kind, goal }, name(v));
+  }
   assert.deepStrictEqual(L.healthGoal(hb('a', 'Steps', '10,000 a day')), { kind: 'steps', goal: 10000 });
   assert.deepStrictEqual(L.healthGoal(hb('a', 'Steps', '8k')), { kind: 'steps', goal: 8000 });
   assert.deepStrictEqual(L.healthGoal(hb('a', '12.000 steps')), { kind: 'steps', goal: 12000 });

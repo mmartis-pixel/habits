@@ -584,6 +584,19 @@
     ['run', /\b(run|runs|running|jog|jogging)\b/i, 1], ['walk', /\bwalk/i, 20], ['yoga', /\b(yoga|pilates|stretch)/i, 10],
     ['mind', /\b(meditat|mindful|breath)/i, 5], ['active', /\b(workout|gym|training|lifting|exercise|weights|sport)\b/i, 20],
   ];
+  // new habits for "add what this app can tick" (2026-12-13): kind -> [label, default, step, min, max, name]; the name reads
+  // back through healthGoal to the same kind and goal (test.js checks it)
+  const HEALTH_NEW = {
+    steps: ['Steps', 10000, 1000, 1000, 30000, v => `${v.toLocaleString('en')} steps`],
+    sleep: ['Sleep', 7, 0.5, 5, 10, v => `Sleep ${v}h`],
+    run: ['Run', 20, 5, 5, 120, v => `Run ${v} min`],
+    walk: ['Walk', 30, 5, 5, 120, v => `Walk ${v} min`],
+    yoga: ['Yoga', 15, 5, 5, 90, v => `Yoga ${v} min`],
+    active: ['Workout', 30, 5, 10, 180, v => `Workout ${v} min`],
+    mind: ['Meditate', 10, 5, 5, 60, v => `Meditate ${v} min`],
+    water: ['Water', 2, 0.5, 0.5, 5, v => `Drink ${v} l water`],
+    screen: ['Screen time', 2, 0.5, 0.5, 6, v => `Screen time under ${v}h`],
+  };
   const healthKind = h => (HEALTH_HABITS.find(([, re]) => re.test(h.name)) || [null])[0];
   function healthGoal(h) {
     const row = HEALTH_HABITS.find(([, re]) => re.test(h.name));
@@ -741,7 +754,7 @@
     return out;
   }
 
-  const api = { healthKind, healthGoal, healthDay, sleepByDay, workoutsByDay, phoneByDay, applyHealth, HEALTH_HABITS, gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, setMain, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, REMIND_HOURS, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak,
+  const api = { healthKind, healthGoal, HEALTH_NEW, healthDay, sleepByDay, workoutsByDay, phoneByDay, applyHealth, HEALTH_HABITS, gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, setMain, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, REMIND_HOURS, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak,
     streak, bestStreak, percent, percentBetween, monthStats, cellStatus, weakDay, validate, newId, defaultData };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HabitLogic = api;

@@ -21,16 +21,9 @@
   nav { position: fixed; inset: auto 0 0 0; display: flex; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
   nav button { flex: 1; background: none; border: 0; padding: 14px 0; color: var(--muted); font-weight: 600; }
   nav button.on { color: var(--accent); }
-  .conn { display: grid; gap: 10px; max-width: 560px; margin-top: 14px; }
-  .conn-c { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); }
-  .conn-c b { display: block; font-size: 1rem; } .conn-c small { display: block; font-size: .78rem; color: var(--muted); margin: 2px 0 6px; } .conn-c span { font-size: .8rem; color: var(--text); }
-  .conn-c em { flex: none; font-style: normal; font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); padding: 4px 10px; border-radius: 999px; border: 1px solid rgb(var(--acc) / .4); }
-  .conn-c.hcon { position: relative; border-color: rgb(var(--acc) / .35); } .conn-c.hcon em { position: absolute; top: 12px; right: 12px; } .conn-c.hcon > div { flex: 1; min-width: 0; }
-  .conn-c.hcon .btn.primary { margin-top: 12px; width: 100%; } .conn-c em.on { background: rgb(var(--acc) / .15); }
   .hcv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; } .hcv p { margin: 0; padding: 10px 8px; border-radius: 12px; background: var(--bg); font-size: .72rem; color: var(--muted); text-align: center; }
-  .hcv b { display: block; font-size: 1.05rem; color: var(--text); white-space: nowrap; } .conn-c.hcon i { font-style: normal; color: var(--muted); }
+  .hcv b { display: block; font-size: 1.05rem; color: var(--text); white-space: nowrap; }
   .hcb { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; } .hcb .btn.link { width: auto; padding: 4px 0; font-size: .82rem; }
-  .conn-c small.how { margin: 8px 0 0; font-size: .72rem; line-height: 1.4; }
   /* Connect: one row per app (the user's pick: list), logos are brand-coloured letter tiles */
   .arows { display: grid; gap: 6px; max-width: 560px; }
   .arow { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
@@ -39,10 +32,26 @@
   .arow .btn { flex: none; width: auto; margin: 0; padding: 7px 14px; font-size: .85rem; font-weight: 600; border: 1px solid rgb(var(--acc) / .5); background: none; color: var(--accent); }
   .alogo { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 1.05rem; color: #fff; }
   .alogo svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
-  .ahead { display: flex; align-items: center; gap: 12px; } .ahead > div { min-width: 0; } .ahead small { margin-bottom: 0; }
-  .conn-c.hcon .ahead { padding-right: 100px; } /* room for the Connected badge (top right) */
-  .alogos { display: flex; flex: none; } .alogos .alogo { width: 34px; height: 34px; font-size: .9rem; border: 2px solid var(--card); } .alogos .alogo + .alogo { margin-left: -10px; }
   .aother { width: 100%; max-width: 560px; margin-top: 16px; padding: 12px; border-radius: 14px; border: 1px dashed #2c3039; background: none; color: var(--muted); }
+  .stc { display: flex; align-items: center; gap: 12px; max-width: 560px; margin-top: 14px; padding: 14px; border-radius: 18px; border: 1px solid rgb(var(--acc) / .35); background: linear-gradient(135deg, rgb(var(--acc) / .1), var(--card) 60%); }
+  .stc > div { flex: 1; min-width: 0; } .stc b { display: block; } .stc small { display: block; color: var(--muted); font-size: .78rem; } .stc > small { flex: none; }
+  .stc .btn { flex: none; width: auto; margin: 0; padding: 8px 16px; }
+  button.arow { width: 100%; text-align: left; font: inherit; color: inherit; } .arow.on { border-color: rgb(var(--acc) / .3); }
+  .arow em { flex: none; font-style: normal; font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); padding: 4px 10px; border-radius: 999px; border: 1px solid rgb(var(--acc) / .4); background: rgb(var(--acc) / .15); }
+  .arow em.go { background: var(--accent); color: var(--bg); text-transform: none; letter-spacing: 0; font-size: .85rem; padding: 7px 14px; }
+  .alogo.plugl { background: rgb(var(--acc) / .18); } .alogo.plugl svg { stroke: var(--accent); stroke-linejoin: round; }
+  .asheet b.inl { display: inline; } .asheet .arows { margin-bottom: 8px; } .asheet .btn.primary { margin-top: 4px; }
+  .sug { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); } .sug b { flex: 1; font-weight: 600; }
+  .sug:last-of-type { margin-bottom: 10px; }
+  .sbox { flex: none; width: 26px; height: 26px; padding: 0; border-radius: 8px; border: 2px solid #3a3f49; background: none; display: grid; place-items: center; }
+  .sbox.on { background: var(--accent); border-color: var(--accent); } .sbox svg { width: 16px; height: 16px; fill: none; stroke: var(--bg); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .stp { display: flex; gap: 6px; } .stp button, .big button { width: 36px; height: 36px; padding: 0; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 1.15rem; }
+  .big { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 4px 0 14px; } .big b { font-size: 2rem; min-width: 110px; text-align: center; } .big button { width: 46px; height: 46px; border-radius: 12px; font-size: 1.4rem; }
+  .asheet .chk { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 0; background: none; border: 0; color: #c6ccd5; text-align: left; font: inherit; }
+  .list li.hp { position: relative; } .list li.hp .habit { padding-right: 60px; }
+  .plug { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; padding: 0; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgb(var(--acc) / .5); background: rgb(var(--acc) / .08); }
+  .plug svg { width: 17px; height: 17px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .plug.new::after { content: ''; position: absolute; top: -1px; right: -1px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
   .sheet.asheet { background: var(--card); border: 1px solid var(--line); } .asheet .x { position: absolute; top: 10px; right: 10px; }
   .asheet .sh { display: flex; align-items: center; gap: 12px; margin: 4px 0 12px; } .asheet .sh .alogo { width: 48px; height: 48px; font-size: 1.25rem; border-radius: 14px; } .asheet .sh h3 { margin: 0; }
   .asheet p { color: #b4bcc7; margin: 0 0 12px; line-height: 1.45; } .asheet p.muted { color: var(--muted); font-size: .82rem; }
@@ -1061,13 +1070,14 @@ function habitRow(h, paused) {
   const unit = weekly ? 'week' : 'day';
   const ignite = lit === h.id && done && !still(); // just ticked: the flame catches fire
   const embers = ignite ? [-9, -3, 3, 9].map((dx, i) => `<i class="ember" style="--dx:${dx}px;animation-delay:${i * 60}ms"></i>`).join('') : '';
-  return `<li><button class="habit ${done ? 'done' : ''} ${ignite ? 'ignite' : ''} ${early && !done ? 'early' : ''} ${weekly && !L.isDue(data, h, viewDay) ? 'met' : ''}"
+  const plug = hintFor(h) ? `<button class="plug${(ui.hints || {})[h.id] ? '' : ' new'}" data-act="hint" data-id="${esc(h.id)}" aria-label="${esc(h.name)} can tick itself: connect an app">${PLUG}</button>` : '';
+  return `<li${plug ? ' class="hp"' : ''}><button class="habit ${done ? 'done' : ''} ${ignite ? 'ignite' : ''} ${early && !done ? 'early' : ''} ${weekly && !L.isDue(data, h, viewDay) ? 'met' : ''}"
     data-act="toggle" data-id="${esc(h.id)}" aria-pressed="${done}" ${paused ? 'disabled' : ''}>
     <span class="box">${done ? CHECK : ''}</span>
     <span class="txt"><span class="name">${esc(h.name)}</span>${sub ? `<span class="note">${esc(sub)}</span>` : ''}</span>
     ${bonus && done ? '<span class="tag" style="margin-left:auto">Bonus</span>' : ''}
     ${st ? `<span class="streak tc${tierOf(st)} ${hot ? '' : 'cold'} ${ignite ? 'ignite' : ''}" title="${st}-${unit} streak · ${TIERS[tierOf(st)].name}${hot ? '' : ' — tick to keep it'}">${flame(st)}<b>${st}</b>${embers}</span>` : ''}
-  </button></li>`;
+  </button>${plug}</li>`;
 }
 
 // 2026-12-12 (the user, like calorie apps): the week you look at, Mon–Sun, as day rings filled by the share done (same
@@ -1953,7 +1963,7 @@ function renderProfile() {
   return `<div class="ptop"><h1 class="title">Profile</h1><div class="pbtns">
       <button class="gearb${hint ? ' pulse' : ''}" data-tab="connect" aria-label="Connect apps">${PLUG}</button>
       <button class="gearb" data-tab="settings" aria-label="Settings">${GEAR}</button></div>
-      ${hint ? `<div class="chint" role="status"><b>Connect your apps</b><p>Strava, Oura, WHOOP and Health Connect live here now. Connect one and your habits tick themselves.</p><button class="btn primary" data-act="chint">Got it</button></div>` : ''}</div>
+      ${hint ? `<div class="chint" role="status"><b>Connect your apps</b><p>Garmin, Polar, Strava and Screen time live here now. Connect one and your habits tick themselves.</p><button class="btn primary" data-act="chint">Got it</button></div>` : ''}</div>
     <div class="acct"><div class="av">${who ? esc(who[0].toUpperCase()) : '☺'}</div><div>
       ${who ? `<b>${esc(who.split('@')[0])}</b><small>${esc(who)}</small>` : '<b>Not signed in</b><small>Sign in to back up your habits</small>'}
       ${started ? `<small>With OLYX since ${new Date(started + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</small>` : ''}
@@ -1974,71 +1984,140 @@ const renderConnectPage = () => `<button class="btn link gback" data-tab="profil
 function renderSettingsPage() {
   return `<button class="btn link gback" data-tab="profile">‹ Profile</button><h1 class="title">Settings</h1>${renderSettings()}`;
 }
-// Connect (the user's design, 2026-12-13): one row per app, each with its own Connect; nobody has to set up "Health Connect".
-// direct = through our server (OAuth, needs the OLYX account, works on the web too), but only once its keys are set on the
-// server (ui.links[k].ready). Until then, and for every other app, it goes through the phone: the app shares to Android's
-// Health Connect and OLYX reads it there (Android app only). ui.apps = the phone apps the person connected (Health Connect
-// doesn't say which app wrote what, so it's their own list for the card). Screen time comes from Android's usage access.
+// Connect (the user's design, 2026-12-13): one row per app, each with its own Connect; the words never say "Health
+// Connect". direct = through our server (OAuth, needs the OLYX account, works on the web too), but only once its keys are
+// set on the server (ui.links[k].ready). Until then, and for every other app, it goes through the phone: the app shares
+// to Android's Health Connect and OLYX reads it there (Android app only). h = the habit kinds it can tick (L.HEALTH_NEW):
+// after connecting, OLYX offers to add the ones missing; in Today a habit nothing ticks yet gets a plug listing the apps
+// that can. Screen time (Android usage access) sits on top: every Android phone has it.
 const APPS = [
-  { k: 'garmin', n: 'Garmin Connect', pkg: 'com.garmin.android.apps.connectmobile', c: '#007cc3', l: 'G', cat: 'w', g: 'Runs, walks, sleep, steps', how: 'Garmin Connect › More › Settings › Connected apps › Health Connect › allow all' },
-  { k: 'samsung', n: 'Samsung Health', pkg: 'com.sec.android.app.shealth', c: '#1c9e75', l: 'S', cat: 'w', g: 'Steps, sleep, workouts, water', how: 'Samsung Health › Settings › Health Connect › allow all' },
-  { k: 'fitbit', n: 'Fitbit / Pixel Watch', pkg: 'com.fitbit.FitbitMobile', c: '#00a7b0', l: 'F', cat: 'w', g: 'Steps, sleep, workouts', how: 'Fitbit app › You › Settings › Health Connect › turn on' },
-  { k: 'polar', n: 'Polar', pkg: 'fi.polar.polarflow', c: '#d10027', l: 'P', cat: 'w', g: 'Workouts, sleep, steps', direct: ['Workouts', 'Sleep', 'Steps'], t: 'Workout, Run, Sleep and Steps habits tick themselves' },
-  { k: 'oura', n: 'Oura Ring', pkg: 'com.ouraring.oura', c: '#3b4252', l: 'O', cat: 'w', g: 'Sleep, steps, workouts, meditation', direct: ['Sleep', 'Steps', 'Workouts', 'Meditation'], t: 'Sleep, Steps, Workout and Meditate habits tick themselves' },
-  { k: 'whoop', n: 'WHOOP', pkg: 'com.whoop.android', c: '#22252b', l: 'W', cat: 'w', g: 'Sleep and workouts', direct: ['Sleep', 'Workouts'], t: 'Sleep and Workout habits tick themselves' },
+  { k: 'garmin', n: 'Garmin Connect', pkg: 'com.garmin.android.apps.connectmobile', c: '#007cc3', l: 'G', cat: 'w', g: 'Runs, walks, sleep, steps', h: ['steps', 'sleep', 'run', 'walk', 'yoga', 'active'], how: 'Garmin Connect › More › Settings › Connected apps › Health Connect › allow all' },
+  { k: 'samsung', n: 'Samsung Health', pkg: 'com.sec.android.app.shealth', c: '#1c9e75', l: 'S', cat: 'w', g: 'Steps, sleep, workouts, water', h: ['steps', 'sleep', 'run', 'walk', 'yoga', 'active', 'water'], how: 'Samsung Health › Settings › Health Connect › allow all' },
+  { k: 'fitbit', n: 'Fitbit / Pixel Watch', pkg: 'com.fitbit.FitbitMobile', c: '#00a7b0', l: 'F', cat: 'w', g: 'Steps, sleep, workouts', h: ['steps', 'sleep', 'run', 'walk', 'yoga', 'active'], how: 'Fitbit app › You › Settings › Health Connect › turn on' },
+  { k: 'polar', n: 'Polar', pkg: 'fi.polar.polarflow', c: '#d10027', l: 'P', cat: 'w', g: 'Workouts, sleep, steps', h: ['steps', 'sleep', 'run', 'walk', 'active'], direct: ['Workouts', 'Sleep', 'Steps'] },
+  { k: 'oura', n: 'Oura Ring', pkg: 'com.ouraring.oura', c: '#3b4252', l: 'O', cat: 'w', g: 'Sleep, steps, workouts, meditation', h: ['sleep', 'steps', 'active', 'mind'], direct: ['Sleep', 'Steps', 'Workouts', 'Meditation'] },
+  { k: 'whoop', n: 'WHOOP', pkg: 'com.whoop.android', c: '#22252b', l: 'W', cat: 'w', g: 'Sleep and workouts', h: ['sleep', 'active'], direct: ['Sleep', 'Workouts'] },
   // Withings hidden (the user, 2026-12-13): accounts made after Oct 2026 need paid Withings+ to share. Worker part stays ready.
-  { k: 'strava', n: 'Strava', pkg: 'com.strava', c: '#e8562a', l: 'S', cat: 's', g: 'Runs, rides, walks', direct: ['Activities: type, start and length'], t: 'Run, Walk and Workout habits tick themselves', how: 'Strava › Settings › Applications, services and devices › Health Connect › allow' },
-  { k: 'mfp', n: 'MyFitnessPal', pkg: 'com.myfitnesspal.android', c: '#0b6bc9', l: 'M', cat: 'f', g: 'Calories, protein, water', how: 'MyFitnessPal › Settings › Connected apps › Health Connect › allow nutrition and water' },
-  { k: 'crono', n: 'Cronometer', pkg: 'com.cronometer.android', c: '#f06a35', l: 'C', cat: 'f', g: 'Calories, protein, water', how: 'Cronometer › Settings › Health Connect › allow nutrition and water' },
+  // Strava direct would need a paid Strava subscription for the developer app (2026-12-13): stays through the phone.
+  { k: 'strava', n: 'Strava', pkg: 'com.strava', c: '#e8562a', l: 'S', cat: 's', g: 'Runs, rides, walks', h: ['run', 'walk', 'active'], direct: ['Activities: type, start and length'], how: 'Strava › Settings › Applications, services and devices › Health Connect › allow' },
+  { k: 'mfp', n: 'MyFitnessPal', pkg: 'com.myfitnesspal.android', c: '#0b6bc9', l: 'M', cat: 'f', g: 'Calories, protein, water', h: ['water'], how: 'MyFitnessPal › Settings › Connected apps › Health Connect › allow nutrition and water' },
+  { k: 'crono', n: 'Cronometer', pkg: 'com.cronometer.android', c: '#f06a35', l: 'C', cat: 'f', g: 'Calories, protein, water', h: ['water'], how: 'Cronometer › Settings › Health Connect › allow nutrition and water' },
 ];
 const PHONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>';
+const phoneLogo = `<span class="alogo" style="background:#3a3f49">${PHONE}</span>`;
 const appHow = a => a.how || `${a.n} app › Settings › Health Connect › allow`;
 const appLogo = a => `<span class="alogo" style="background:${a.c}">${a.l}</span>`;
 // signed out (no list from the server yet): the ones with keys on the server today count as direct, so the sheet can say "sign in".
-// ponytail: mirrors the worker secrets by hand (2026-12-13: Polar); update when Strava/Oura/WHOOP keys are added
+// ponytail: mirrors the worker secrets by hand (2026-12-13: Polar); update when Oura/WHOOP keys are added
 const isDirect = a => !!a.direct && (ui.links ? !!(ui.links[a.k] || {}).ready : a.k === 'polar');
 // through the phone: connected = Health Connect has data written by that app (ui.hcSeen = package names seen, filled by
 // readHealthConnect); tapped Connect but nothing from it yet = waiting (ui.apps = the apps the person added)
 const seenApp = a => (ui.hcSeen || []).some(p => p.startsWith(a.pkg));
 const appOn = a => isDirect(a) ? !!((ui.links || {})[a.k] || {}).linked : healthOn() && seenApp(a);
 const appWait = a => !isDirect(a) && healthOn() && !!(ui.apps || {})[a.k] && !seenApp(a);
-let appK = null; // open Connect sheet: an APPS key, or 'other'
-const directCard = a => `<div class="conn-c hcon"><div><div class="ahead">${appLogo(a)}<div><b>${a.n}</b><small>Direct</small></div></div>
-    <span>${a.t}</span><div class="hcb"><button class="btn link" data-act="lk-off" data-p="${a.k}">Disconnect</button></div></div><em class="on">Connected</em></div>`;
+// apps we don't list writing there too (the phone's own step counter, Google Fit…): one "Other apps on this phone" row
+const otherSeen = () => healthOn() && (ui.hcSeen || []).some(p => !APPS.some(a => p.startsWith(a.pkg)));
+const kindsOf = () => new Set(data.habits.filter(h => !h.archived).map(L.healthKind).filter(Boolean));
+const kindText = (k, x) => k === 'steps' ? `${x.toLocaleString('en')} steps` : k === 'sleep' ? `${sleepText(x)} sleep` : k === 'water' ? `${litres(x)} water`
+  : `${Math.round(x)} min ${{ run: 'run', walk: 'walk', yoga: 'yoga', active: 'workout', mind: 'mindful' }[k]}`;
+const todayText = kinds => { // "Today: 8,240 steps · 7h 10m sleep" (Health Connect doesn't say which app wrote it: the day's numbers)
+  const v = (data.health || {})[L.healthDay(new Date())] || {}, out = kinds.filter(k => v[k] != null).slice(0, 2).map(k => kindText(k, v[k]));
+  return out.length ? `Today: ${out.join(' · ')}` : '';
+};
+const appRow = a => { const ok = isDirect(a) || !!HC();
+  return `<div class="arow${ok ? '' : ' off'}">${appLogo(a)}<div><b>${a.n}</b><small>${a.g}</small></div>${ok ? `<button class="btn" data-act="app" data-k="${a.k}">Connect</button>` : '<small>Android app</small>'}</div>`; };
+// open sheet: an APPS key or 'other' (Connect it), 'scr' (Screen time), 'on:<k>' (a connected app, 'on:phone' = other
+// apps), 'sug:<k>' (add the habits it can tick), 'hint:<habit id>' (the plug in Today)
+let appK = null, scrLim = 2, scrBed = false, sugSel = {}; // sugSel: kind -> goal picked in the 'sug' sheet
 const SCR = () => (NATIVE && Capacitor.Plugins.ScreenTime) || null;
+const scrOn = () => !!(SCR() && ui.screen && ui.screen.on);
 let scrOk = null; // usage access given (null = not checked yet)
 const clockText = minAfter6pm => { const t = (18 * 60 + minAfter6pm) % 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
-function screenCard() { // only once turned on in the Android app (off = a row in the list)
-  const head = `<div><b>Screen time</b><small>This phone</small>`;
-  if (!scrOk) return `<div class="conn-c hcon">${head}<span>Allow <b style="display:inline">Usage access</b> for OLYX in the Android settings, then come back.</span>
-    <button class="btn primary" data-act="lk-scr">Open Usage access</button>
-    <small class="how">Switch greyed out? Android blocks it for apps installed outside Google Play. Open App info, tap ⋮ (top right) › Allow restricted settings, then try Usage access again.</small>
-    <div class="hcb"><button class="btn link" data-act="lk-appinfo">Open App info</button><button class="btn link" data-act="lk-scroff">Turn off</button></div></div></div>`;
-  const h = data.health || {}, v = h[L.healthDay(new Date())] || {}, y = h[L.healthDay(new Date(Date.now() - 864e5))] || {};
-  return `<div class="conn-c hcon">${head}
-    <div class="hcv"><p><b>${v.screen != null ? sleepText(v.screen) : '–'}</b>today</p><p><b>${y.bed == null ? '–' : y.bed ? clockText(y.bed) : 'none'}</b>last phone use last night</p></div>
-    <span>Add "No phone in bed", "No phone after 22:00" or "Screen time under 2h" and it ticks itself the next morning.</span>
-    <div class="hcb"><button class="btn link" data-act="hc-sync">Refresh</button><button class="btn link" data-act="lk-scroff">Turn off</button></div></div><em class="on">On</em></div>`;
+// a habit something could tick but nothing does yet, and not waved off: the plug in Today (ui.hints[id] 1 = opened, 2 = hidden)
+function hintFor(h) {
+  const k = L.healthKind(h);
+  if (!k || h.archived || (ui.hints || {})[h.id] === 2) return false;
+  if (k === 'screen' || k === 'bed') return !!SCR() && !scrOn();
+  const apps = APPS.filter(a => a.h.includes(k)), from = L.addDays(today(), -7);
+  if (apps.some(a => appOn(a) || appWait(a)) || Object.entries(data.health || {}).some(([d, v]) => d >= from && v[k] != null)) return false;
+  return apps.some(a => isDirect(a) || !!HC());
 }
+const addHabits = names => {
+  for (const name of names) data.habits.push({ id: L.newId(), name, note: '', type: 'check', freq: { kind: 'daily' }, created: today(), archived: false, updated: Date.now() });
+  save(); Sfx.play('pop'); return names;
+};
+const ticksLine = (kinds, none) => { const hs = data.habits.filter(h => !h.archived && kinds.includes(L.healthKind(h)));
+  return `<p>${hs.length ? `Ticks itself: ${hs.map(h => `<b class="inl">${esc(h.name)}</b>`).join(', ')}` : none}</p>`; };
 function renderConnect() {
-  const scrOn = !!(SCR() && ui.screen && ui.screen.on), phone = APPS.filter(a => !isDirect(a) && appOn(a));
-  const top = (healthOn() ? healthCard(phone) : '') + (scrOn ? screenCard() : '') + APPS.filter(a => isDirect(a) && appOn(a)).map(directCard).join('');
+  const h = data.health || {}, v = h[L.healthDay(new Date())] || {}, y = h[L.healthDay(new Date(Date.now() - 864e5))] || {};
+  const on = (logo, name, sub, badge, k) => `<button class="arow on" data-act="app" data-k="${k}">${logo}<div><b>${name}</b><small>${sub}</small></div>${badge}</button>`;
+  const conn = [
+    scrOn() ? on(phoneLogo, 'Screen time', scrOk === false ? 'Almost done: allow Usage access'
+      : [v.screen != null ? `Today ${sleepText(v.screen)}` : 'On', y.bed ? `last use last night ${clockText(y.bed)}` : ''].filter(Boolean).join(' · '),
+      scrOk === false ? '<em class="go">Finish</em>' : '<em>On</em>', 'scr') : '',
+    ...APPS.filter(appOn).map(a => on(appLogo(a), a.n, todayText(a.h) || a.g, '<em>Connected</em>', `on:${a.k}`)),
+    otherSeen() ? on(phoneLogo, 'Other apps on this phone', todayText(['steps', 'sleep', 'active']) || 'Steps, sleep, workouts', '<em>Connected</em>', 'on:phone') : '',
+    ...APPS.filter(appWait).map(a => `<div class="arow">${appLogo(a)}<div><b>${a.n}</b><small>Waiting for its first data. Turn on sharing: ${appHow(a)}</small></div>
+      <button class="btn link" data-act="app-rm" data-k="${a.k}">Remove</button></div>`),
+    healthOn() && ui.health.v !== 2 ? '<button class="aother" data-act="hc-connect">Also read workouts, water and more</button>' : '',
+  ].join('');
   const rest = APPS.filter(a => !appOn(a) && !appWait(a));
-  const wait = APPS.filter(appWait).map(a => `<div class="arow">${appLogo(a)}<div><b>${a.n}</b><small>Waiting for its first data. Turn on sharing: ${appHow(a)}</small></div>
-    <button class="btn link" data-act="app-rm" data-k="${a.k}">Remove</button></div>`).join('');
-  const row = (logo, name, gives, act, ok) => `<div class="arow${ok ? '' : ' off'}">${logo}<div><b>${name}</b><small>${gives}</small></div>${ok ? `<button class="btn" ${act}>Connect</button>` : '<small>Android app</small>'}</div>`;
-  const group = (title, rows) => rows.length ? `<h2>${title}</h2><div class="arows">${rows.join('')}</div>` : '';
-  const cat = c => rest.filter(a => a.cat === c).map(a => row(appLogo(a), a.n, a.g, `data-act="app" data-k="${a.k}"`, isDirect(a) || !!HC()));
+  const group = (title, c) => { const rows = rest.filter(a => a.cat === c); return rows.length ? `<h2>${title}</h2><div class="arows">${rows.map(appRow).join('')}</div>` : ''; };
   return `<h1 class="title">Connect</h1>
     <p class="muted">Pick the apps you use. Your habits tick themselves.</p>
-    ${top || wait ? `<h2>Your apps</h2><div class="conn">${top}${wait}</div>` : ''}
-    ${group('Watches, rings and scales', cat('w'))}${group('Workouts', cat('s'))}${group('Food and water', cat('f'))}
-    ${group('This phone', scrOn ? [] : [row(`<span class="alogo" style="background:#3a3f49">${PHONE}</span>`, 'Screen time', 'No phone in bed, Screen time under 2h', 'data-act="lk-scr"', !!SCR())])}
+    ${scrOn() ? '' : `<div class="stc">${phoneLogo}<div><b>Screen time</b><small>Set a daily limit and it ticks itself. Works on any Android phone.</small></div>
+      ${SCR() ? '<button class="btn primary" data-act="scr-setup">Set up</button>' : '<small>Android app</small>'}</div>`}
+    ${conn ? `<h2>Connected</h2><div class="arows">${conn}</div>` : ''}
+    ${group('Watches and rings', 'w')}${group('Workouts', 's')}${group('Food and water', 'f')}
     <button class="aother" data-act="app" data-k="other">Using another app? Show more</button>`;
+}
+function scrBody() {
+  if (!scrOn()) { const name = L.HEALTH_NEW.screen[5]; // no Screen time habit yet: pick the limit, it adds the habit, then Android asks
+    return `<p>How long a day, at most?</p>
+      <div class="big"><button data-act="scr-lim" data-d="-1" aria-label="Less">−</button><b>${scrLim}h</b><button data-act="scr-lim" data-d="1" aria-label="More">+</button></div>
+      <button class="chk" data-act="scr-bed" aria-pressed="${scrBed}"><span class="sbox${scrBed ? ' on' : ''}">${scrBed ? CHECK : ''}</span>Also: No phone in bed</button>
+      <p class="muted">Adds "${name(scrLim)}"${scrBed ? ' and "No phone in bed"' : ''}. Then Android asks to let OLYX see how long the phone was on (not which apps).</p>
+      <button class="btn primary" data-act="scr-add">Add and allow</button><button class="btn link" data-act="app-close">Cancel</button>`; }
+  if (!scrOk) return `<p>Allow <b class="inl">Usage access</b> for OLYX in the Android settings, then come back.</p>
+    <button class="btn primary" data-act="lk-scr">Open Usage access</button>
+    <p class="muted">Switch greyed out? Android blocks it for apps installed outside Google Play. Open App info, tap ⋮ (top right) › Allow restricted settings, then try Usage access again.</p>
+    <div class="hcb"><button class="btn link" data-act="lk-appinfo">Open App info</button><button class="btn link" data-act="lk-scroff">Turn off</button></div>`;
+  const h = data.health || {}, v = h[L.healthDay(new Date())] || {}, y = h[L.healthDay(new Date(Date.now() - 864e5))] || {};
+  return `<div class="hcv"><p><b>${v.screen != null ? sleepText(v.screen) : '–'}</b>today</p><p><b>${y.bed == null ? '–' : y.bed ? clockText(y.bed) : 'none'}</b>last phone use last night</p></div>
+    ${ticksLine(['screen', 'bed'], 'Add "No phone in bed", "No phone after 22:00" or "Screen time under 2h" and it ticks itself the next morning.')}
+    <div class="hcb"><button class="btn link" data-act="hc-sync">Refresh</button><button class="btn link" data-act="lk-scroff">Turn off</button></div>`;
+}
+function onBody(a) { // a connected app (null = other apps on this phone)
+  const kinds = a ? a.h : ['steps', 'sleep', 'active'], t = todayText(kinds), miss = a && a.h.some(k => !kindsOf().has(k));
+  return `${t ? `<p>${t}</p>` : ''}${ticksLine(kinds, 'No habit for it to tick yet.')}
+    ${miss ? `<button class="btn primary" data-act="app" data-k="sug:${a.k}">Add habits it can tick</button>` : ''}
+    ${a && isDirect(a) ? `<div class="hcb"><button class="btn link" data-act="hc-sync">Refresh</button><button class="btn link" data-act="lk-off" data-p="${a.k}">Disconnect</button></div>`
+      : `<p class="muted">Comes through this phone. To stop it, turn sharing off in ${a ? `the ${a.n} app` : 'that app'}, or disconnect all phone apps here.</p>
+      <div class="hcb"><button class="btn link" data-act="hc-sync">Refresh</button><button class="btn link" data-act="hc-settings">Sharing settings</button><button class="btn link" data-act="hc-off">Disconnect phone apps</button></div>`}`;
+}
+function sugBody(a) { // just connected: the habits it can tick that aren't there yet, each with its goal
+  const n = Object.keys(sugSel).length;
+  return `<p>It can tick these habits for you. Add the ones you want:</p>
+    ${a.h.filter(k => !kindsOf().has(k)).map(k => { const [, def, , , , name] = L.HEALTH_NEW[k], v = sugSel[k] ?? def, sel = k in sugSel;
+      return `<div class="sug"><button class="sbox${sel ? ' on' : ''}" data-act="sug-t" data-v="${k}" aria-pressed="${sel}" aria-label="Add ${name(v)}">${sel ? CHECK : ''}</button><b>${name(v)}</b>
+        <span class="stp"><button data-act="sug-d" data-v="${k}" data-d="-1" aria-label="Less">−</button><button data-act="sug-d" data-v="${k}" data-d="1" aria-label="More">+</button></span></div>`; }).join('')}
+    ${isDirect(a) || seenApp(a) ? '' : '<p class="muted">It shows as connected once its first data arrives.</p>'}
+    <button class="btn primary" data-act="${n ? 'sug-add' : 'app-close'}">${n ? `Add ${n} habit${n > 1 ? 's' : ''}` : 'Not now'}</button>`;
+}
+function hintBody(h) { // the plug in Today: the apps that can tick this habit
+  const k = L.healthKind(h), no = `<button class="btn link" data-act="hint-no" data-id="${esc(h.id)}">Don't show this again</button>`;
+  if (k === 'screen' || k === 'bed') return `<p>Screen time on this phone can tick it.</p><button class="btn primary" data-act="scr-setup">Set up Screen time</button>${no}`;
+  return `<p>Connect an app you use and it ticks when you reach the goal:</p><div class="arows">${APPS.filter(a => a.h.includes(k)).map(appRow).join('')}</div>${no}`;
 }
 // one app's Connect sheet: direct = sign in at the app; through the phone = share in the app once, allow OLYX once
 function appSheet() {
-  const a = APPS.find(x => x.k === appK);
+  const i = appK.indexOf(':'), mode = i < 0 ? '' : appK.slice(0, i), arg = appK.slice(i + 1), a = APPS.find(x => x.k === arg);
+  const sheet = (logo, title, body) => `<div class="backdrop" data-act="app-close"></div><div class="sheet asheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    <button class="x" data-act="app-close" aria-label="Close">×</button><div class="sh">${logo}<h3>${esc(title)}</h3></div>${body}</div>`;
+  if (appK === 'scr') return sheet(phoneLogo, 'Screen time', scrBody());
+  if (mode === 'on') return sheet(a ? appLogo(a) : phoneLogo, a ? a.n : 'Other apps on this phone', onBody(a));
+  if (mode === 'sug' && a) return sheet(appLogo(a), `${a.n} ${isDirect(a) || seenApp(a) ? 'is connected' : 'added'}`, sugBody(a));
+  if (mode === 'hint') { const h = data.habits.find(x => x.id === arg); return h ? sheet(`<span class="alogo plugl">${PLUG}</span>`, `${h.name} can tick itself`, hintBody(h)) : ''; }
   let body;
   if (a && isDirect(a)) body = sync
     ? `<p>You'll sign in to ${a.n} and allow OLYX to read:</p><div class="reads">${a.direct.map(r => `<span>${r}</span>`).join('')}</div>
@@ -2052,15 +2131,16 @@ function appSheet() {
       <li class="${on ? 'done' : ''}"><span class="n">${on ? '✓' : '2'}</span><div><b>Let OLYX read it</b><small>${on ? 'Already allowed.' : 'Android asks once, for all your apps.'}</small></div></li></ol>
       <button class="btn primary" data-act="${on ? 'app-done' : 'app-allow'}">${on ? 'Done' : 'Allow'}</button>`;
   }
-  return `<div class="backdrop" data-act="app-close"></div><div class="sheet asheet" role="dialog" aria-modal="true" aria-label="Connect ${a ? esc(a.n) : 'another app'}">
-    <button class="x" data-act="app-close" aria-label="Close">×</button>
-    <div class="sh">${a ? appLogo(a) : ''}<h3>${a ? `Connect ${a.n}` : 'Another app?'}</h3></div>${body}<button class="btn link" data-act="app-close">Cancel</button></div>`;
+  return sheet(a ? appLogo(a) : '', a ? `Connect ${a.n}` : 'Another app?', `${body}<button class="btn link" data-act="app-close">Cancel</button>`);
+}
+// just connected (phone: Allow / Done; direct: back from signing in): offer the habits it can tick that aren't there yet
+function offerHabits(a, done) {
+  if (a && a.h.some(k => !kindsOf().has(k))) { appK = `sug:${a.k}`; sugSel = {}; } else { appK = null; done(); }
 }
 function appConnected(k) {
-  appK = null;
   if (k !== 'other') { ui.apps = { ...(ui.apps || {}), [k]: 1 }; saveUi(); }
   const a = APPS.find(x => x.k === k);
-  toast(`${a ? a.n : 'Your app'} added`, 'It shows as connected once its first data arrives.', CHECK);
+  offerHabits(a, () => toast(`${a ? a.n : 'Your app'} added`, 'It shows as connected once its first data arrives.', CHECK));
   render(); healthSync();
 }
 
@@ -2072,24 +2152,6 @@ const HC_READ = ['steps', 'sleep', 'calories', 'workouts', 'dietaryWater', 'diet
 const healthOn = () => !!(HC() && ui.health && ui.health.on);
 const sleepText = m => `${Math.floor(m / 60)}h${m % 60 ? ` ${Math.round(m % 60)}m` : ''}`;
 const litres = ml => `${+(ml / 1000).toFixed(1)} l`;
-// The goal OLYX reads from a habit's name, in words: "10,000 steps", "7h", "2 l", "20 min", "any run".
-const goalText = ({ kind, goal }) => kind === 'steps' ? `${goal.toLocaleString('en')} steps` : kind === 'sleep' ? sleepText(goal)
-  : kind === 'screen' ? `under ${sleepText(goal)}` : kind === 'bed' ? `nothing after ${clockText(goal)}`
-  : kind === 'water' ? litres(goal) : goal > 1 ? `${goal} min` : `any ${kind === 'active' ? 'workout' : kind}`;
-function healthCard(apps = []) { // one card for every app that shares through this phone (Health Connect)
-  const head = `<div><div class="ahead">${apps.length ? `<span class="alogos">${apps.map(appLogo).join('')}</span><div><b>${apps.map(a => a.n).join(', ')}</b><small>Through this phone</small></div>`
-    : `<span class="alogo" style="background:#3a3f49">${PHONE}</span><div><b>Apps on this phone</b><small>Through Health Connect</small></div>`}</div>`;
-  const v = (data.health || {})[L.healthDay(new Date())] || {};
-  const linked = data.habits.filter(h => !h.archived && L.healthGoal(h)).map(h => `${esc(h.name)} <i>(${goalText(L.healthGoal(h))})</i>`);
-  const extra = [[v.active, x => `${x} min`, 'workout'], [v.water, litres, 'water'], [v.food, x => x.toLocaleString('en'), 'kcal eaten']]
-    .filter(([x]) => x != null).map(([x, f, l]) => `<p><b>${f(x)}</b>${l}</p>`).join('');
-  return `<div class="conn-c hcon">${head}
-    <div class="hcv"><p><b>${v.steps != null ? v.steps.toLocaleString('en') : '–'}</b>steps</p><p><b>${v.sleep != null ? sleepText(v.sleep) : '–'}</b>sleep</p><p><b>${v.cal != null ? v.cal.toLocaleString('en') : '–'}</b>active kcal</p>${extra}</div>
-    <span>${linked.length ? `Ticks itself: ${linked.join(', ')}` : 'Add a habit called Steps, Sleep, Run, Water or Meditate and it ticks itself.'}</span>
-    ${ui.health.v === 2 ? '' : '<button class="btn primary" data-act="hc-connect">Also read workouts, water and more</button>'}
-    <div class="hcb"><button class="btn link" data-act="hc-sync">Refresh</button><button class="btn link" data-act="hc-settings">Sharing settings</button><button class="btn link" data-act="hc-off">Disconnect</button></div>
-    </div><em class="on">Connected</em></div>`;
-}
 async function healthConnect() {
   const H = HC();
   const av = await H.isAvailable().catch(() => ({}));
@@ -2120,6 +2182,10 @@ async function healthSync(loud = false) {
       linkAt = Date.now();
       const r = await api('/link/data', { since: start.toISOString() }).catch(() => null);
       if (r) { linkData = r; ui.links = r.providers; saveUi(); }
+      if (r && ui.linking) { // back from signing in at an app (linkStart)
+        const p = ui.linking, a = APPS.find(x => x.k === p); delete ui.linking; saveUi();
+        if ((r.providers[p] || {}).linked) offerHabits(a, () => toast(`${a ? a.n : p} is connected`, '', CHECK));
+      }
     }
     if (linkData && sync) {
       workoutsInto(linkData.workouts || []); mindInto(linkData.mind || []);
@@ -2162,7 +2228,7 @@ async function readHealthConnect(start, range, from, put, mindInto, workoutsInto
     mindInto(mind); workoutsInto(wk);
 }
 async function linkStart(p) {
-  try { const { url } = await api('/link/start', { provider: p }); linkAt = 0; location.href = url; } // Android: opens the browser, back = refresh
+  try { const { url } = await api('/link/start', { provider: p }); linkAt = 0; ui.linking = p; saveUi(); location.href = url; } // Android: opens the browser, back = refresh
   catch (e) { toast('Could not connect', e.message); }
 }
 async function screenOn() {
@@ -2980,20 +3046,32 @@ document.addEventListener('click', ev => {
     case 'hc-sync': healthSync(true); return;
     case 'hc-settings': HC().openHealthConnectSettings().catch(() => {}); return;
     case 'hc-off': confirmThen({ title: 'Disconnect the phone apps?', text: 'Habits stop ticking themselves from them. Days already filled in stay.', yes: 'Disconnect' },
-      () => { ui.health = { on: false }; ui.apps = {}; ui.hcSeen = []; saveUi(); }); return;
+      () => { ui.health = { on: false }; ui.apps = {}; ui.hcSeen = []; appK = null; saveUi(); }); return;
     case 'app-rm': ui.apps = { ...ui.apps }; delete ui.apps[b.dataset.k]; saveUi(); break;
-    case 'app': appK = b.dataset.k; break;
+    case 'app': appK = b.dataset.k; sugSel = {}; break;
+    case 'scr-setup': // no Screen time habit yet: the sheet adds one first; else straight to Android's permission
+      appK = 'scr'; scrLim = L.HEALTH_NEW.screen[1]; scrBed = false;
+      if (data.habits.some(x => !x.archived && ['screen', 'bed'].includes(L.healthKind(x)))) { screenOn(); return; } break;
+    case 'scr-lim': { const [, , step, min, max] = L.HEALTH_NEW.screen; scrLim = Math.min(max, Math.max(min, scrLim + step * b.dataset.d)); break; }
+    case 'scr-bed': scrBed = !scrBed; break;
+    case 'scr-add': addHabits([L.HEALTH_NEW.screen[5](scrLim), ...(scrBed ? ['No phone in bed'] : [])]); screenOn(); return;
+    case 'sug-t': { const k = b.dataset.v; if (k in sugSel) delete sugSel[k]; else sugSel[k] = L.HEALTH_NEW[k][1]; break; }
+    case 'sug-d': { const k = b.dataset.v, [, def, step, min, max] = L.HEALTH_NEW[k]; sugSel[k] = Math.min(max, Math.max(min, (sugSel[k] ?? def) + step * b.dataset.d)); break; }
+    case 'sug-add': { const n = addHabits(Object.entries(sugSel).map(([k, v]) => L.HEALTH_NEW[k][5](v))).length; appK = null;
+      toast(`Added ${n} habit${n > 1 ? 's' : ''}`, 'They tick themselves.', CHECK); healthSync(); break; }
+    case 'hint': if (!(ui.hints || {})[id]) { ui.hints = { ...ui.hints, [id]: 1 }; saveUi(); } appK = `hint:${id}`; break;
+    case 'hint-no': ui.hints = { ...ui.hints, [id]: 2 }; saveUi(); appK = null; break;
     case 'app-close': appK = null; break;
     case 'app-allow': { const k = appK; healthConnect().then(ok => ok && appConnected(k)); return; }
     case 'app-done': appConnected(appK); return;
     case 'lk-start': appK = null; linkStart(b.dataset.p); return;
     case 'lk-off': { const p = b.dataset.p, name = (APPS.find(x => x.k === p) || { n: p }).n;
       confirmThen({ title: `Disconnect ${name}?`, text: 'Habits stop ticking themselves from it. Days already filled in stay.', yes: 'Disconnect' },
-        () => api('/link/remove', { provider: p }).then(() => { ui.links[p].linked = false; linkData = null; linkAt = 0; saveUi(); render(); healthSync(); })
+        () => api('/link/remove', { provider: p }).then(() => { appK = null; ui.links[p].linked = false; linkData = null; linkAt = 0; saveUi(); render(); healthSync(); })
           .catch(e => toast('Could not disconnect', e.message))); return; }
     case 'lk-scr': screenOn(); return;
     case 'lk-appinfo': SCR().appInfo().catch(() => toast('Update the OLYX app first')); return;
-    case 'lk-scroff': ui.screen = { on: false }; saveUi(); break;
+    case 'lk-scroff': ui.screen = { on: false }; appK = null; saveUi(); break;
     case 'ask-x': dismissAsk(); break;
     case 'ask-gymyes': ask = null; tab = 'gym'; break;
     case 'ask-gymno': case 'ask-basicsok': ask = null; break;
