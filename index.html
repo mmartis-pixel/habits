@@ -772,10 +772,10 @@
   .sp-in { display: flex; align-items: center; }
   #splash svg { width: var(--sp); height: var(--sp); flex: none; overflow: visible; animation: sp-shrink .5s cubic-bezier(.6, 0, .2, 1) 1.05s forwards; }
   /* the O of the word: ring box shrinks to the letters' size, LYX slides out of it */
-  .sp-word { max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap; margin-left: -14px; font-size: 64px; font-weight: 700; letter-spacing: .06em;
+  .sp-word { max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap; margin-left: 0; font-size: 64px; font-weight: 700; letter-spacing: .06em;
     color: var(--text); line-height: 1; animation: sp-word .5s cubic-bezier(.2, .8, .2, 1) 1.2s forwards; }
   @keyframes sp-shrink { to { width: 96px; height: 96px; } }
-  @keyframes sp-word { to { max-width: 3.4em; opacity: 1; } }
+  @keyframes sp-word { to { max-width: 3.4em; opacity: 1; margin-left: -14px; } } /* the -14px only once LYX shows: before it, it pushed the ring 7px right of centre */
   /* Orbit: the dot goes round once (one day) and reveals the comet ring behind it (mask stroke); mask head and dot share the easing so they stay together */
   .sp-ring { stroke-dasharray: 100 101; stroke-dashoffset: 100; animation: sp-draw 1s cubic-bezier(.55, 0, .25, 1) forwards; }
   @keyframes sp-draw { to { stroke-dashoffset: 0; } }
