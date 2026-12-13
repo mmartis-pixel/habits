@@ -416,6 +416,8 @@
   .fswitch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--text); transition: transform .15s; }
   .fswitch input:checked + i { background: var(--accent); } .fswitch input:checked + i::after { transform: translateX(18px); }
   .fswitch input:focus-visible + i { outline: 2px solid var(--text); outline-offset: 2px; }
+  .frem { display: flex; align-items: center; gap: 12px; } .frem[hidden] { display: none; }
+  .frem input { font-size: 1rem; color-scheme: dark; } .frem small { color: var(--muted); font-size: .85rem; }
   .fsec { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; transition: opacity .15s; } .fsec:disabled { opacity: .35; }
   .fpart > p { margin: 4px 0 8px; font-size: .85rem; font-weight: 600; color: var(--muted); } .fpart.off { opacity: .45; }
   .fdays, .ftimes { display: flex; justify-content: space-between; gap: 6px; }
@@ -926,6 +928,7 @@ function persist() {
 function snapshot() {
   if (typeof reportDone === 'function') reportDone();
   if (NATIVE) return scheduleLocal(); // the app plans its own reminders; it has no service worker
+  if (ui.reminder && ui.reminder.on && canPush() && remTimes().join() !== (ui.remTimes || '')) enableReminder(true); // own reminder times changed
   if (!('caches' in window)) return;
   caches.open('olyx-state').then(c => c.put('state', new Response(JSON.stringify({ data, sync })))).catch(() => {});
 }
@@ -1327,6 +1330,8 @@ function sheet() {
         <div class="fpart${days.length ? ' off' : ''}" data-part="times"><p>Any days, times per week</p>
           <div class="ftimes">${[1, 2, 3, 4, 5, 6].map(n => `<label class="ftime"><input type="radio" name="times" value="${n}" ${times === n ? 'checked' : ''}><span>${n}×</span></label>`).join('')}</div></div>
       </fieldset>
+      ${canRemind() ? `<label class="fswitch"><span>Remind me</span><input type="checkbox" name="remind" role="switch" ${e.remind ? 'checked' : ''}><i></i></label>
+      <div class="frem"${e.remind ? '' : ' hidden'}><input type="time" name="at" value="${esc(e.remind || '08:00')}" aria-label="Reminder time"><small>Only if it isn't ticked yet</small></div>` : ''}
       <div class="btns"><button class="btn primary" type="submit">${isNew ? 'Add habit' : 'Save'}</button><button class="btn" type="button" data-act="cancel">Cancel</button></div>
       ${isNew ? '' : `<button class="btn link" type="button" data-act="archive" data-id="${esc(e.id)}">Archive (keeps the history, hides the habit)</button>`}
     </form>`;
@@ -2253,7 +2258,9 @@ function renderSettings() {
     ${!canRemind() ? '<h2>Notifications</h2><p class="muted">This browser can\'t show notifications. On Android use Chrome and install OLYX to the home screen.</p>' : `
       ${infoH('Notifications', 'Reminders only while something is still left. Once your day is complete, they stop for that day (on all your synced devices).')}
       ${seg('setrem', ui.reminder && ui.reminder.on ? 'on' : 'off', [['on', 'On'], ['off', 'Off']])}
-      ${remStatus ? `<p class="muted">${esc(remStatus)}</p>` : ''}`}
+      ${remStatus ? `<p class="muted">${esc(remStatus)}</p>` : ''}
+      ${notifyOn() && healthOn() && bgSt && bgSt.available ? (bgSt.granted ? '<p class="muted">Connected habits tick in the background, even with OLYX closed.</p>'
+        : '<button class="btn" data-act="bg-on">Tick connected habits in the background</button>') : ''}`}
     ${standalone() ? '' : `<h2>App</h2>${installEvt
       ? '<button class="btn primary" data-act="install">Install OLYX on this device</button>'
       : `<p class="muted">${INSTALL_STEPS} On a computer use the install icon at the right of the address bar.</p>`}`}
@@ -2789,18 +2796,38 @@ async function userId() {
 const LN = () => Capacitor.Plugins.LocalNotifications;
 var localTimer; // var, not let: snapshot() can run during start-up before this line
 function scheduleLocal() { if (!NATIVE) return; clearTimeout(localTimer); localTimer = setTimeout(scheduleLocalNow, 1000); }
+// Since 2.37 the app's own plugin shows them (olyx-app Remind.kt): it also reads Health Connect in the background, ticks
+// connected habits and then picks the text without them (plan v[mask]). LocalNotifications only asks for the permission.
+const RM = () => Capacitor.Plugins.Remind;
 async function scheduleLocalNow() {
   clearTimeout(localTimer); localTimer = null;
   try {
-    const pending = (await LN().getPending()).notifications || [];
+    const pending = (await LN().getPending()).notifications || []; // left by app versions before 2.37
     if (pending.length) await LN().cancel({ notifications: pending.map(n => ({ id: n.id })) });
-    if (!(ui.reminder && ui.reminder.on)) return;
-    await LN().createChannel({ id: 'reminders', name: 'Daily reminders', description: 'Only while something is left', importance: 4 });
-    await LN().schedule({ notifications: L.reminderPlan(data, new Date()).map(p => ({
-      // isExactNotification false: otherwise the plugin opens Android's "Alarms & reminders" settings (no exact-alarm permission on purpose)
-      id: p.id, title: p.title, body: p.body, channelId: 'reminders', isExactNotification: false, schedule: { at: p.at, allowWhileIdle: true } })) });
+    const on = !!(ui.reminder && ui.reminder.on), auto = {};
+    if (on) {
+      await LN().createChannel({ id: 'reminders', name: 'Daily reminders', description: 'Only while something is left', importance: 4 });
+      if (healthOn()) for (let i = 0; i < 7; i++) { const k = L.addDays(today(), i), a = L.autoHabits(data, k); if (a.length) auto[k] = a; }
+    }
+    await RM().set({ plan: on ? L.reminderPlan(data, new Date()).map(p => ({ id: p.id, at: +p.at, ids: p.ids, v: p.v })) : [], auto,
+      names: Object.fromEntries(APPS.filter(a => a.pkg).map(a => [a.pkg, a.n])) });
   } catch (e) {} // next save tries again
 }
+// Health Connect's "read in the background" (Android 14+ / recent Health Connect): asked once, also in Settings
+let bgSt = null; // { available, granted }
+async function bgCheck(offer) {
+  if (!NATIVE || !healthOn()) return;
+  try { bgSt = await RM().bgStatus(); } catch (e) { return; }
+  if (offer && bgSt.available && !bgSt.granted && notifyOn() && !ui.bgNo && !ask && !editing && !detail && !review && !gymSheet && !appK) ask = 'bg';
+  safeRender();
+}
+async function bgAsk() {
+  try { bgSt = await RM().bgAsk(); } catch (e) {}
+  if (bgSt && bgSt.granted) { toast('Background ticks on', 'Connected habits tick even with OLYX closed', CHECK); scheduleLocal(); }
+  render();
+}
+// own reminder times (h.remind); the web sends them to the server, which pushes at those minutes too
+function remTimes() { return [...new Set(data.habits.filter(h => !h.archived && /^\d\d:\d\d$/.test(h.remind || '')).map(h => h.remind))].sort().slice(0, 8); }
 async function enableReminderNative(quiet) {
   try {
     let p = (await LN().checkPermissions()).display;
@@ -2814,6 +2841,7 @@ async function enableReminderNative(quiet) {
     if (quiet) return;
     remStatus = '';
     toast('Notifications on', 'Only while something is left');
+    bgCheck(true);
   } catch (e) { if (quiet) return; remStatus = 'Could not turn on notifications: ' + e.message; toast('Notifications not on', e.message); }
   render();
 }
@@ -2839,9 +2867,9 @@ async function enableReminder(quiet = false) {
     }
     sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUBLIC) });
     const r = await fetch(PUSH_API + '/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ subscription: sub.toJSON(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, uid: await userId() }) });
+      body: JSON.stringify({ subscription: sub.toJSON(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, uid: await userId(), extra: remTimes() }) });
     if (!r.ok) throw new Error('server said ' + r.status);
-    ui.reminder = { on: true }; ui.doneSent = undefined; saveUi(); snapshot();
+    ui.reminder = { on: true }; ui.doneSent = undefined; ui.remTimes = remTimes().join(); saveUi(); snapshot();
     if (quiet) return;
     remStatus = '';
     toast('Notifications on', 'Only while something is left');
@@ -2854,11 +2882,13 @@ function reportDone() {
   if (!canRemind() || !ui.reminder || !ui.reminder.on) return;
   clearTimeout(doneTimer);
   doneTimer = setTimeout(async () => {
-    const t = today(), day = L.isPerfect(data, t) ? t : null;
-    if (ui.doneSent === day) return;
+    const t = today(), day = L.isPerfect(data, t) ? t : null, now = new Date();
+    // own reminder times with nothing left to remind about today (done or not due): the server skips those pushes
+    const off = remTimes().filter(tm => !data.habits.some(h => h.remind === tm && L.habitReminder(data, h, now))), key = `${day}|${t}|${off}`;
+    if (ui.doneSent === key) return;
     try {
-      const r = await fetch(PUSH_API + '/done', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uid: await userId(), day }) });
-      if (r.ok) { ui.doneSent = day; saveUi(); }
+      const r = await fetch(PUSH_API + '/done', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uid: await userId(), day, today: t, off }) });
+      if (r.ok) { ui.doneSent = key; saveUi(); }
     } catch (e) {} // offline: tried again on the next change / open
   }, 800);
 }
@@ -2897,6 +2927,12 @@ function pickAsk() {
 // a home-screen *shortcut* (not a real install) shows Chrome's "Tap to copy the URL for this app" notification while open
 const INSTALL_STEPS = 'In Chrome tap <b>⋮</b> → <b>Install app</b>. If you only see <b>Add to Home screen</b>, tap it and choose <b>Install</b>, not "Create shortcut".';
 function askModal() {
+  if (ask === 'bg') return `<div class="backdrop"></div>
+    <div class="sheet amodal" role="dialog" aria-modal="true" aria-label="Background ticks">
+      <div class="am-ico">${BELL}</div><h3>Tick habits without opening OLYX</h3>
+      <p>When a run, your steps or sleep come in, OLYX ticks them and skips that reminder. Health Connect asks once.</p>
+      <button class="btn primary" data-act="ask-bgyes">Allow</button>
+      <button class="btn link" data-act="ask-bgno">Not now</button></div>`;
   if (ask === 'basics') return `<div class="backdrop"></div>
     <div class="sheet amodal" role="dialog" aria-modal="true" aria-label="Your first habits">
       <div class="am-ico">${LOGO_ICO}</div><h3>We picked 3 basics for you</h3>
@@ -3086,6 +3122,9 @@ document.addEventListener('click', ev => {
     case 'ask-notify': enableReminder(); return;
     case 'install-ask': if (installEvt) { installApp(); return; } ask = 'install'; break;
     case 'setrem': if (b.dataset.v === 'on') enableReminder(); else disableReminder(); return;
+    case 'ask-bgyes': ask = null; ui.bgNo = true; saveUi(); bgAsk(); break;
+    case 'ask-bgno': ask = null; ui.bgNo = true; saveUi(); break;
+    case 'bg-on': bgAsk(); return;
     // sound & effects
     case 'setsound': ui.sound = b.dataset.v === 'on'; saveUi(); Sfx.play('pop'); break;
     case 'setmotion': ui.motion = b.dataset.v; saveUi(); break;
@@ -3142,10 +3181,12 @@ document.addEventListener('submit', ev => {
   let freq = f.get('everyday') ? { kind: 'daily' } : days.length ? { kind: 'days', days } : times ? { kind: 'weekly', times } : null;
   if (!freq) return alert('Pick the days, or how many times a week.');
   if (freq.kind === 'days' && freq.days.length === 7) freq = { kind: 'daily' };
-  const note = String(f.get('note')).trim();
+  const note = String(f.get('note')).trim(), at = String(f.get('at') || '');
+  const remind = f.get('remind') && /^\d\d:\d\d$/.test(at) ? at : undefined; // own reminder: logic.js reminderPlan / habitReminder
   const updated = Date.now();
-  if (editing === 'new') { data.habits.push({ id: L.newId(), name, note, type: 'check', freq, created: today(), archived: false, updated }); offerGym(name); }
-  else Object.assign(data.habits.find(h => h.id === editing), { name, note, freq, updated });
+  if (editing === 'new') { data.habits.push({ id: L.newId(), name, note, type: 'check', freq, created: today(), archived: false, updated, remind }); offerGym(name); }
+  else Object.assign(data.habits.find(h => h.id === editing), { name, note, freq, updated, remind });
+  if (remind && !notifyOn()) enableReminder(); // a reminder needs notifications
   Sfx.play(editing === 'new' ? 'pop' : 'soft');
   editing = null;
   save();
@@ -3154,7 +3195,7 @@ document.addEventListener('submit', ev => {
 });
 
 // X on a start-up window (also Android back): remember the answer, a pill stays on Today
-function dismissAsk() { const was = ask; if (was === 'notify') ui.notifyNo = true; else ui.installNo = true; saveUi(); ask = null; if (was === 'notify') afterNotify(); pickAsk(); }
+function dismissAsk() { const was = ask; if (was === 'notify') ui.notifyNo = true; else if (was === 'bg') ui.bgNo = true; else ui.installNo = true; saveUi(); ask = null; if (was === 'notify') afterNotify(); pickAsk(); }
 // Android back: close what's on top first; from Today with nothing open, leave the app
 if (NATIVE) Capacitor.Plugins.App.addListener('backButton', () => {
   hideTip();
@@ -3178,6 +3219,7 @@ document.addEventListener('change', ev => {
   if (!form || form.id !== 'hform') return;
   const part = p => form.querySelector(`[data-part="${p}"]`);
   if (t.name === 'everyday') form.querySelector('.fsec').disabled = t.checked;
+  if (t.name === 'remind') form.querySelector('.frem').hidden = !t.checked;
   if (t.name === 'day') {
     const any = [...form.querySelectorAll('input[name=day]')].some(x => x.checked);
     if (any) form.querySelectorAll('input[name=times]').forEach(x => { x.checked = false; });
@@ -3230,6 +3272,7 @@ if (!ui.onboarded && !data.habits.length && !Object.keys(data.log).length) onboa
 if (wantsNotify() && !ui.notifyNo) pickAsk(); else setTimeout(() => { if (!ask && !editing && !detail && !review) { pickAsk(); render(); } }, 2500);
 // keep the reminder registration fresh (time zone, server record) every time the app opens
 if (canRemind() && ui.reminder && ui.reminder.on) enableReminder(true).then(reportDone);
+if (NATIVE) setTimeout(() => bgCheck(true), 5000);
 // first days of a new month: show last month's review once
 {
   const t = today(), prev = shiftMonth(t.slice(0, 7), -1), s = L.monthStats(data, prev, t);

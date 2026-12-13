@@ -2,7 +2,7 @@
 // Bump CACHE on every release: the new worker installs fresh files and the page reloads once during the
 // opening animation, so a new version shows on the first open.
 importScripts('logic.js'); // HabitLogic — used to build the reminder text
-const CACHE = 'olyx-v62';
+const CACHE = 'olyx-v63';
 const STATE = 'olyx-state'; // data snapshot written by the page (the worker can't read localStorage)
 const FILES = ['./', 'index.html', 'logic.js', 'exercises.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-badge.png'];
 
@@ -26,8 +26,8 @@ self.addEventListener('fetch', e => {
   }));
 });
 
-// ---- daily reminder: the server sends an empty push at the chosen time; the text is built here ----
-async function reminderText() {
+// ---- reminders: the server sends an empty push at 9:00 / 18:00 / 21:00 and at the habits' own times; the text is built here ----
+async function reminderTexts() {
   const L = self.HabitLogic;
   let st = null;
   try { st = await (await (await caches.open(STATE)).match('state')).json(); } catch (e) {}
@@ -41,16 +41,21 @@ async function reminderText() {
       if (remote && L.validate(remote)) data = data ? L.merge(data, remote) : remote;
     } catch (e) {}
   }
-  // same texts as the Android app's on-device reminders (logic.js); a push must always show something, so skip is ignored
-  const { title, body } = L.reminderText(data, new Date());
-  return { title, body };
+  // same texts as the Android app (logic.js). Pushes may arrive late: a slot counts for 20 minutes.
+  const now = new Date(), out = [], late = (hh, mm) => { const at = new Date(now); at.setHours(hh, mm, 0, 0); return at <= now && now - at <= 20 * 60e3 && at; };
+  for (const h of (data && data.habits) || []) {
+    const m = /^(\d\d):(\d\d)$/.exec(h.remind || ''), at = m && late(+m[1], +m[2]), r = at && L.habitReminder(data, h, at);
+    if (r) out.push({ ...r, tag: 'olyx-h-' + h.id });
+  }
+  // a push must always show something, so the daily text (skip ignored) also covers a habit that got ticked meanwhile
+  if (!out.length || L.REMIND_HOURS.some(hh => late(hh, 0))) { const { title, body } = L.reminderText(data, now); out.push({ title, body, tag: 'olyx-daily' }); }
+  return out;
 }
 
 self.addEventListener('push', e => {
   // never fail silently: if building the text breaks, still show a plain reminder
-  e.waitUntil(reminderText().catch(() => ({ title: 'OLYX', body: 'Time for a quick check-in.' })).then(({ title, body }) => self.registration.showNotification(title, {
-    body, icon: 'icon-192.png', badge: 'icon-badge.png', tag: 'olyx-daily', renotify: true,
-  })));
+  e.waitUntil(reminderTexts().catch(() => [{ title: 'OLYX', body: 'Time for a quick check-in.', tag: 'olyx-daily' }]).then(list => Promise.all(list.map(({ title, body, tag }) =>
+    self.registration.showNotification(title, { body, icon: 'icon-192.png', badge: 'icon-badge.png', tag, renotify: true })))));
 });
 
 self.addEventListener('notificationclick', e => {
