@@ -61,7 +61,7 @@
   .asteps li.done .n { border-color: var(--accent); background: rgb(var(--acc) / .15); color: var(--accent); }
   .asteps li > div { flex: 1; min-width: 0; } .asteps b { display: block; margin-bottom: 2px; } .asteps small { display: block; color: var(--muted); margin-bottom: 6px; }
   .apath { display: block; font-size: .8rem; color: #c6ccd5; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
-  .asheet .btn.link { margin-top: 4px; }
+  .asheet .btn.link { margin-top: 4px; } .asheet [data-act="hint-no"] { margin-top: 8px; font-weight: 600; }
   nav button.main { flex: 1.2; color: var(--text); } nav button.main.on { color: var(--accent); }
   nav button.main::before { content: ''; display: block; width: 34px; height: 4px; margin: -10px auto 8px; border-radius: 0 0 4px 4px; background: transparent; }
   nav button.main.on::before { background: var(--accent); }
@@ -2018,6 +2018,10 @@ const appWait = a => !isDirect(a) && healthOn() && !!(ui.apps || {})[a.k] && !se
 // apps we don't list writing there too (the phone's own step counter, Google Fit…): one "Other apps on this phone" row
 const otherSeen = () => healthOn() && (ui.hcSeen || []).some(p => !APPS.some(a => p.startsWith(a.pkg)));
 const kindsOf = () => new Set(data.habits.filter(h => !h.archived).map(L.healthKind).filter(Boolean));
+// hints and offers only for what a watch or phone measures by itself (the user, 2026-12-13): no Workout / Gym (own tab),
+// Stretch, Meditate or Water. Those still tick themselves once an app sends them.
+const SELF = ['steps', 'sleep', 'run', 'walk'];
+const missing = a => a.h.filter(k => SELF.includes(k) && !kindsOf().has(k)); // what it could tick that has no habit yet
 const kindText = (k, x) => k === 'steps' ? `${x.toLocaleString('en')} steps` : k === 'sleep' ? `${sleepText(x)} sleep` : k === 'water' ? `${litres(x)} water`
   : `${Math.round(x)} min ${{ run: 'run', walk: 'walk', yoga: 'yoga', active: 'workout', mind: 'mindful' }[k]}`;
 const todayText = kinds => { // "Today: 8,240 steps · 7h 10m sleep" (Health Connect doesn't say which app wrote it: the day's numbers)
@@ -2036,7 +2040,7 @@ const clockText = minAfter6pm => { const t = (18 * 60 + minAfter6pm) % 1440; ret
 // a habit something could tick but nothing does yet, and not waved off: the plug in Today (ui.hints[id] 1 = opened, 2 = hidden)
 function hintFor(h) {
   const k = L.healthKind(h);
-  if (!k || h.archived || (ui.hints || {})[h.id] === 2) return false;
+  if (![...SELF, 'screen', 'bed'].includes(k) || h.archived || (ui.hints || {})[h.id] === 2) return false;
   if (k === 'screen' || k === 'bed') return !!SCR() && !scrOn();
   const apps = APPS.filter(a => a.h.includes(k)), from = L.addDays(today(), -7);
   if (apps.some(a => appOn(a) || appWait(a)) || Object.entries(data.health || {}).some(([d, v]) => d >= from && v[k] != null)) return false;
@@ -2088,7 +2092,7 @@ function scrBody() {
     <div class="hcb"><button class="btn link" data-act="hc-sync">Refresh</button><button class="btn link" data-act="lk-scroff">Turn off</button></div>`;
 }
 function onBody(a) { // a connected app (null = other apps on this phone)
-  const kinds = a ? a.h : ['steps', 'sleep', 'active'], t = todayText(kinds), miss = a && a.h.some(k => !kindsOf().has(k));
+  const kinds = a ? a.h : ['steps', 'sleep', 'active'], t = todayText(kinds), miss = a && missing(a).length;
   return `${t ? `<p>${t}</p>` : ''}${ticksLine(kinds, 'No habit for it to tick yet.')}
     ${miss ? `<button class="btn primary" data-act="app" data-k="sug:${a.k}">Add habits it can tick</button>` : ''}
     ${a && isDirect(a) ? `<div class="hcb"><button class="btn link" data-act="hc-sync">Refresh</button><button class="btn link" data-act="lk-off" data-p="${a.k}">Disconnect</button></div>`
@@ -2098,14 +2102,14 @@ function onBody(a) { // a connected app (null = other apps on this phone)
 function sugBody(a) { // just connected: the habits it can tick that aren't there yet, each with its goal
   const n = Object.keys(sugSel).length;
   return `<p>It can tick these habits for you. Add the ones you want:</p>
-    ${a.h.filter(k => !kindsOf().has(k)).map(k => { const [, def, , , , name] = L.HEALTH_NEW[k], v = sugSel[k] ?? def, sel = k in sugSel;
+    ${missing(a).map(k => { const [, def, , , , name] = L.HEALTH_NEW[k], v = sugSel[k] ?? def, sel = k in sugSel;
       return `<div class="sug"><button class="sbox${sel ? ' on' : ''}" data-act="sug-t" data-v="${k}" aria-pressed="${sel}" aria-label="Add ${name(v)}">${sel ? CHECK : ''}</button><b>${name(v)}</b>
         <span class="stp"><button data-act="sug-d" data-v="${k}" data-d="-1" aria-label="Less">−</button><button data-act="sug-d" data-v="${k}" data-d="1" aria-label="More">+</button></span></div>`; }).join('')}
     ${isDirect(a) || seenApp(a) ? '' : '<p class="muted">It shows as connected once its first data arrives.</p>'}
     <button class="btn primary" data-act="${n ? 'sug-add' : 'app-close'}">${n ? `Add ${n} habit${n > 1 ? 's' : ''}` : 'Not now'}</button>`;
 }
 function hintBody(h) { // the plug in Today: the apps that can tick this habit
-  const k = L.healthKind(h), no = `<button class="btn link" data-act="hint-no" data-id="${esc(h.id)}">Don't show this again</button>`;
+  const k = L.healthKind(h), no = `<button class="btn" data-act="hint-no" data-id="${esc(h.id)}">Don't show this again</button>`;
   if (k === 'screen' || k === 'bed') return `<p>Screen time on this phone can tick it.</p><button class="btn primary" data-act="scr-setup">Set up Screen time</button>${no}`;
   return `<p>Connect an app you use and it ticks when you reach the goal:</p><div class="arows">${APPS.filter(a => a.h.includes(k)).map(appRow).join('')}</div>${no}`;
 }
@@ -2135,7 +2139,7 @@ function appSheet() {
 }
 // just connected (phone: Allow / Done; direct: back from signing in): offer the habits it can tick that aren't there yet
 function offerHabits(a, done) {
-  if (a && a.h.some(k => !kindsOf().has(k))) { appK = `sug:${a.k}`; sugSel = {}; } else { appK = null; done(); }
+  if (a && missing(a).length) { appK = `sug:${a.k}`; sugSel = {}; } else { appK = null; done(); }
 }
 function appConnected(k) {
   if (k !== 'other') { ui.apps = { ...(ui.apps || {}), [k]: 1 }; saveUi(); }
