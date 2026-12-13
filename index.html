@@ -58,6 +58,41 @@
   .fchip.lit { color: var(--tc); border-color: color-mix(in srgb, var(--tc) 40%, transparent); background: color-mix(in srgb, var(--tc) 10%, transparent); }
   .fchip:not(.lit) svg { filter: grayscale(1); opacity: .45; }
   .helpr { width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 28px; padding: 13px 14px; text-align: left; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  /* Connect hint (the user's pick A, 2026-12-12): first visit to Profile, a bubble from the plug; the plug pulses */
+  .ptop { position: relative; }
+  .gearb.pulse { position: relative; }
+  .gearb.pulse::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid var(--accent); animation: plp 1.6s ease-out infinite; }
+  @keyframes plp { from { transform: scale(1); opacity: .9; } to { transform: scale(1.7); opacity: 0; } }
+  .chint { position: absolute; top: calc(100% + 12px); right: 0; z-index: 6; width: min(270px, 100%); padding: 14px 14px 10px; border-radius: 16px;
+    background: #18231f; border: 1px solid rgb(var(--acc) / .45); box-shadow: 0 14px 34px rgb(0 0 0 / .55);
+    transform-origin: calc(100% - 74px) top; animation: chint-in .32s .25s cubic-bezier(.2, .9, .3, 1.2) backwards; }
+  .chint::before { content: ''; position: absolute; top: -7px; right: 68px; width: 12px; height: 12px; background: #18231f; transform: rotate(45deg);
+    border-left: 1px solid rgb(var(--acc) / .45); border-top: 1px solid rgb(var(--acc) / .45); }
+  .chint b { display: block; margin-bottom: 4px; } .chint p { margin: 0 0 10px; color: #b4bcc7; font-size: .87rem; }
+  .chint .btn { width: auto; display: block; margin: 0 0 0 auto; padding: 9px 18px; }
+  @keyframes chint-in { from { opacity: 0; transform: scale(.6); } }
+  body.calm .chint, body.calm .gearb.pulse::after { animation: none; }
+  /* Help and feedback sheet (the user's pick A): sends straight from the app */
+  .fbtypes { display: flex; gap: 6px; margin: 14px 0 10px; }
+  .fbtypes label { cursor: pointer; } .fbtypes input { position: absolute; opacity: 0; pointer-events: none; }
+  .fbtypes span { display: inline-flex; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-size: .85rem; font-weight: 600; }
+  .fbtypes input:checked + span { color: var(--accent); border-color: rgb(var(--acc) / .5); background: rgb(var(--acc) / .12); }
+  .fbtypes input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .fbsheet textarea { width: 100%; min-height: 110px; resize: none; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; }
+  .fbsheet textarea:focus, .fbemail:focus { outline: none; border-color: rgb(var(--acc) / .6); }
+  .fbemail { width: 100%; margin: 10px 0 12px; border-radius: 14px; }
+  .fbreply { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .85rem; margin: 10px 0 12px; overflow-wrap: anywhere; }
+  .tgl { appearance: none; -webkit-appearance: none; width: 36px; height: 21px; margin: 0; padding: 0; border: 0; border-radius: 11px; background: #2a2e36; position: relative; flex: none; cursor: pointer; transition: background .2s; }
+  .tgl::after { content: ''; position: absolute; top: 2.5px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #7d8491; transition: left .2s, background .2s; }
+  .tgl:checked { background: rgb(var(--acc) / .35); } .tgl:checked::after { left: 17px; background: var(--accent); }
+  #fbsend { width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: center; } #fbsend:disabled { opacity: .35; }
+  .spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgb(12 13 16 / .25); border-top-color: #0c0d10; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .fbmeta { color: #5d6470; font-size: .75rem; text-align: center; margin: 10px 0 0; }
+  .fbok { text-align: center; padding: 18px 0 8px; } .fbok b { display: block; font-size: 1.15rem; margin-top: 12px; } .fbok p { margin: 4px 0 0; }
+  .fbok svg { width: 72px; height: 72px; } .fbok circle { fill: url(#dayGlow); stroke: #6fd4ae; stroke-width: 3; transform-origin: 36px 36px; animation: ok-in .34s cubic-bezier(.2, .8, .3, 1); }
+  .fbok path { fill: none; stroke: #f2f4f7; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 30; animation: ok-draw .26s .22s ease-out backwards; }
+  @keyframes ok-in { from { transform: scale(0); opacity: 0; } } @keyframes ok-draw { from { stroke-dashoffset: 30; } }
   .helpr .gearb { color: var(--accent); flex: none; } .helpr span { flex: 1; } .helpr b { display: block; } .helpr small { color: var(--muted); } .helpr i { color: var(--muted); font-style: normal; font-size: 1.3rem; }
   /* Today: the week as day rings (Mon–Sun), filled by how much was done; a done day = glowing badge with a check */
   .dweek { display: flex; align-items: center; gap: 0; margin: 0 -6px 4px; }
@@ -1613,6 +1648,14 @@ document.addEventListener('keydown', ev => {
     ev.preventDefault(); ev.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   }
 });
+document.addEventListener('input', ev => { // feedback draft lives in fb, so a re-render keeps it
+  const el = ev.target;
+  if (!fb || !el.closest || !el.closest('#fbform')) return;
+  if (el.name === 'msg') { fb.msg = el.value; document.getElementById('fbsend').disabled = !el.value.trim(); }
+  else if (el.name === 'email') fb.email = el.value;
+  else if (el.name === 'fbtype') fb.type = el.value;
+  else if (el.name === 'reply') fb.reply = el.checked;
+});
 document.addEventListener('input', ev => {
   const el = ev.target, f = el.dataset && el.dataset.g;
   if (!f || !gymSheet) return;
@@ -1855,7 +1898,41 @@ function pastAction(b) {
 const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
 const PLUG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>';
 const BUOY = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24"/></svg>';
-const SUPPORT = 'olyxsupport@gmail.com'; // "Help and feedback" opens a pre-filled e-mail here
+const SUPPORT = 'olyxsupport@gmail.com';
+// Help and feedback (the user's pick, 2026-12-12): a sheet that sends straight from the app, no mail app. It posts to a
+// Google Form owned by the support account; Google e-mails SUPPORT on each answer and keeps them in a sheet.
+// id = the form's /d/e/<id>/ part, the rest = entry ids of its four questions. Empty id: falls back to a pre-filled e-mail.
+const FB_FORM = { id: '1FAIpQLSfqllYHoAVI67a756r4B8HdIj0cjajEc1uRpEX-lcYLaFGDIQ', type: '2015288210', msg: '1893470883', email: '1776849419', app: '567543622' }; // "OLYX Feedback"
+let fb = null; // open feedback sheet: the draft { type, msg, reply, email } (kept here so a re-render doesn't lose it)
+function feedbackSheet() {
+  const who = sync ? sync.email : '';
+  return `<div class="backdrop" data-act="fb-close"></div>
+  <form class="sheet fbsheet" id="fbform" role="dialog" aria-modal="true" aria-label="Help and feedback">
+    <div class="hs-head"><div><h3>Help and feedback</h3><p class="muted">An idea, a bug, a question? Tell us.</p></div><button type="button" class="x" data-act="fb-close" aria-label="Close">×</button></div>
+    <div class="fbtypes" role="radiogroup" aria-label="Type">${[['Idea', '💡'], ['Problem', '🐞'], ['Other', '💬']].map(([t, e]) =>
+      `<label><input type="radio" name="fbtype" value="${t}"${fb.type === t ? ' checked' : ''}><span>${e} ${t}</span></label>`).join('')}</div>
+    <textarea id="fbmsg" name="msg" rows="5" maxlength="4000" placeholder="What's on your mind?" aria-label="Message">${esc(fb.msg)}</textarea>
+    ${who ? `<label class="fbreply"><input type="checkbox" class="tgl" name="reply"${fb.reply ? ' checked' : ''}>Reply to ${esc(who)}</label>`
+      : `<input class="fbemail" type="email" name="email" value="${esc(fb.email)}" placeholder="Your e-mail (optional, for a reply)" autocomplete="email" aria-label="Your e-mail">`}
+    <button class="btn primary" id="fbsend"${fb.msg.trim() ? '' : ' disabled'}>Send</button>
+    <p class="fbmeta">Sent straight from the app, with the app version and device info.</p>
+  </form>`;
+}
+async function sendFeedback(form) {
+  const btn = form.querySelector('#fbsend'), msg = fb.msg.trim();
+  if (!msg || btn.dataset.busy) return;
+  btn.disabled = true; btn.dataset.busy = 1; btn.innerHTML = '<span class="spin"></span>';
+  const who = sync ? sync.email : '', email = who ? (fb.reply ? who : '') : fb.email.trim();
+  let ver = NATIVE ? 'Android app' : 'web';
+  try { ver += ' ' + (NATIVE ? (await Capacitor.Plugins.App.getInfo()).version : (await caches.keys()).find(k => k.startsWith('olyx-')) || ''); } catch {}
+  const F = FB_FORM, body = new URLSearchParams({ [`entry.${F.type}`]: fb.type, [`entry.${F.msg}`]: msg, [`entry.${F.email}`]: email, [`entry.${F.app}`]: `${ver} · ${navigator.userAgent}`, pageHistory: '0,1' }); // the form ends in an empty section, so it has 2 pages
+  try { await fetch(`https://docs.google.com/forms/d/e/${F.id}/formResponse`, { method: 'POST', mode: 'no-cors', body }); } // opaque: only a network error shows
+  catch { delete btn.dataset.busy; btn.disabled = false; btn.textContent = 'Send'; return toast("Couldn't send", 'Check your connection and try again'); }
+  fb = null; // sent: thanks for a moment, then the sheet closes
+  form.innerHTML = `<div class="fbok"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="32"/><path d="M24 37l8 8 16-17"/></svg>
+    <b>Thanks, it's sent</b><p class="muted">${email ? `We read every message and reply to ${esc(email)}.` : 'We read every message.'}</p></div>`;
+  setTimeout(() => { if (!fb && document.getElementById('fbform')) render(); }, 2000);
+}
 const BIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 const PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg>';
 const CHART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
@@ -1867,9 +1944,11 @@ function renderProfile() {
   const best = Math.max(0, ...data.habits.map(h => L.bestStreak(data, h, t)));
   const top = Math.max(best, L.perfectStreak(data, t));
   const who = sync ? sync.email : '';
+  const hint = !ui.connectHint; // once: Connect moved here behind the plug (shown until "Got it" or Connect is opened)
   return `<div class="ptop"><h1 class="title">Profile</h1><div class="pbtns">
-      <button class="gearb" data-tab="connect" aria-label="Connect apps">${PLUG}</button>
-      <button class="gearb" data-tab="settings" aria-label="Settings">${GEAR}</button></div></div>
+      <button class="gearb${hint ? ' pulse' : ''}" data-tab="connect" aria-label="Connect apps">${PLUG}</button>
+      <button class="gearb" data-tab="settings" aria-label="Settings">${GEAR}</button></div>
+      ${hint ? `<div class="chint" role="status"><b>Connect your apps</b><p>Strava, Oura, WHOOP and Health Connect live here now. Connect one and your habits tick themselves.</p><button class="btn primary" data-act="chint">Got it</button></div>` : ''}</div>
     <div class="acct"><div class="av">${who ? esc(who[0].toUpperCase()) : '☺'}</div><div>
       ${who ? `<b>${esc(who.split('@')[0])}</b><small>${esc(who)}</small>` : '<b>Not signed in</b><small>Sign in to back up your habits</small>'}
       ${started ? `<small>With OLYX since ${new Date(started + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</small>` : ''}
@@ -2087,14 +2166,14 @@ function render() {
   if (onboard) { view.innerHTML = renderOnboard(); applyMotion(); mountGoogle(); return; }
   const oldSheet = view.querySelector('.sheet'), sheetKey = oldSheet && oldSheet.getAttribute('aria-label'), sheetTop = oldSheet ? oldSheet.scrollTop : 0;
   view.innerHTML = { today: renderToday, plan: renderPlan, gym: renderGym, connect: renderConnectPage, diet: renderConnectPage, profile: renderProfile, stats: renderStatsPage, settings: renderSettingsPage }[tab]()
-    + (detail ? detailSheet() : review ? reviewSheet() : gymSheet ? gymSheetHtml() : ask ? askModal() : '');
+    + (detail ? detailSheet() : review ? reviewSheet() : gymSheet ? gymSheetHtml() : ask ? askModal() : fb ? feedbackSheet() : '');
   view.classList.toggle('wide', tab === 'plan'); view.classList.toggle('gymv', tab === 'gym');
   const newSheet = view.querySelector('.sheet');
   if (oldSheet && newSheet) { // already open: no fade-in again; the same sheet keeps its scroll
     newSheet.classList.add('still'); const bd = view.querySelector('.backdrop'); if (bd) bd.classList.add('still');
     if (newSheet.getAttribute('aria-label') === sheetKey) newSheet.scrollTop = sheetTop;
   }
-  document.body.classList.toggle('locked', !!(editing || detail || review || gymSheet || ask || recsOpen));
+  document.body.classList.toggle('locked', !!(editing || detail || review || gymSheet || ask || recsOpen || fb));
   applyMotion();
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === (['settings', 'connect', 'diet'].includes(tab) ? 'profile' : tab)));
   const name = document.querySelector('#hform input[name=name]');
@@ -2789,7 +2868,8 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest('button, .backdrop, .cel-bg, g[data-act]'); // g: labels and muscles on the body map
   if (!b) return;
   if (b.dataset.tab && b.dataset.tab !== 'gym') gymNotify(true);
-  if (b.dataset.tab) { tab = b.dataset.tab; editing = detail = review = gymSheet = null; recsOpen = false; if (tab === 'today') viewDay = today(); return render(); }
+  if (b.dataset.tab === 'connect' && !ui.connectHint) { ui.connectHint = 1; saveUi(); }
+  if (b.dataset.tab) { tab = b.dataset.tab; editing = detail = review = gymSheet = fb = null; recsOpen = false; if (tab === 'today') viewDay = today(); return render(); }
   const id = b.dataset.id;
   if ((b.dataset.act || '').startsWith('g-')) return gymAction(b); // Gym tab
   const h = data.habits.find(x => x.id === id);
@@ -2799,8 +2879,10 @@ document.addEventListener('click', ev => {
     case 'day': viewDay = b.dataset.day; break;
     case 'wprev': viewDay = L.addDays(viewDay, -7); break;
     case 'wnext': { const n = L.addDays(viewDay, 7), t = today(); viewDay = n > t ? t : n; break; }
-    case 'help': if (!SUPPORT) return toast('Support e-mail coming soon');
-      location.href = `mailto:${SUPPORT}?subject=${encodeURIComponent('OLYX support')}&body=${encodeURIComponent(`\n\n—\nOLYX ${NATIVE ? 'Android app' : 'web app'}`)}`; return;
+    case 'help': if (!FB_FORM.id) { location.href = `mailto:${SUPPORT}?subject=${encodeURIComponent('OLYX support')}&body=${encodeURIComponent(`\n\n—\nOLYX ${NATIVE ? 'Android app' : 'web app'}`)}`; return; }
+      fb = { type: 'Idea', msg: '', reply: true, email: '' }; render(); requestAnimationFrame(() => document.getElementById('fbmsg')?.focus()); return;
+    case 'fb-close': fb = null; break;
+    case 'chint': ui.connectHint = 1; saveUi(); break;
     case 'toggle': {
       const t = today();
       const before = L.dayScore(data, viewDay), streakBefore = L.streak(data, h, t);
@@ -2924,6 +3006,7 @@ document.addEventListener('click', ev => {
 
 document.addEventListener('submit', ev => {
   ev.preventDefault();
+  if (ev.target.id === 'fbform') return sendFeedback(ev.target);
   const f = new FormData(ev.target);
   const name = String(f.get('name')).trim();
   if (!name) return;
