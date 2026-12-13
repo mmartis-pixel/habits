@@ -56,7 +56,8 @@
   .fchips { display: flex; flex-wrap: wrap; gap: 6px; }
   .fchip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px 4px 6px; border-radius: 999px; font-size: .8rem; font-weight: 600; border: 1px solid var(--line); color: var(--muted); }
   .fchip.lit { color: var(--tc); border-color: color-mix(in srgb, var(--tc) 40%, transparent); background: color-mix(in srgb, var(--tc) 10%, transparent); }
-  .fchip:not(.lit) svg { filter: grayscale(1); opacity: .45; }
+  .fchip:not(.lit) .flame { filter: grayscale(1) !important; opacity: .45; animation: none !important; } /* not earned: steady grey (the tier shimmer used to flash colour) */
+  .fchip:not(.lit) .flame .sp { display: none; }
   .helpr { width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 28px; padding: 13px 14px; text-align: left; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
   /* Connect hint (the user's pick A, 2026-12-12): first visit to Profile, a bubble from the plug; the plug pulses */
   .ptop { position: relative; }
@@ -137,7 +138,6 @@
   .ghost, .btn { margin-top: 16px; width: 100%; padding: 12px; border-radius: 12px; border: 1px dashed var(--line); background: none; color: var(--muted); }
   .btn { border-style: solid; background: var(--card); color: var(--text); }
   .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 700; }
-  .banner { width: 100%; padding: 10px 12px; margin-bottom: 12px; border-radius: 12px; border: 1px solid var(--warn); background: none; color: var(--warn); text-align: left; }
 
   .heat { display: grid; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; }
   .heat b { font-size: .7rem; color: var(--muted); font-weight: 500; display: grid; place-items: center; }
@@ -190,11 +190,6 @@
   @keyframes pop { 0% { transform: scale(1); } 35% { transform: scale(1.25); text-shadow: 0 0 18px rgb(var(--acc) / .7); } 100% { transform: scale(1); } }
   .tag { font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
 
-  /* banners */
-  .banner.info { display: flex; align-items: center; gap: 8px; border-color: var(--line); background: var(--card); color: var(--text); }
-  .banner.info span { flex: 1; }
-  .banner.info button { border: 0; background: none; color: var(--accent); font-weight: 700; padding: 4px 6px; }
-  .banner.info button.x { color: var(--muted); font-size: 1.2rem; line-height: 1; }
 
   /* not scheduled today */
   details.hi > summary { display: flex; align-items: baseline; gap: 8px; cursor: pointer; list-style: none; }
@@ -587,8 +582,10 @@
   .qchip { border: 1px solid var(--accent); color: var(--accent); background: none; border-radius: 999px; padding: 7px 13px; font-weight: 600; }
   .or { text-align: center; color: var(--muted); font-size: .8rem; margin: 2px 0; }
   .btns.secondary .btn { margin: 0; font-size: .85rem; padding: 10px 6px; color: var(--muted); }
-  /* opening animation: continues Android's launch splash (same logo, same size), the white point runs one lap and lands.
-     ponytail: 210px = Android 12+ splash (maskable icon at 240dp → ring ≈ 159dp); tune --sp if it ever stops matching */
+  /* opening animation: the white point runs one lap and lands. Android's launch screen is plain (no icon, the user's call:
+     the system icon looked blurry and bigger), so this is the only logo. The screen stays still while it plays. */
+  html.splashing, html.splashing body { overflow: hidden; overscroll-behavior: none; }
+  #splash { touch-action: none; }
   html.twa #splash { --sp: 264px; } /* APK: icon-512 at 300dp → ring ≈ 200dp, same as ours at 264px */
   /* gym */
   .gh { margin: 22px 0 8px; font-size: .95rem; color: var(--muted); }
@@ -794,6 +791,7 @@
   if (sessionStorage.getItem('twa')) document.documentElement.classList.add('twa');
   // the standalone Android app (Capacitor injects its bridge before page scripts): html.native switches the app-only paths
   if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) document.documentElement.classList.add('native');
+  document.documentElement.classList.add('splashing'); // no scrolling or dragging under the opening animation
 </script>
 </head>
 <body>
@@ -862,7 +860,7 @@ let persisted = null;
 let range = 30;         // stats range in days
 let celebrate = false;  // play the "all done" animation on next render
 let lit = null;         // habit just ticked on: its flame plays the ignite animation once
-// per-device UI state (not synced): which yesterday was already reviewed
+// per-device UI state (not synced)
 const UI_KEY = 'habits-ui';
 const ui = JSON.parse(localStorage.getItem(UI_KEY) || '{}');
 const saveUi = () => localStorage.setItem(UI_KEY, JSON.stringify(ui));
@@ -1078,7 +1076,7 @@ function weekRow(t) {
   return `<div class="dweek"><button class="wnav" data-act="wprev" aria-label="Previous week">‹</button>${days.join('')}<button class="wnav" data-act="wnext" aria-label="Next week" ${L.addDays(ws, 7) > t ? 'disabled' : ''}>›</button></div>`;
 }
 function renderToday() {
-  const t = today(), y = L.addDays(t, -1);
+  const t = today();
   if (viewDay > t) viewDay = t;
   const paused = L.isPaused(data, viewDay);
   // habits added later still show on past days, so you can log them (ticking moves their start date back)
@@ -1087,9 +1085,6 @@ function renderToday() {
   const other = active.filter(h => !planned.includes(h));
   const s = L.dayScore(data, viewDay);
   const allDone = !paused && s.total > 0 && s.done === s.total;
-  // yesterday left open? (forgot to log vs really missed) — only on today's view, until reviewed
-  const open = viewDay === t && ui.reviewed !== y
-    ? data.habits.filter(h => !h.archived && L.cellStatus(data, h, y, t) === 'missed').length : 0;
   const empty = !active.length ? 'No habits yet. Add some in Plan.' : !planned.length ? 'Nothing scheduled for this day.' : '';
   const ps = viewDay === t ? L.perfectStreak(data, t) : 0;
   // dismissed the start-up window? a small pill stays here to change your mind
@@ -1100,8 +1095,6 @@ function renderToday() {
   ].join('') : '';
   return `
     ${pills ? `<div class="pills">${pills}</div>` : ''}
-    ${open ? `<div class="banner info"><span>Yesterday: ${open} not logged</span>
-      <button data-act="review">Review</button><button class="x" data-act="dismiss" aria-label="Dismiss">×</button></div>` : ''}
     ${weekRow(t)}
     <header class="day">
       <div>
@@ -2974,8 +2967,6 @@ document.addEventListener('click', ev => {
     case 'rclose': review = null; break;
     case 'rmonth': review.ym = shiftMonth(review.ym, Number(b.dataset.v)); break;
     case 'share': shareImage(b.dataset.v); return;
-    case 'review': ui.reviewed = L.addDays(today(), -1); saveUi(); viewDay = ui.reviewed; break;
-    case 'dismiss': ui.reviewed = L.addDays(today(), -1); saveUi(); break;
     case 'range': range = Number(b.dataset.n); break;
     case 'open': viewDay = b.dataset.day; tab = 'today'; review = null; hideTip(); break;
     case 'dot': // desktop: open the day; phone: first tap shows the summary
@@ -3108,7 +3099,8 @@ if (canRemind() && ui.reminder && ui.reminder.on) enableReminder(true).then(repo
   if (Number(t.slice(8)) <= 7 && ui.lastReview !== prev && s && s.checkins) { review = { ym: prev }; ui.lastReview = prev; saveUi(); }
 }
 render();
-setTimeout(() => document.getElementById('splash').remove(), still() ? 0 : 2400);
+document.getElementById('splash').addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+setTimeout(() => { document.getElementById('splash').remove(); document.documentElement.classList.remove('splashing'); }, still() ? 0 : 2400);
 syncNow();
 </script>
 </body>
