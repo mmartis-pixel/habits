@@ -345,7 +345,8 @@ assert.notStrictEqual(L.newId(), L.newId());
   assert.deepStrictEqual(r, { title: '1 habit left today', body: 'Read', skip: false });
   assert.strictEqual(L.reminderText(data([h('a', 'Read'), scr], { a: [T] }), at(T, 21)).skip, true);
 
-  // connected habits (health data came in during the last 7 days) tick themselves
+  // connected habits (health data came in during the last 7 days) tick themselves, while Connect is on
+  L.CONNECT = true;
   const withHealth = (d, kinds) => Object.assign(d, { health: { [prev(2)]: Object.fromEntries(kinds.map(k => [k, 1])) } });
   const four = done => withHealth(data([h('a', 'Read'), h('c', 'Creatine'), h('st', '10,000 steps'), h('r', 'Run 20 min')],
     { a: [prev(1), ...done], c: [prev(1), ...done], st: [prev(1)], r: [prev(1)] }), ['steps', 'run']);
@@ -393,6 +394,10 @@ assert.notStrictEqual(L.newId(), L.newId());
   assert.strictEqual(p[0].v[3], null);
   const a = L.autoHabits(four([]), T);
   assert.deepStrictEqual(a.map(x => [x.id, x.kind, x.goal, x.streak]), [['st', 'steps', 10000, 2], ['r', 'run', 20, 2]]);
+  // Connect hidden (the default now): health data is ignored, all habits are reminded as manual ones
+  L.CONNECT = false;
+  assert.deepStrictEqual(L.autoHabits(four([]), T), []);
+  assert.deepStrictEqual(L.reminderText(four([]), at(T, 18)), { title: '4 habits left today', body: 'Read, Creatine, 10,000 steps +1', skip: false });
 }
 
 // --- gym: data ---

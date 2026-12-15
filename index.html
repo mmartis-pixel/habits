@@ -1141,6 +1141,7 @@ function renderToday() {
 
 // Health Connect daily totals as averages over the chosen range (only days that have a number)
 function healthStats(days) {
+  if (!L.CONNECT) return '';
   const vals = days.map(k => (data.health || {})[k]).filter(Boolean);
   const avg = f => { const xs = vals.map(v => v[f]).filter(x => x != null); return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null; };
   const s = avg('steps'), z = avg('sleep'), c = avg('cal');
@@ -1964,9 +1965,9 @@ function renderProfile() {
   const best = Math.max(0, ...data.habits.map(h => L.bestStreak(data, h, t)));
   const top = Math.max(best, L.perfectStreak(data, t));
   const who = sync ? sync.email : '';
-  const hint = !ui.connectHint; // once: Connect moved here behind the plug (shown until "Got it" or Connect is opened)
+  const hint = L.CONNECT && !ui.connectHint; // once: Connect moved here behind the plug (shown until "Got it" or Connect is opened)
   return `<div class="ptop"><h1 class="title">Profile</h1><div class="pbtns">
-      <button class="gearb${hint ? ' pulse' : ''}" data-tab="connect" aria-label="Connect apps">${PLUG}</button>
+      ${L.CONNECT ? `<button class="gearb${hint ? ' pulse' : ''}" data-tab="connect" aria-label="Connect apps">${PLUG}</button>` : ''}
       <button class="gearb" data-tab="settings" aria-label="Settings">${GEAR}</button></div>
       ${hint ? `<div class="chint" role="status"><b>Connect your apps</b><p>Garmin, Polar, Strava and Screen time live here now. Connect one and your habits tick themselves.</p><button class="btn primary" data-act="chint">Got it</button></div>` : ''}</div>
     <div class="acct"><div class="av">${who ? esc(who[0].toUpperCase()) : '☺'}</div><div>
@@ -2040,12 +2041,13 @@ const appRow = a => { const ok = isDirect(a) || !!HC();
 // open sheet: an APPS key or 'other' (Connect it), 'scr' (Screen time), 'on:<k>' (a connected app, 'on:phone' = other
 // apps), 'sug:<k>' (add the habits it can tick), 'hint:<habit id>' (the plug in Today)
 let appK = null, scrLim = 2, scrBed = false, sugSel = {}; // sugSel: kind -> goal picked in the 'sug' sheet
-const SCR = () => (NATIVE && Capacitor.Plugins.ScreenTime) || null;
+const SCR = () => (L.CONNECT && NATIVE && Capacitor.Plugins.ScreenTime) || null; // L.CONNECT: Connect hidden for now (logic.js)
 const scrOn = () => !!(SCR() && ui.screen && ui.screen.on);
 let scrOk = null; // usage access given (null = not checked yet)
 const clockText = minAfter6pm => { const t = (18 * 60 + minAfter6pm) % 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 // a habit something could tick but nothing does yet, and not waved off: the plug in Today (ui.hints[id] 1 = opened, 2 = hidden)
 function hintFor(h) {
+  if (!L.CONNECT) return false;
   const k = L.healthKind(h);
   if (![...SELF, 'screen', 'bed'].includes(k) || h.archived || (ui.hints || {})[h.id] === 2) return false;
   if (k === 'screen' || k === 'bed') return !!SCR() && !scrOn();
@@ -2160,7 +2162,7 @@ function appConnected(k) {
 // stats. Synced when the app opens or comes back. ui.health.v 2 = asked for the full list (v1 only had 3 types).
 const HC = () => (NATIVE && Capacitor.Plugins.Health) || null;
 const HC_READ = ['steps', 'sleep', 'calories', 'workouts', 'dietaryWater', 'dietaryEnergyConsumed', 'dietaryProtein', 'mindfulness', 'weight'];
-const healthOn = () => !!(HC() && ui.health && ui.health.on);
+const healthOn = () => !!(L.CONNECT && HC() && ui.health && ui.health.on);
 const sleepText = m => `${Math.floor(m / 60)}h${m % 60 ? ` ${Math.round(m % 60)}m` : ''}`;
 const litres = ml => `${+(ml / 1000).toFixed(1)} l`;
 async function healthConnect() {
@@ -2178,6 +2180,7 @@ let healthBusy = false, linkData = null, linkAt = 0; // last answer from /link/d
 // One sync for every source: Health Connect, the direct connectors and screen time. Each source fills `days`; where two
 // give the same field (Strava run also in Health Connect, Oura steps and phone steps) the higher number wins.
 async function healthSync(loud = false) {
+  if (!L.CONNECT) return; // Connect hidden: no Health Connect, Polar or Screen time reads
   const useScr = !!(SCR() && ui.screen && ui.screen.on);
   if (healthBusy || (!healthOn() && !sync && !useScr)) return;
   healthBusy = true;
