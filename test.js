@@ -313,30 +313,30 @@ assert.notStrictEqual(L.newId(), L.newId());
   assert.strictEqual(L.reminderText(two({ a: [T], b: [T] }), at(T, 9)).skip, true);     // day complete
   assert.strictEqual(L.reminderText(two({}, [T]), at(T, 9)).skip, true);                // paused
   assert.strictEqual(L.reminderText(data([]), at(T, 9)).skip, true);                    // no habits
-  assert.deepStrictEqual(L.REMIND_HOURS, [9, 18, 21]);
+  assert.deepStrictEqual(L.REMIND_HOURS, [6, 12, 15, 18, 21]);
 
-  // complete day: nothing more today, first reminder tomorrow 9:00
+  // complete day: nothing more today, first reminder tomorrow 6:00
   let p = L.reminderPlan(two({ a: [T], b: [T] }), at(T, 8));
   assert.ok(p.every(x => L.dayKey(x.at) !== T));
-  assert.strictEqual(+p[0].at, +at(L.addDays(T, 1), 9));
+  assert.strictEqual(+p[0].at, +at(L.addDays(T, 1), 6));
   // paused day: nothing that day
   p = L.reminderPlan(two({}, [T]), at(T, 8));
   assert.ok(p.every(x => L.dayKey(x.at) !== T));
   // weekly quota met on Monday → nothing until next Monday
   p = L.reminderPlan(data([weekly(1)], { w: ['2026-11-16'] }), at(T, 8));
-  assert.strictEqual(+p[0].at, +at('2026-11-23', 9));
-  // opened after 21:00: tomorrow onward, 6 days × 3
+  assert.strictEqual(+p[0].at, +at('2026-11-23', 6));
+  // opened after 21:00: tomorrow onward, 6 days × 5
   p = L.reminderPlan(two(), at(T, 21, 30));
-  assert.strictEqual(+p[0].at, +at(L.addDays(T, 1), 9));
-  assert.strictEqual(p.length, 18);
-  // DST weekend (Europe/Prague ends DST 2026-10-25): still 9/18/21 local, on the hour
+  assert.strictEqual(+p[0].at, +at(L.addDays(T, 1), 6));
+  assert.strictEqual(p.length, 30);
+  // DST weekend (Europe/Prague ends DST 2026-10-25): still the same local hours, on the hour
   p = L.reminderPlan(data([{ ...h('a', 'Read'), created: '2026-10-01' }]), new Date(2026, 9, 24, 10, 0));
-  assert.ok(p.length > 0 && p.every(x => [9, 18, 21].includes(x.at.getHours()) && x.at.getMinutes() === 0));
-  // stable unique ids 1..21
+  assert.ok(p.length > 0 && p.every(x => L.REMIND_HOURS.includes(x.at.getHours()) && x.at.getMinutes() === 0));
+  // stable unique ids 1..35
   p = L.reminderPlan(two(), at(T, 0, 30));
   const ids = p.map(x => x.id);
   assert.strictEqual(new Set(ids).size, ids.length);
-  assert.ok(ids.every(i => i >= 1 && i <= 21));
+  assert.ok(ids.every(i => i >= 1 && i <= 35));
   assert.ok(p.every(x => x.title && x.body && x.at > at(T, 0, 30)));
 
   // limits (Screen time, No phone in bed) never show up; only limits left = no reminder
@@ -350,11 +350,21 @@ assert.notStrictEqual(L.newId(), L.newId());
   const four = done => withHealth(data([h('a', 'Read'), h('c', 'Creatine'), h('st', '10,000 steps'), h('r', 'Run 20 min')],
     { a: [prev(1), ...done], c: [prev(1), ...done], st: [prev(1)], r: [prev(1)] }), ['steps', 'run']);
   r = L.reminderText(four([]), at(T, 18));
-  assert.deepStrictEqual(r, { title: '2 habits left today', body: 'Read, Creatine. 10,000 steps and Run 20 min tick themselves.', skip: false });
+  assert.deepStrictEqual(r, { title: '2 habits left today', body: 'Read, Creatine. 10,000 steps and Run 20 min tick themselves.', head: 'Read, Creatine', skip: false });
   r = L.reminderText(four([T]), at(T, 21));
-  assert.deepStrictEqual(r, { title: "Don't lose your 1-day streak", body: 'Only 10,000 steps and Run 20 min are left. Open OLYX to check they came in.', skip: false });
+  assert.deepStrictEqual(r, { title: "Don't lose your 1-day streak", body: 'Only 10,000 steps and Run 20 min are left. Open OLYX to check they came in.', head: '', skip: false });
   r = L.reminderText(withHealth(data([h('a', 'Read'), h('st', 'Steps')], { a: [T] }), ['steps']), at(T, 18));
-  assert.deepStrictEqual(r, { title: 'Almost done today', body: 'Only Steps is left. Open OLYX to check it came in.', skip: false });
+  assert.deepStrictEqual(r, { title: 'Almost done today', body: 'Only Steps is left. Open OLYX to check it came in.', head: '', skip: false });
+  // midday (12:00): only what you tick yourself; nothing of that left = no reminder
+  assert.deepStrictEqual(L.reminderText(four([]), at(T, 12)), { title: '2 habits left today', body: 'Read, Creatine', skip: false });
+  assert.strictEqual(L.reminderText(four([T]), at(T, 12)).skip, true);
+  // 12 and 18 quiet; 15 and 18 carry the body without the connected habits (the app adds their progress)
+  p = L.reminderPlan(four([]), at(T, 11));
+  const slot = hr => p.find(x => +x.at === +at(T, hr));
+  assert.deepStrictEqual([12, 15, 18, 21].map(hr => !!slot(hr).q), [true, false, true, false]);
+  assert.deepStrictEqual(slot(15).v[0], ['2 habits left today', 'Read, Creatine. 10,000 steps and Run 20 min tick themselves.', 'Read, Creatine']);
+  assert.strictEqual(slot(15).v[3].length, 2, 'both connected habits ticked: no progress part');
+  assert.strictEqual(slot(21).v[0].length, 2, '21:00 has no progress');
 
   // gym day in the morning (T is a Thursday = 3, Monday = 0)
   const gym = (d, done = []) => Object.assign(d, { gym: { habitId: 'g', templates: [{ id: 't', name: 'Push', days: [3], items: [{}, {}, {}] }] }, log: { ...d.log, ...(done.length ? { [T]: done } : {}) } });

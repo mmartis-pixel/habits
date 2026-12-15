@@ -2,7 +2,7 @@
 // Bump CACHE on every release: the new worker installs fresh files and the page reloads once during the
 // opening animation, so a new version shows on the first open.
 importScripts('logic.js'); // HabitLogic — used to build the reminder text
-const CACHE = 'olyx-v63';
+const CACHE = 'olyx-v64';
 const STATE = 'olyx-state'; // data snapshot written by the page (the worker can't read localStorage)
 const FILES = ['./', 'index.html', 'logic.js', 'exercises.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-badge.png'];
 
@@ -26,7 +26,7 @@ self.addEventListener('fetch', e => {
   }));
 });
 
-// ---- reminders: the server sends an empty push at 9:00 / 18:00 / 21:00 and at the habits' own times; the text is built here ----
+// ---- reminders: the server sends an empty push at 6 / 12 / 15 / 18 / 21:00 and at the habits' own times; the text is built here ----
 async function reminderTexts() {
   const L = self.HabitLogic;
   let st = null;
@@ -48,14 +48,15 @@ async function reminderTexts() {
     if (r) out.push({ ...r, tag: 'olyx-h-' + h.id });
   }
   // a push must always show something, so the daily text (skip ignored) also covers a habit that got ticked meanwhile
-  if (!out.length || L.REMIND_HOURS.some(hh => late(hh, 0))) { const { title, body } = L.reminderText(data, now); out.push({ title, body, tag: 'olyx-daily' }); }
+  // 12:00 and 18:00 come quietly (no sound or vibration)
+  if (!out.length || L.REMIND_HOURS.some(hh => late(hh, 0))) { const { title, body } = L.reminderText(data, now); out.push({ title, body, tag: 'olyx-daily', silent: L.REMIND_QUIET.some(hh => late(hh, 0)) }); }
   return out;
 }
 
 self.addEventListener('push', e => {
   // never fail silently: if building the text breaks, still show a plain reminder
-  e.waitUntil(reminderTexts().catch(() => [{ title: 'OLYX', body: 'Time for a quick check-in.', tag: 'olyx-daily' }]).then(list => Promise.all(list.map(({ title, body, tag }) =>
-    self.registration.showNotification(title, { body, icon: 'icon-192.png', badge: 'icon-badge.png', tag, renotify: true })))));
+  e.waitUntil(reminderTexts().catch(() => [{ title: 'OLYX', body: 'Time for a quick check-in.', tag: 'olyx-daily' }]).then(list => Promise.all(list.map(({ title, body, tag, silent }) =>
+    self.registration.showNotification(title, { body, icon: 'icon-192.png', badge: 'icon-badge.png', tag, renotify: !silent, silent: !!silent })))));
 });
 
 self.addEventListener('notificationclick', e => {

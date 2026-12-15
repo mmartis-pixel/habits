@@ -726,9 +726,10 @@
     };
   }
 
-  // ---- reminders: one text per slot (9:00 plan, 18:00 what's left, 21:00 last call) ----
+  // ---- reminders (2026-12-15): 6:00 plan, 12:00 + 15:00 + 18:00 what's left, 21:00 last call. 12 and 18 come quietly
+  // (no sound, no pop-up); 15 and 18 show how far connected habits are (Android reads Health Connect at that moment).
   // skip = nothing worth a reminder (no habits, paused, nothing due, day complete); the service worker still shows the text
-  const REMIND_HOURS = [9, 18, 21];
+  const REMIND_HOURS = [6, 12, 15, 18, 21], REMIND_QUIET = [12, 18], REMIND_PROGRESS = [15, 18];
   const openOn = (data, t) => data.habits.filter(h => !h.archived && h.created <= t && isDue(data, h, t) && !isDone(data, h.id, t));
   // connected = its kind got health data in the last 7 days (an app sends it), so the habit ticks itself
   function autoKinds(data, t) {
@@ -766,11 +767,14 @@
     }
     const kinds = autoKinds(data, t), auto = open.filter(h => { const g = healthGoal(h); return g && kinds.has(g.kind); });
     const manual = open.filter(h => !auto.includes(h)), one = auto.length === 1;
+    if (hour < 15) return manual.length ? { title: `${pl(manual.length, 'habit')} left today`, body: names(manual), skip: false } // midday: only what you tick yourself
+      : { title: 'OLYX', body: 'Only connected habits are left.', skip: true };
+    // head = the text without the connected habits: Android swaps their part for live progress at 15:00 and 18:00
     if (!manual.length) return { title: ps ? `Don't lose your ${ps}-day streak` : 'Almost done today',
-      body: `Only ${and(auto)} ${one ? 'is' : 'are'} left. Open OLYX to check ${one ? 'it' : 'they'} came in.`, skip: false };
-    const tail = auto.length ? `. ${and(auto)} ${one ? 'ticks itself' : 'tick themselves'}.` : '';
-    if (hour < 20) return { title: `${pl(manual.length, 'habit')} left today`, body: names(manual) + tail, skip: false };
-    return { title: ps ? `Keep your ${ps}-day streak alive` : 'Last call for today', body: `Still open: ${names(manual)}${tail}`, skip: false };
+      body: `Only ${and(auto)} ${one ? 'is' : 'are'} left. Open OLYX to check ${one ? 'it' : 'they'} came in.`, head: '', skip: false };
+    const tail = auto.length ? `. ${and(auto)} ${one ? 'ticks itself' : 'tick themselves'}.` : '', head = h => auto.length && { head: h };
+    if (hour < 20) return { title: `${pl(manual.length, 'habit')} left today`, body: names(manual) + tail, ...head(names(manual)), skip: false };
+    return { title: ps ? `Keep your ${ps}-day streak alive` : 'Last call for today', body: `Still open: ${names(manual)}${tail}`, ...head(`Still open: ${names(manual)}`), skip: false };
   }
   // a habit's own reminder (h.remind = 'HH:MM'): only on days it's due and still open
   function habitReminder(data, h, at) {
@@ -779,9 +783,10 @@
     const n = streak(data, h, t);
     return { title: h.name, body: [h.note, n > 1 && `${n}-day streak`].filter(Boolean).join(' · ') || 'Time for it.' };
   }
-  // the Android app's schedule: every slot after `now` for `days` days. id: daily slots 1..days*3, own reminders 1000+.
+  // the Android app's schedule: every slot after `now` for `days` days. id: daily slots 1..days*5, own reminders 1000+.
   // ids = open connected habits of that day (max 3); v[mask] = [title, body] once the phone ticked those habits
-  // in the background (bit b = ids[b]), null = no reminder then. v[0] is the plain text.
+  // in the background (bit b = ids[b]), null = no reminder then. v[0] is the plain text. q = quiet. At REMIND_PROGRESS
+  // hours a variant with connected habits left has a 3rd item, the body without them (the app adds their progress).
   function reminderPlan(data, now, days = 7) {
     const out = [], [y, m, d] = dayKey(now).split('-').map(Number);
     const add = (id, at, ids, text) => {
@@ -792,7 +797,9 @@
       const t = addDays(dayKey(now), i), auto = autoHabits(data, t).map(x => x.id).slice(0, 3); // ponytail: 3 → 8 texts per slot
       REMIND_HOURS.forEach((hour, j) => {
         const at = new Date(y, m - 1, d + i, hour);
-        if (at > now) add(i * REMIND_HOURS.length + j + 1, at, auto, dd => { const r = reminderText(dd, at); return r.skip ? null : [r.title, r.body]; });
+        const prog = REMIND_PROGRESS.includes(hour);
+        if (at > now) add(i * REMIND_HOURS.length + j + 1, at, auto, dd => { const r = reminderText(dd, at); return r.skip ? null : prog && r.head != null ? [r.title, r.body, r.head] : [r.title, r.body]; });
+        if (REMIND_QUIET.includes(hour) && out.length && out[out.length - 1].at === at) out[out.length - 1].q = true;
       });
       data.habits.forEach((h, k) => {
         const hm = /^(\d\d):(\d\d)$/.exec(h.remind || ''), at = hm && new Date(y, m - 1, d + i, +hm[1], +hm[2]);
@@ -804,7 +811,7 @@
     return out;
   }
 
-  const api = { healthKind, healthGoal, HEALTH_NEW, healthDay, sleepByDay, workoutsByDay, phoneByDay, applyHealth, HEALTH_HABITS, gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, setMain, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, habitReminder, autoHabits, REMIND_HOURS, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak,
+  const api = { healthKind, healthGoal, HEALTH_NEW, healthDay, sleepByDay, workoutsByDay, phoneByDay, applyHealth, HEALTH_HABITS, gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, setMain, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, habitReminder, autoHabits, REMIND_HOURS, REMIND_QUIET, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak,
     streak, bestStreak, percent, percentBetween, monthStats, cellStatus, weakDay, validate, newId, defaultData };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HabitLogic = api;

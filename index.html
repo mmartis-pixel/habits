@@ -2780,10 +2780,9 @@ const canPush = () => !!PUSH_API && 'serviceWorker' in navigator && 'PushManager
 const canRemind = () => NATIVE || canPush(); // the app schedules reminders on the device; the web uses Web Push
 let remStatus = '';
 const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
-// Reminders are automatic: 9:00, 18:00 and 21:00 local time, only while something is left that day.
-// uid groups this user's devices (from the account when signed in), so finishing the day on one device
-// silences the rest of today's reminders everywhere. The server only ever learns "day X is done".
-const REMIND_TIMES = '9:00, 18:00 and 21:00';
+// Reminders are automatic: 6:00, 12:00, 15:00, 18:00 and 21:00 local time (L.REMIND_HOURS), only while something is
+// left that day. uid groups this user's devices (from the account when signed in), so finishing the day on one device
+// silences the rest of today's reminders everywhere. The server only learns "day X is done" and which times have nothing left.
 async function userId() {
   const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join('');
   if (sync && sync.uid) return sync.uid; // same id on all devices of the account (from the server)
@@ -2809,7 +2808,7 @@ async function scheduleLocalNow() {
       await LN().createChannel({ id: 'reminders', name: 'Daily reminders', description: 'Only while something is left', importance: 4 });
       if (healthOn()) for (let i = 0; i < 7; i++) { const k = L.addDays(today(), i), a = L.autoHabits(data, k); if (a.length) auto[k] = a; }
     }
-    await RM().set({ plan: on ? L.reminderPlan(data, new Date()).map(p => ({ id: p.id, at: +p.at, ids: p.ids, v: p.v })) : [], auto,
+    await RM().set({ plan: on ? L.reminderPlan(data, new Date()).map(p => ({ id: p.id, at: +p.at, ids: p.ids, v: p.v, q: !!p.q })) : [], auto,
       names: Object.fromEntries(APPS.filter(a => a.pkg).map(a => [a.pkg, a.n])) });
   } catch (e) {} // next save tries again
 }
@@ -2883,8 +2882,10 @@ function reportDone() {
   clearTimeout(doneTimer);
   doneTimer = setTimeout(async () => {
     const t = today(), day = L.isPerfect(data, t) ? t : null, now = new Date();
-    // own reminder times with nothing left to remind about today (done or not due): the server skips those pushes
-    const off = remTimes().filter(tm => !data.habits.some(h => h.remind === tm && L.habitReminder(data, h, now))), key = `${day}|${t}|${off}`;
+    // times with nothing to say today (e.g. 12:00 with only connected habits left, own reminders already ticked): the server skips those pushes
+    const [y, m, d] = t.split('-').map(Number), pad = n => String(n).padStart(2, '0');
+    const off = [...L.REMIND_HOURS.filter(hr => L.reminderText(data, new Date(y, m - 1, d, hr)).skip).map(hr => pad(hr) + ':00'),
+      ...remTimes().filter(tm => !data.habits.some(h => h.remind === tm && L.habitReminder(data, h, now)))], key = `${day}|${t}|${off}`;
     if (ui.doneSent === key) return;
     try {
       const r = await fetch(PUSH_API + '/done', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uid: await userId(), day, today: t, off }) });
