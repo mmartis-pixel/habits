@@ -69,11 +69,7 @@
   .gearb svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   .ptop { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .ptop .title { margin-top: 0; margin-bottom: 0; }
   .pbtns { display: flex; gap: 8px; }
-  /* Profile: account card, journey numbers, flames, help row */
-  .acct { display: flex; align-items: center; gap: 14px; padding: 14px; margin: 14px 0 4px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); }
-  .acct .av { width: 56px; height: 56px; flex: none; border-radius: 50%; display: grid; place-items: center; background: rgb(var(--acc) / .15); color: var(--accent); font-size: 1.5rem; font-weight: 700; }
-  .acct b { display: block; font-size: 1.05rem; } .acct small { display: block; color: var(--muted); }
-  .acct .btn { width: auto; margin: 6px 0 0; padding: 8px 14px; font-size: .85rem; }
+  /* Stats: journey numbers, flames; Settings: help row */
   .fchips { display: flex; flex-wrap: wrap; gap: 6px; }
   .fchip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px 4px 6px; border-radius: 999px; font-size: .8rem; font-weight: 600; border: 1px solid var(--line); color: var(--muted); }
   .fchip.lit { color: var(--tc); border-color: color-mix(in srgb, var(--tc) 40%, transparent); background: color-mix(in srgb, var(--tc) 10%, transparent); }
@@ -243,15 +239,6 @@
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
   .card b { display: block; font-size: 1.4rem; }
   .card span { font-size: .75rem; color: var(--muted); }
-  .mx-wrap { overflow-x: auto; scrollbar-width: thin; }
-  .mx { border-collapse: collapse; width: auto; }
-  .mx td, .mx th { padding: 1.5px; border: 0; text-align: center; } /* padding, not border-spacing: no gaps for scrolled cells to show through */
-  .mx .nm { position: sticky; left: 0; z-index: 1; background: var(--bg); text-align: left; font-weight: 500; font-size: .85rem;
-    max-width: 110px; min-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 8px; box-shadow: -4px 0 0 var(--bg); }
-  .dh { border: 0; background: none; color: var(--muted); font-size: .7rem; line-height: 1.2; padding: 2px 0; width: 22px; }
-  .dh span { display: block; font-size: .6rem; }
-  .dh.we { color: #a3abb8; }
-  .dh.today { color: var(--text); font-weight: 700; }
   .c { display: block; width: 22px; height: 22px; border-radius: 5px; }
   .c.done { background: var(--accent); }
   .c.missed { background: rgb(232 128 111 / .18); box-shadow: inset 0 0 0 1.5px rgb(232 128 111 / .75); }
@@ -259,10 +246,7 @@
   .c.off { background: radial-gradient(circle, #272b33 2px, transparent 2.5px); }
   .c.bonus { background: radial-gradient(circle, var(--accent) 4px, transparent 4.5px); box-shadow: inset 0 0 0 1.5px rgb(var(--acc) / .4); }
   .c.paused { background: repeating-linear-gradient(45deg, #272b33 0 3px, #1a1d23 3px 6px); }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: .75rem; color: var(--muted); }
-  .legend i { display: inline-block; width: 12px; height: 12px; vertical-align: -2px; margin-right: 5px; border-radius: 3px; }
-  .legend .c { width: 12px; height: 12px; }
-  td.weak { color: #e8806f; }
+
   td.st .flame { margin-right: 3px; }
 
   /* streak flames */
@@ -861,7 +845,6 @@ document.querySelector('#splash .sp-comet').innerHTML = orbitRing();
   <button data-tab="gym">Gym</button>
   <button data-tab="today" class="main">Today</button>
   <button data-tab="stats">Stats</button>
-  <button data-tab="profile">Profile</button>
 </nav>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 <script src="logic.js"></script>
@@ -1168,21 +1151,11 @@ function renderStats() {
   const perfect = days.filter(k => { const s = L.dayScore(data, k); return !L.isPaused(data, k) && s.total > 0 && s.done === s.total; }).length;
   const missed = days.reduce((n, k) => n + habits.filter(h => L.cellStatus(data, h, k, t) === 'missed').length, 0);
 
-  // habit × day grid
-  const head = days.map(k => `<th><button class="dh${k === t ? ' today' : ''}${L.dow(k) >= 5 ? ' we' : ''}" data-act="open" data-day="${k}"
-    aria-label="Open ${label(k)}"><span>${WD[L.dow(k)][0]}</span>${Number(k.slice(8))}</button></th>`).join('');
-  const grid = habits.map(h => `<tr><th class="nm" title="${esc(h.name)}">${esc(h.name)}</th>${days.map(k => {
-    const st = L.cellStatus(data, h, k, t);
-    return `<td><i class="c ${st}" title="${k} · ${STATUS[st]}"></i></td>`;
-  }).join('')}</tr>`).join('');
-
-  // per habit
+  // per habit (2026-12-17 the user dropped the habit × day grid and the "Most missed" column: the 12 weeks + this table are enough)
   const rows = habits.map(h => {
     const unit = h.freq.kind === 'weekly' ? ' wk' : '';
-    const w = L.weakDay(data, h, t);
     return `<tr><td><button class="hlink" data-act="detail" data-id="${esc(h.id)}">${esc(h.name)}</button><div class="muted">${esc(freqText(h.freq))}</div></td>
-      <td class="st">${L.streak(data, h, t) ? flame(L.streak(data, h, t)) : ''}${L.streak(data, h, t)}${unit}</td><td>${L.bestStreak(data, h, t)}${unit}</td><td>${pct(L.percent(data, h, t, range))}</td>
-      <td class="${w ? 'weak' : ''}">${w ? `${WD[w.day]} <span class="muted">${Math.round(w.rate * 100)}%</span>` : '—'}</td></tr>`;
+      <td class="st">${L.streak(data, h, t) ? flame(L.streak(data, h, t)) : ''}${L.streak(data, h, t)}${unit}</td><td>${L.bestStreak(data, h, t)}${unit}</td><td>${pct(L.percent(data, h, t, range))}</td></tr>`;
   }).join('');
 
   // 12 weeks as dots (columns = weeks, rows = Mon..Sun), coloured by share done; hover / tap = day summary
@@ -1210,14 +1183,10 @@ function renderStats() {
       <div class="card"><b>${perfect}</b><span>Perfect days</span></div>
       <div class="card"><b>${missed}</b><span>Missed</span></div>
     </div>${healthStats(days)}
-    ${infoH('What you did, day by day', 'Tap a date to open that day and fix it.')}
-    ${habits.length ? `<div class="mx-wrap"><table class="mx"><tr><th class="nm"></th>${head}</tr>${grid}</table></div>
-    <div class="legend"><span><i class="c done"></i>Done</span><span><i class="c missed"></i>Missed</span><span><i class="c off"></i>Not scheduled</span>
-      <span><i class="c bonus"></i>Bonus</span><span><i class="c paused"></i>Paused</span></div>` : '<p class="muted">No habits yet.</p>'}
     <h2>Last 12 weeks${perfect12 ? ` <span class="muted">· ${perfect12} perfect day${perfect12 === 1 ? '' : 's'}</span>` : ''}</h2>
     <div class="dots">${cells}</div>
-    ${infoH('Habits', 'Tap a habit for its full history. Streak counts scheduled days in a row (weeks for flexible habits). Paused and unscheduled days are skipped; today doesn\'t count against you until it\'s over. "Most missed" shows a weekday that clearly stands out — skipped at least 35 % of the time over the last 90 days.')}
-    <table><tr><th>Habit</th><th>Streak</th><th>Best</th><th>${range} d</th><th>Most missed</th></tr>${rows}</table>`;
+    ${habits.length ? `${infoH('Habits', 'Tap a habit for its full history. Streak counts scheduled days in a row (weeks for flexible habits). Paused and unscheduled days are skipped; today doesn\'t count against you until it\'s over.')}
+    <table><tr><th>Habit</th><th>Streak</th><th>Best</th><th>${range} d</th></tr>${rows}</table>` : ''}`;
 }
 // A heading with a small (i): its explanation shows only when tapped (2026-12-06, the user: too much small grey text)
 const infoH = (title, text) => `<details class="hi"><summary><h2>${title}</h2><i>i</i></summary><p class="muted">${text}</p></details>`;
@@ -1914,8 +1883,8 @@ function pastAction(b) {
   return null;
 }
 
-// 2026-12-12 the user's bar: Plan · Gym · Today · Stats · Profile. Stats = what Profile used to show; Profile = you
-// (account, totals, flames earned, help); Connect and Settings sit behind the plug and gear icons, top right.
+// 2026-12-17 the user's bar: Plan · Gym · Today · Stats. Profile merged away: its totals and flames sit at the end of
+// Stats, account and help in Settings; Settings (and Connect, while L.CONNECT) behind the gear / plug at Stats' top right.
 const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
 const PLUG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>';
 const BUOY = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24"/></svg>';
@@ -1957,24 +1926,20 @@ async function sendFeedback(form) {
 const BIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 const PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg>';
 const CHART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
-function renderProfile() {
+function renderStatsPage() {
   const t = today(), hs = data.habits.filter(h => !h.archived);
   const started = data.habits.map(h => h.created).filter(Boolean).sort()[0];
   const checkins = Object.values(data.log || {}).reduce((n, ids) => n + ids.length, 0);
   const perfect = Object.keys(data.log || {}).filter(k => k <= t && L.isPerfect(data, k)).length;
   const best = Math.max(0, ...data.habits.map(h => L.bestStreak(data, h, t)));
   const top = Math.max(best, L.perfectStreak(data, t));
-  const who = sync ? sync.email : '';
-  const hint = L.CONNECT && !ui.connectHint; // once: Connect moved here behind the plug (shown until "Got it" or Connect is opened)
-  return `<div class="ptop"><h1 class="title">Profile</h1><div class="pbtns">
+  const hint = L.CONNECT && !ui.connectHint; // once: Connect behind the plug (shown until "Got it" or Connect is opened)
+  return `<div class="ptop"><h1 class="title">Stats</h1><div class="pbtns">
       ${L.CONNECT ? `<button class="gearb${hint ? ' pulse' : ''}" data-tab="connect" aria-label="Connect apps">${PLUG}</button>` : ''}
       <button class="gearb" data-tab="settings" aria-label="Settings">${GEAR}</button></div>
       ${hint ? `<div class="chint" role="status"><b>Connect your apps</b><p>Garmin, Polar, Strava and Screen time live here now. Connect one and your habits tick themselves.</p><button class="btn primary" data-act="chint">Got it</button></div>` : ''}</div>
-    <div class="acct"><div class="av">${who ? esc(who[0].toUpperCase()) : '☺'}</div><div>
-      ${who ? `<b>${esc(who.split('@')[0])}</b><small>${esc(who)}</small>` : '<b>Not signed in</b><small>Sign in to back up your habits</small>'}
-      ${started ? `<small>With OLYX since ${new Date(started + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</small>` : ''}
-      ${who ? '' : '<button class="btn primary" data-tab="settings">Sign in</button>'}</div></div>
-    <h2>Your journey</h2>
+    ${renderStats()}
+    <h2>Your journey${started ? ` <span class="muted">· since ${new Date(started + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>` : ''}</h2>
     <div class="cards c2">
       <div class="card"><b>${checkins.toLocaleString('en')}</b><span>Check-ins</span></div>
       <div class="card"><b>${best}</b><span>Longest streak</span></div>
@@ -1982,13 +1947,12 @@ function renderProfile() {
       <div class="card"><b>${hs.length}</b><span>Active habits</span></div>
     </div>
     <h2>Flames earned</h2>
-    <div class="fchips">${TIERS.map((x, i) => `<span class="fchip tc${i} ${top >= Math.max(1, x.at) ? 'lit' : ''}" title="${x.at} days">${flame(Math.max(1, x.at), 'mini')}${x.name}</span>`).join('')}</div>
-    <button class="helpr" data-act="help"><span class="gearb">${BUOY}</span><span><b>Help and feedback</b><small>Write to us, we reply</small></span><i>›</i></button>`;
+    <div class="fchips">${TIERS.map((x, i) => `<span class="fchip tc${i} ${top >= Math.max(1, x.at) ? 'lit' : ''}" title="${x.at} days">${flame(Math.max(1, x.at), 'mini')}${x.name}</span>`).join('')}</div>`;
 }
-const renderStatsPage = () => `<h1 class="title">Stats</h1>${renderStats()}`;
-const renderConnectPage = () => `<button class="btn link gback" data-tab="profile">‹ Profile</button>${renderConnect()}`;
+const renderConnectPage = () => `<button class="btn link gback" data-tab="stats">‹ Stats</button>${renderConnect()}`;
 function renderSettingsPage() {
-  return `<button class="btn link gback" data-tab="profile">‹ Profile</button><h1 class="title">Settings</h1>${renderSettings()}`;
+  return `<button class="btn link gback" data-tab="stats">‹ Stats</button><h1 class="title">Settings</h1>${renderSettings()}
+    <button class="helpr" data-act="help"><span class="gearb">${BUOY}</span><span><b>Help and feedback</b><small>Write to us, we reply</small></span><i>›</i></button>`;
 }
 // Connect (the user's design, 2026-12-13): one row per app, each with its own Connect; the words never say "Health
 // Connect". direct = through our server (OAuth, needs the OLYX account, works on the web too), but only once its keys are
@@ -2288,7 +2252,7 @@ function render() {
   document.body.classList.toggle('onboarding', !!onboard);
   if (onboard) { view.innerHTML = renderOnboard(); applyMotion(); mountGoogle(); return; }
   const oldSheet = view.querySelector('.sheet'), sheetKey = oldSheet && oldSheet.getAttribute('aria-label'), sheetTop = oldSheet ? oldSheet.scrollTop : 0;
-  view.innerHTML = { today: renderToday, plan: renderPlan, gym: renderGym, connect: renderConnectPage, diet: renderConnectPage, profile: renderProfile, stats: renderStatsPage, settings: renderSettingsPage }[tab]()
+  view.innerHTML = { today: renderToday, plan: renderPlan, gym: renderGym, connect: renderConnectPage, diet: renderConnectPage, stats: renderStatsPage, settings: renderSettingsPage }[tab]()
     + (detail ? detailSheet() : review ? reviewSheet() : gymSheet ? gymSheetHtml() : ask ? askModal() : fb ? feedbackSheet() : appK ? appSheet() : '');
   view.classList.toggle('wide', tab === 'plan'); view.classList.toggle('gymv', tab === 'gym');
   const newSheet = view.querySelector('.sheet');
@@ -2298,11 +2262,10 @@ function render() {
   }
   document.body.classList.toggle('locked', !!(editing || detail || review || gymSheet || ask || recsOpen || fb || appK));
   applyMotion();
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === (['settings', 'connect', 'diet'].includes(tab) ? 'profile' : tab)));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === (['settings', 'connect', 'diet'].includes(tab) ? 'stats' : tab)));
   const name = document.querySelector('#hform input[name=name]');
   if (name && !name.value && !document.querySelector('.quick')) name.focus();
-  const mx = document.querySelector('.mx-wrap');
-  if (mx) mx.scrollLeft = mx.scrollWidth; // newest days first in view
+
   const lc = document.querySelector('.gscroll .gchip.on'); // the picked muscle stays in view in the one-row chip list
   if (lc) lc.parentNode.scrollLeft = lc.offsetLeft - lc.parentNode.offsetLeft - 40;
   const nb = document.querySelector('.board');
