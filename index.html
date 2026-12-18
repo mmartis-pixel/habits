@@ -851,7 +851,8 @@
     .pv-grid { display: grid; grid-template-columns: repeat(var(--c), minmax(0, 1fr)); gap: 14px; }
     .pv-tile { position: relative; display: grid; gap: 14px; padding: 16px 18px; }
     .pv-h { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; text-align: left; color: var(--text); min-width: 0; }
-    .pv-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; background: hsl(var(--h) 35% 18%); color: hsl(var(--h) 70% 72%); }
+    .pv-gd { flex: none; align-self: center; width: 10px; height: 10px; border-radius: 3px; background: hsl(var(--h) 60% 62%); }
+    .pv-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; background: hsl(var(--h) 50% 23%); color: hsl(var(--h) 90% 78%); }
     .pv-t { flex: 1; min-width: 0; display: grid; } .pv-t b { font-weight: 600; } .pv-t small { color: var(--muted); font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pv-fl { display: flex; align-items: center; gap: 3px; font-weight: 700; font-size: .9rem; color: #f0b45a; }
     .pv-act { position: absolute; top: 14px; right: 14px; display: flex; gap: 6px; opacity: 0; transition: opacity .15s; }
@@ -1452,7 +1453,8 @@ function planDesk(order, onDay, todayDow, gymId) {
   const load = WD.map((d, i) => fixed.filter(h => onDay(h, i)).length), top = Math.max(1, ...load);
   const week = load.reduce((a, b) => a + b, 0) + flex.reduce((a, h) => a + h.freq.times, 0);
   const pcts = order.map(h => L.percent(data, h, t, 30)).filter(p => p != null), avg = pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null;
-  const hue = s => [...s].reduce((a, c) => a + c.charCodeAt(0) * 7, 0) % 360, pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  // icon colour = its group (the user, 2026-12-18; not mint: no contrast with the mint day buttons): every day blue, some days amber, flexible violet
+  const GH = { daily: 210, days: 36, weekly: 280 }, pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const tile = h => {
     const s = L.streak(data, h, t), p = L.percent(data, h, t, 30), wk = h.freq.kind === 'weekly', c = wk ? L.weekCount(data, h, t) : 0;
     const sub = [wk ? `${h.freq.times}× a week` : freqText(h.freq), h.id === gymId ? 'from Gym' : '', h.note].filter(Boolean).join(' · ');
@@ -1460,20 +1462,20 @@ function planDesk(order, onDay, todayDow, gymId) {
       : `<div class="pv-wd">${WD.map((d, i) => `<button class="${onDay(h, i) ? 'on' : ''}${i === todayDow ? ' now' : ''}" data-act="pday" data-id="${esc(h.id)}" data-d="${i}"
           aria-pressed="${onDay(h, i)}" aria-label="${esc(h.name)} on ${FULL[i]}">${d[0]}</button>`).join('')}</div>`;
     return `<div class="panel pv-tile">
-      <button class="pv-h" data-act="edit" data-id="${esc(h.id)}"><span class="pv-ic" style="--h:${hue(h.name)}">${esc(([...h.name.trim()][0] || '?').toUpperCase())}</span>
+      <button class="pv-h" data-act="edit" data-id="${esc(h.id)}"><span class="pv-ic" style="--h:${GH[h.freq.kind]}">${esc(([...h.name.trim()][0] || '?').toUpperCase())}</span>
         <span class="pv-t"><b>${esc(h.name)}</b><small>${esc(sub)}</small></span>${s ? `<span class="pv-fl">${flame(s)}${s}${wk ? ' wk' : ''}</span>` : ''}</button>
       <span class="pv-act"><button class="picon" data-act="edit" data-id="${esc(h.id)}" aria-label="Edit ${esc(h.name)}">${PENCIL}</button>
         <button class="picon" data-act="delete" data-id="${esc(h.id)}" aria-label="Delete ${esc(h.name)}">${BIN}</button></span>
       <div class="pv-f">${foot}<span class="pv-p">${p == null ? 'new' : p + '% · 30 d'}</span></div></div>`;
   };
   // groups side by side while they fit in 3 columns (e.g. 1 "some days" + flexible), else a row each; "+ New habit" ends the last one
-  const groups = [daily.length && ['Every day', pl(daily.length, 'habit'), daily], some.length && ['Some days', pl(some.length, 'habit'), some],
-    ['Flexible', 'any days of the week', flex]].filter(Boolean);
+  const groups = [daily.length && ['Every day', pl(daily.length, 'habit'), daily, 'daily'], some.length && ['Some days', pl(some.length, 'habit'), some, 'days'],
+    ['Flexible', 'any days of the week', flex, 'weekly']].filter(Boolean);
   const rows = []; let row = [], used = 0;
-  groups.forEach(([title, sub, list], k) => {
+  groups.forEach(([title, sub, list, kind], k) => {
     const n = list.length + (k === groups.length - 1 ? 1 : 0), w = Math.min(3, n);
     if (row.length && (used + w > 3 || n > 3)) { rows.push(row); row = []; used = 0; }
-    row.push(`<section class="pv-g" style="grid-column: span ${w}; --c: ${w}"><h3>${title}<span>${sub}</span></h3><div class="pv-grid">${list.map(tile).join('')}
+    row.push(`<section class="pv-g" style="grid-column: span ${w}; --c: ${w}"><h3><i class="pv-gd" style="--h:${GH[kind]}"></i>${title}<span>${sub}</span></h3><div class="pv-grid">${list.map(tile).join('')}
       ${k === groups.length - 1 ? '<button class="pv-ghost" data-act="new" data-col="any">+ New habit</button>' : ''}</div></section>`); used += w;
     if (n >= 3) { rows.push(row); row = []; used = 0; }
   });
