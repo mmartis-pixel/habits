@@ -840,24 +840,17 @@
     .panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; }
     .ph { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
     .ph h2, .ph .hi h2 { margin: 0; color: var(--text); font-size: 1rem; } .ph > span { color: var(--muted); font-size: .82rem; }
-    /* Plan: one table, habits x Mon-Sun, today's column lit */
-    .panel.pt { padding: 0; overflow: hidden; }
-    .pt-r { display: grid; grid-template-columns: minmax(0, 1fr) repeat(7, 76px) 84px 104px; border-bottom: 1px solid var(--line); }
-    .pt-r > * { display: grid; place-items: center; min-height: 66px; }
-    .pt-head > *, .pt-foot > * { min-height: 46px; font-size: .75rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
-    .pt-head > :first-child, .pt-foot > :first-child { justify-items: start; padding-left: 22px; }
-    .pt-head b.now { color: var(--accent); } .pt-foot { border-bottom: 0; } .pt-foot b { font-size: .9rem; color: var(--text); letter-spacing: 0; }
-    .pt .now { background: rgb(var(--acc) / .06); }
-    .pt-r:not(.pt-head):not(.pt-foot):hover { background: rgb(255 255 255 / .018); }
-    .pt-name { justify-items: start; align-content: center; gap: 3px; padding: 12px 22px; border: 0; background: none; text-align: left; color: var(--text); min-width: 0; }
-    .pt-name b { font-size: 1rem; font-weight: 600; } .pt-name small { font-size: .8rem; color: var(--muted); }
-    .pt-d { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border-radius: 10px; border: 1px solid #2c3039; background: var(--bg); color: var(--bg); transition: background .15s, border-color .15s, transform .12s; }
-    .pt-d svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-    .pt-d:hover { border-color: rgb(var(--acc) / .6); } .pt-d:active { transform: scale(.88); }
-    .pt-d.on { background: var(--accent); border-color: var(--accent); }
-    .pt-flex { grid-column: span 7; } .pt-flex i { font-style: normal; font-size: .85rem; font-weight: 600; color: var(--accent); padding: 6px 16px; border-radius: 999px; border: 1px dashed rgb(var(--acc) / .45); }
-    .pt-n { font-weight: 600; font-variant-numeric: tabular-nums; }
-    .pt-r > .pt-act { display: flex; align-items: center; justify-content: center; gap: 6px; }
+    /* Plan: the first board again (the user's pick): Every day + Mon-Sun columns, today lit, flexible below */
+    main[data-tab=plan] .board { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin: 0; }
+    main[data-tab=plan] .col { padding: 12px 10px; }
+    main[data-tab=plan] .col header { padding: 2px 4px 8px; } main[data-tab=plan] .col header b { font-size: .95rem; }
+    main[data-tab=plan] .col.today { background: linear-gradient(180deg, rgb(var(--acc) / .09), var(--card) 45%); }
+    .pcard-w { position: relative; } .pcard-w .pcard { width: 100%; padding: 10px; } .pcard-w .pcard .name { overflow-wrap: break-word; }
+    .pcard .note { font-size: .78rem; color: var(--muted); }
+    .pbin { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; display: grid; place-items: center; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); opacity: 0; transition: opacity .15s; }
+    .pbin svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .pcard-w:hover .pbin, .pbin:focus-visible { opacity: 1; } .pbin:hover { color: #e8806f; }
+    main[data-tab=plan] h2 { margin: 28px 0 12px; } main[data-tab=plan] .flexlist { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
     main[data-tab=plan] .row { max-width: none; }
     /* Stats: 4 numbers on top, habits table | 12 weeks + your journey */
     .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
@@ -882,7 +875,10 @@
     .sctl { flex: none; display: flex; align-items: center; gap: 8px; } .sctl .seg { width: 300px; }
     .sctl .btn { width: auto; margin: 0; padding: 10px 18px; } .sctl .gbtn { margin: 0; }
     main[data-tab=settings] .helpr { margin-top: 0; }
-    /* Gym: the split on the left, recent workouts on the right */
+    /* Gym: the split on the left; right: the picked exercise's how-to, this week, recent */
+    .gcx.sel { background: rgb(240 180 90 / .08); border-radius: 10px; } .gcx.sel .gcx-n { border-color: #f0b45a; color: #f0b45a; }
+    .ghow { --accent: #f0b45a; margin-top: 8px; } .ghow .ph h2 { font-size: 1.1rem; } .ghow .gshow .mmap { max-height: 240px; }
+    .ghow-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; } .ghow-nav .btn { margin: 0; background: var(--bg); }
     .ggrid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 48px; align-items: start; }
     /* page titles: Gym's small heading reads as a title like the others */
     main[data-tab=gym] > h2:first-child { margin: 0 0 6px; font-size: 1.9rem; font-weight: 700; color: var(--text); }
@@ -1434,30 +1430,25 @@ function renderPlan() {
     ${arch}
     ${editing ? sheet() : recsOpen ? recsSheet() : ''}`;
 }
-// PC Plan (2026-12-18, the user: make it look good on the wide screen): one table, habits x Mon-Sun. Same actions as the
-// phone list (pday toggles a day, edit, delete, add, recommended), so nothing new to handle.
+// PC Plan (2026-12-18, 4th try): the user wanted "our very first one" back - the board from 2026-11-21: one
+// column per weekday (today lit), each with its habits and "+ Add" (the add window starts on that day), flexible below.
+// Same actions as the phone list (edit, delete, add, recommended); a bin shows on hover.
 function planDesk(order, onDay, todayDow, gymId) {
-  const n = h => h.freq.kind === 'weekly' ? h.freq.times : WD.filter((d, i) => onDay(h, i)).length;
-  const week = order.reduce((s, h) => s + n(h), 0), now = i => i === todayDow ? ' now' : '';
-  const row = h => {
-    const flex = h.freq.kind === 'weekly', what = [flex ? 'Flexible' : freqText(h.freq), h.id === gymId ? 'from Gym' : '', h.note].filter(Boolean).join(' · ');
-    return `<div class="pt-r">
-      <button class="pt-name" data-act="edit" data-id="${esc(h.id)}"><b>${esc(h.name)}</b><small>${esc(what)}</small></button>
-      ${flex ? `<span class="pt-flex"><i>${h.freq.times}× per week · any days</i></span>` : WD.map((d, i) => `<span class="pt-c${now(i)}"><button class="pt-d${onDay(h, i) ? ' on' : ''}"
-        data-act="pday" data-id="${esc(h.id)}" data-d="${i}" aria-pressed="${onDay(h, i)}" aria-label="${esc(h.name)} on ${FULL[i]}">${onDay(h, i) ? CHECK : ''}</button></span>`).join('')}
-      <span class="pt-n">${n(h)}×</span>
-      <span class="pt-act"><button class="picon" data-act="edit" data-id="${esc(h.id)}" aria-label="Edit ${esc(h.name)}">${PENCIL}</button>
-        <button class="picon" data-act="delete" data-id="${esc(h.id)}" aria-label="Delete ${esc(h.name)}">${BIN}</button></span>
-    </div>`;
-  };
-  const fixed = order.filter(h => h.freq.kind !== 'weekly');
-  return `<div class="dhead"><div><h1 class="title">Weekly plan</h1><p class="dsub">${order.length} habit${order.length === 1 ? '' : 's'} · ${week} check-ins a week · tap a day to plan it</p></div>
+  // the user (2026-12-18): no "Every day" column - every-day habits show in each day, so a day shows everything to do then
+  const cols = WD.map((d, i) => ({ key: i, title: d, today: i === todayDow, list: order.filter(h => h.freq.kind !== 'weekly' && onDay(h, i)) }));
+  const flex = order.filter(h => h.freq.kind === 'weekly');
+  const card = h => { const note = [h.freq.kind === 'weekly' ? `${h.freq.times}× per week` : '', h.id === gymId ? 'from Gym' : '', h.note].filter(Boolean).join(' · ');
+    return `<div class="pcard-w"><button class="pcard" data-act="edit" data-id="${esc(h.id)}" title="${esc([h.name, h.note].filter(Boolean).join(' — '))}">
+      <span class="name">${esc(h.name)}</span>${note ? `<span class="note">${esc(note)}</span>` : ''}</button>
+      <button class="pbin" data-act="delete" data-id="${esc(h.id)}" aria-label="Delete ${esc(h.name)}">${BIN}</button></div>`; };
+  return `<div class="dhead"><div><h1 class="title">Weekly plan</h1><p class="dsub">Each day shows everything to do that day. "+ Add" plans a new habit on that day.</p></div>
       <div class="dact"><button class="btn" data-act="recs">Show recommended</button><button class="btn primary" data-act="new" data-col="any">+ Add habit</button></div></div>
-    <div class="panel pt">
-      <div class="pt-r pt-head"><span>Habit</span>${WD.map((d, i) => `<b class="${now(i).trim()}">${d}</b>`).join('')}<span>Week</span><span></span></div>
-      ${order.map(row).join('')}
-      <div class="pt-r pt-foot"><span>Habits per day</span>${WD.map((d, i) => `<b class="${now(i).trim()}">${fixed.filter(h => onDay(h, i)).length}</b>`).join('')}<b>${week}</b><span></span></div>
-    </div>`;
+    <div class="board">${cols.map(c => `<section class="col${c.today ? ' today' : ''}">
+      <header><b>${c.title}</b><span>${c.list.length}</span>${c.today ? '<em>Today</em>' : ''}</header>
+      ${c.list.map(card).join('') || '<p class="muted empty-col">Nothing yet</p>'}
+      <button class="add" data-act="new" data-col="${c.key}">+ Add</button></section>`).join('')}</div>
+    <h2>Flexible — any days of the week</h2>
+    <div class="flexlist">${flex.map(card).join('')}<button class="add" data-act="new" data-col="flex">+ Add flexible habit (e.g. 3× per week)</button></div>`;
 }
 
 // add / edit dialog. How often (the user's design): "Every day" switch; off → specific days (dots like Plan) OR any days,
@@ -1465,7 +1456,9 @@ function planDesk(order, onDay, todayDow, gymId) {
 let addCol = null; // kept for older callers; the dialog no longer depends on it
 function sheet() {
   const isNew = editing === 'new';
-  const e = isNew ? { name: '', note: '', freq: { kind: 'daily' } } : data.habits.find(h => h.id === editing);
+  // PC board: '+ Add' in a day column starts on that day, in Flexible on 3x a week (the phone always passes 'any' = every day)
+  const nf = addCol === 'flex' ? { kind: 'weekly', times: 3 } : typeof addCol === 'number' ? { kind: 'days', days: [addCol] } : { kind: 'daily' };
+  const e = isNew ? { name: '', note: '', freq: nf } : data.habits.find(h => h.id === editing);
   if (!e) return '';
   const f = e.freq, daily = f.kind === 'daily', days = f.kind === 'days' ? f.days : [], times = f.kind === 'weekly' ? f.times : 0;
   const title = isNew ? 'Add habit' : 'Edit habit';
@@ -1541,12 +1534,15 @@ function renderGym() {
   const tplName = id => (g.templates.find(x => x.id === id) || {}).name;
   const openId = gymOpenTpl === undefined ? (tt || g.templates[0] || {}).id : gymOpenTpl;
   const plan = it => { const p = L.planOf(it); return `${p.sets} set${p.sets === 1 ? '' : 's'}${p.warm ? ` · ${p.warm} warm-up${p.warm === 1 ? '' : 's'}` : ''}`; };
+  // PC: the open workout's "How to" shows in the right column (picked row lit) instead of a window
+  const openTpl = DESK.matches && g.templates.find(p => p.id === openId), howIds = openTpl ? openTpl.items.map(it => it.ex) : [];
+  const howId = howIds.includes(gymHow) ? gymHow : howIds[0];
   const card = p => { const open = p.id === openId;
     return `<div class="gcard${open ? ' open' : ''}">
       <div class="gcard-h"><button class="gcard-t" data-act="g-tplopen" data-id="${p.id}" aria-expanded="${open}">
           <b>${esc(p.name)}${tt && tt.id === p.id ? ' <em>Today</em>' : ''}</b>${weekMarks(p.days)}<span class="muted">${p.items.length} exercise${p.items.length === 1 ? '' : 's'}</span></button>
         <button class="gs" data-act="g-start" data-id="${p.id}">Start</button></div>
-      ${open ? `<div class="gcard-b">${p.items.length ? p.items.map((it, k) => `<button class="gcx" data-act="g-exo" data-id="${it.ex}">
+      ${open ? `<div class="gcard-b">${p.items.length ? p.items.map((it, k) => `<button class="gcx${DESK.matches && it.ex === howId ? ' sel' : ''}" data-act="${DESK.matches ? 'g-how' : 'g-exo'}" data-id="${it.ex}">
           <span class="gcx-n">${k + 1}</span><span class="gcx-t"><b>${esc(exName(it.ex))}</b><small>${plan(it)}</small></span><i>How to ›</i></button>`).join('')
         : '<p class="muted">No exercises yet.</p>'}
         <button class="btn link" data-act="g-tpl" data-id="${p.id}">Edit workout</button></div>` : ''}
@@ -1556,10 +1552,18 @@ function renderGym() {
     ${DESK.matches ? '<div class="ggrid"><div>' : ''}<h3 class="gh">My split</h3>
     ${g.templates.length ? `<div class="gcards2">${g.templates.map(card).join('')}</div>` : '<p class="muted">No workouts planned yet.</p>'}
     <div class="glinks"><button class="btn link" data-act="g-tpl" data-id="new">+ New workout</button><button class="btn link" data-act="g-helper">Suggest a split</button></div>
-    ${DESK.matches ? `</div><div>${gymWeek(g, t)}` : ''}<h3 class="gh">Recent</h3>
+    ${DESK.matches ? `</div><div class="gside">${howId ? gymHowPanel(howId, howIds, openTpl.name) : ''}${gymWeek(g, t)}` : ''}<h3 class="gh">Recent</h3>
     ${recent.length ? `<ul class="list">${recent.map(w => `<li><button class="gt" data-act="g-past" data-id="${w.id}">
       <b>${label(w.day)}${w.tpl && tplName(w.tpl) ? ' · ' + esc(tplName(w.tpl)) : ''}</b>
       <span class="muted">${w.items.length} exercise${w.items.length === 1 ? '' : 's'} · ${doneSets(w)} sets</span></button></li>`).join('')}</ul>` : '<p class="muted">No workouts yet.</p>'}${DESK.matches ? '</div></div>' : ''}`;
+}
+// PC only (2026-12-18, the user: the free space can show the how-to): the picked exercise's how-to, same content as its window
+let gymHow = null;
+function gymHowPanel(id, ids, tplName) {
+  const [name, body] = exerciseInfo({ id }, true), k = ids.indexOf(id);
+  return `<section class="panel gexsheet ghow"><header class="ph"><h2>${esc(name)}</h2><span>${esc(tplName)} · ${k + 1} of ${ids.length}</span></header>
+    ${body}<div class="ghow-nav"><button class="btn" data-act="g-how" data-id="${ids[(k + ids.length - 1) % ids.length]}">‹ Previous</button>
+      <button class="btn" data-act="g-how" data-id="${ids[(k + 1) % ids.length]}">Next ›</button></div></section>`;
 }
 // PC only: the Gym's right column starts with this week's workouts (done of planned) and the all-time count
 function gymWeek(g, t) {
@@ -2035,7 +2039,12 @@ const MUSCLE_WORDS = { CHEST: 'chest', FRONT_DELTOIDS: 'front shoulders', BACK_D
   FOREARM: 'forearms', TRAPEZIUS: 'traps', UPPER_BACK: 'upper back', LOWER_BACK: 'lower back', ABS: 'abs', OBLIQUES: 'obliques', QUADRICEPS: 'quads',
   HAMSTRING: 'hamstrings', GLUTEAL: 'glutes', ADDUCTORS: 'adductors', CALVES: 'calves', NECK: 'neck' };
 function exerciseSheet() {
-  const s = gymSheet, ex = s.id && G().exercises.find(e => e.id === s.id);
+  const [name, body] = exerciseInfo(gymSheet);
+  return gymWrap(name, body, 'gexsheet');
+}
+// an exercise's how-to + your numbers; `panel` = the PC Gym column (no Delete there, that stays in the window)
+function exerciseInfo(s, panel) {
+  const ex = s.id && G().exercises.find(e => e.id === s.id);
   const entry = (ex && ex.lib && EX.byKey(ex.lib)) || (ex && EX.find(ex.name)) || (s.lib && EX.byKey(s.lib)) || null;
   const name = ex ? ex.name : entry ? entry.name : exName(s.id), id = ex && ex.id;
   const hist = id ? L.exerciseHistory(data, id) : [], best = id ? L.bestKg(data, id) : null;
@@ -2051,8 +2060,8 @@ function exerciseSheet() {
   const stats = id && hist.length ? `<div class="cards gcards"><div class="card"><b>${best === null ? '—' : best + ' kg'}</b><span>Heaviest</span></div>
       <div class="card"><b>${top ? `${top.kg} × ${top.reps}` : '—'}</b><span>Best set</span></div>
       <div class="card"><b>${hist.length}</b><span>Workouts</span></div></div>${kgChart(hist)}` : '';
-  return gymWrap(name, `${how}${video}${stats}${entry ? `<p class="muted gcredit">${EX.CREDIT}</p>` : ''}
-    ${id ? '<button class="btn link" data-act="g-exdel">Delete exercise</button>' : ''}`, 'gexsheet');
+  return [name, `${how}${video}${stats}${entry ? `<p class="muted gcredit">${EX.CREDIT}</p>` : ''}
+    ${id && !panel ? '<button class="btn link" data-act="g-exdel">Delete exercise</button>' : ''}`];
 }
 function pastAction(b) {
   const now = Date.now();
@@ -2065,6 +2074,7 @@ function pastAction(b) {
         () => { L.deleteGym(data, 'workouts', id, Date.now()); save(); gymSheet = null; Sfx.play('remove'); });
       return false; }
     case 'g-exo': gymSheet = { kind: 'exercise', id: b.dataset.id, lib: b.dataset.lib, from: gymSheet }; Sfx.play('soft'); return true;
+    case 'g-how': gymHow = b.dataset.id; Sfx.play('soft'); return true;
     case 'g-exdel':
     { const id = gymSheet.id;
       confirmThen({ title: `Delete ${exName(id)}?`, text: 'It leaves your workouts. Past workouts keep their sets.' },
