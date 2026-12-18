@@ -20,7 +20,7 @@
 
   nav { position: fixed; inset: auto 0 0 0; display: flex; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
   nav button { flex: 1; background: none; border: 0; padding: 14px 0; color: var(--muted); font-weight: 600; }
-  nav button.on { color: var(--accent); }
+  nav button.on, nav button.sub { color: var(--accent); }
   .hcv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; } .hcv p { margin: 0; padding: 10px 8px; border-radius: 12px; background: var(--bg); font-size: .72rem; color: var(--muted); text-align: center; }
   .hcv b { display: block; font-size: 1.05rem; color: var(--text); white-space: nowrap; }
   .hcb { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; } .hcb .btn.link { width: auto; padding: 4px 0; font-size: .82rem; }
@@ -791,6 +791,105 @@
   @keyframes sp-orbit { from { transform: rotate(-318deg); } }
   @keyframes sp-land { 50% { transform: scale(1.45); } }
   @keyframes sp-out { to { opacity: 0; visibility: hidden; } }
+
+  /* ---- PC layout (2026-12-17, the user: on a big screen a calmer overview, same cards and features, the phone stays as it is).
+     All of it is in this block, .dk elements (hidden below 1100px) and DESK-only wrappers in the render functions. ---- */
+  .dk { display: none; }
+  @media (min-width: 1100px) {
+    body { --side: 248px; }
+    main { max-width: 1200px; margin: 0 0 0 calc(var(--side) + max(0px, (100vw - var(--side) - 1200px) / 2)); padding: 40px 48px 72px; }
+    main.wide { max-width: 1200px; }
+
+    h1.title { font-size: 1.9rem; margin: 0 0 6px; }
+    .ptop [data-tab=settings], .gback[data-tab=stats] { display: none; }
+    /* sidebar instead of the bottom bar */
+    nav { inset: 0 auto 0 0; width: var(--side); flex-direction: column; gap: 4px; padding: 28px 16px 20px; border-top: 0; border-right: 1px solid var(--line); background: #0f1115; z-index: 10; }
+    .nbrand { display: flex; align-items: center; gap: 10px; padding: 0 12px 28px; font-size: 1.25rem; font-weight: 700; letter-spacing: .1em; }
+    .nbrand i { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--accent); }
+    nav > button, nav > button.main { flex: none; display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 12px; text-align: left; color: var(--muted); transition: background .15s, color .15s; }
+    nav > button.main::before { display: none; }
+    nav > button.main { order: -1; } .nbrand { order: -2; } /* the phone keeps Plan · Gym · Today · Stats; the sidebar starts with Today */
+    nav > button:hover { background: #171a21; color: var(--text); }
+    nav > button.on, nav > button.main.on { background: rgb(var(--acc) / .1); color: var(--accent); }
+    nav > button.sub { color: var(--muted); }
+    .ni { display: grid; } .ni svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .nset { display: flex; }
+    .nday { display: block; margin-top: auto; margin-bottom: 8px; }
+    .ndb { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); text-align: left; }
+    .ndb:hover { border-color: #313641; }
+    .ndr { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--rc) calc(var(--p) * 360deg), var(--line) 0); }
+    .ndr b { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--card); font-size: .78rem; }
+    .ndb b { display: block; font-size: .92rem; } .ndb small { display: flex; align-items: center; gap: 3px; color: var(--muted); font-size: .76rem; margin-top: 2px; }
+    /* Today: the list on the left, how you're doing on the right */
+    .tgrid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 48px; align-items: start; }
+    .tside { display: grid; gap: 12px; position: sticky; top: 40px; }
+    .tside h2 { margin: 4px 0 2px; }
+    .tcard { display: block; width: 100%; position: relative; text-align: left; padding: 16px 18px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+    .tcard .tl { display: block; margin-bottom: 4px; font-size: .78rem; font-weight: 600; color: var(--muted); }
+    .tcard > b { font-size: 1.75rem; } .tcard > small { display: block; margin-top: 2px; font-size: .82rem; color: var(--muted); }
+    .tbar { height: 6px; margin-top: 12px; border-radius: 3px; background: var(--line); overflow: hidden; } .tbar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+    button.tcard:hover { border-color: #313641; } .tcard > i { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 1.5rem; color: var(--accent); }
+    .tstreak p { display: flex; justify-content: space-between; gap: 10px; margin: 8px 0 0; font-size: .92rem; }
+    .tstreak em { display: flex; align-items: center; gap: 4px; font-style: normal; font-weight: 700; }
+    .tgym { --accent: #f0b45a; }
+    /* PC pages (3rd try, 2026-12-18, the user: "change the design if you like, mainly make it look good on a wide screen"):
+       a page head (title, one line under it, actions right) and content in panels */
+    .dhead { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
+    .dhead h1.title { margin: 0; } .dsub { margin: 6px 0 0; color: var(--muted); font-size: .92rem; }
+    .dact { display: flex; align-items: center; gap: 10px; } .dact .btn { width: auto; margin: 0; padding: 11px 20px; } .dact .seg { width: 320px; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; }
+    .ph { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .ph h2, .ph .hi h2 { margin: 0; color: var(--text); font-size: 1rem; } .ph > span { color: var(--muted); font-size: .82rem; }
+    /* Plan: one table, habits x Mon-Sun, today's column lit */
+    .panel.pt { padding: 0; overflow: hidden; }
+    .pt-r { display: grid; grid-template-columns: minmax(0, 1fr) repeat(7, 76px) 84px 104px; border-bottom: 1px solid var(--line); }
+    .pt-r > * { display: grid; place-items: center; min-height: 66px; }
+    .pt-head > *, .pt-foot > * { min-height: 46px; font-size: .75rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+    .pt-head > :first-child, .pt-foot > :first-child { justify-items: start; padding-left: 22px; }
+    .pt-head b.now { color: var(--accent); } .pt-foot { border-bottom: 0; } .pt-foot b { font-size: .9rem; color: var(--text); letter-spacing: 0; }
+    .pt .now { background: rgb(var(--acc) / .06); }
+    .pt-r:not(.pt-head):not(.pt-foot):hover { background: rgb(255 255 255 / .018); }
+    .pt-name { justify-items: start; align-content: center; gap: 3px; padding: 12px 22px; border: 0; background: none; text-align: left; color: var(--text); min-width: 0; }
+    .pt-name b { font-size: 1rem; font-weight: 600; } .pt-name small { font-size: .8rem; color: var(--muted); }
+    .pt-d { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border-radius: 10px; border: 1px solid #2c3039; background: var(--bg); color: var(--bg); transition: background .15s, border-color .15s, transform .12s; }
+    .pt-d svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .pt-d:hover { border-color: rgb(var(--acc) / .6); } .pt-d:active { transform: scale(.88); }
+    .pt-d.on { background: var(--accent); border-color: var(--accent); }
+    .pt-flex { grid-column: span 7; } .pt-flex i { font-style: normal; font-size: .85rem; font-weight: 600; color: var(--accent); padding: 6px 16px; border-radius: 999px; border: 1px dashed rgb(var(--acc) / .45); }
+    .pt-n { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .pt-r > .pt-act { display: flex; align-items: center; justify-content: center; gap: 6px; }
+    main[data-tab=plan] .row { max-width: none; }
+    /* Stats: 4 numbers on top, habits table | 12 weeks + your journey */
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .kpi { position: relative; display: grid; gap: 4px; align-content: start; padding: 18px 20px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: var(--text); text-align: left; }
+    .kpi > span { font-size: .8rem; font-weight: 600; color: var(--muted); } .kpi > b { font-size: 2.1rem; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
+    .kpi > small { font-size: .8rem; color: var(--muted); } .kpi .tbar { margin: 4px 0 2px; }
+    .kmon { border-color: rgb(var(--acc) / .35); background: linear-gradient(160deg, rgb(var(--acc) / .12), var(--card) 65%); }
+    .kmon > i { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 1.4rem; color: var(--accent); }
+    .sdesk { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; align-items: start; } .scol { display: grid; gap: 20px; }
+    .htab td, .htab th { padding: 13px 8px; } .htab tr:last-child td { border-bottom: 0; } .htab .pc { width: 200px; }
+    .sbar { display: inline-block; vertical-align: middle; width: 112px; height: 6px; margin-right: 12px; border-radius: 3px; background: var(--line); overflow: hidden; }
+    .sbar i { display: block; height: 100%; border-radius: 3px; } .spc { display: inline-block; min-width: 42px; text-align: right; }
+    .jgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-bottom: 16px; border-radius: 12px; overflow: hidden; background: var(--line); border: 1px solid var(--line); }
+    .jgrid > div { padding: 12px 14px; background: var(--card); } .jgrid b { display: block; font-size: 1.35rem; } .jgrid span { font-size: .78rem; color: var(--muted); }
+    .ph3 { margin: 0 0 10px; font-size: .85rem; color: var(--muted); font-weight: 600; }
+    /* Settings: rows, the text left and the control right */
+    .sset { margin-bottom: 20px; padding: 6px 26px; }
+    .sset > h2 { margin: 18px 0 2px; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; }
+    .srow { display: flex; align-items: center; justify-content: space-between; gap: 40px; padding: 18px 0; border-top: 1px solid var(--line); }
+    .sset > h2 + .srow { border-top: 0; }
+    .srow b { font-weight: 600; } .srow p { margin: 4px 0 0; max-width: 540px; font-size: .86rem; color: var(--muted); line-height: 1.45; }
+    .sctl { flex: none; display: flex; align-items: center; gap: 8px; } .sctl .seg { width: 300px; }
+    .sctl .btn { width: auto; margin: 0; padding: 10px 18px; } .sctl .gbtn { margin: 0; }
+    main[data-tab=settings] .helpr { margin-top: 0; }
+    /* Gym: the split on the left, recent workouts on the right */
+    .ggrid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+    /* page titles: Gym's small heading reads as a title like the others */
+    main[data-tab=gym] > h2:first-child { margin: 0 0 6px; font-size: 1.9rem; font-weight: 700; color: var(--text); }
+    .ggrid .gh:first-child { margin-top: 8px; }
+    /* PC has a mouse: a quiet hover on cards */
+    .habit:hover, .gcard:hover, .card:hover { border-color: #313641; }
+  }
 </style>
 <script>
   // opened from the Android app (Trusted Web Activity): counts as installed; its launch splash shows the icon at 300dp
@@ -841,10 +940,13 @@ document.querySelector('#splash .sp-comet').innerHTML = orbitRing();
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="tip" role="tooltip"></div>
 <nav>
-  <button data-tab="plan">Plan</button>
-  <button data-tab="gym">Gym</button>
-  <button data-tab="today" class="main">Today</button>
-  <button data-tab="stats">Stats</button>
+  <div class="nbrand dk"><i></i>OLYX</div>
+  <button data-tab="plan"><span class="ni dk"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/></svg></span>Plan</button>
+  <button data-tab="gym"><span class="ni dk"><svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg></span>Gym</button>
+  <button data-tab="today" class="main"><span class="ni dk"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg></span>Today</button>
+  <button data-tab="stats"><span class="ni dk"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Stats</button>
+  <div class="nday dk" id="navday"></div>
+  <button data-tab="settings" class="nset dk"><span class="ni"><svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></span>Settings</button>
 </nav>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 <script src="logic.js"></script>
@@ -857,6 +959,10 @@ const today = () => L.dayKey(new Date());
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let data = load();
+// PC layout (min-width 1100px, CSS block at the end of <style>): render functions add a few wrappers and the Today side
+// column only there, so the phone's markup stays exactly as it was. Crossing the width re-renders.
+const DESK = matchMedia('(min-width: 1100px)');
+DESK.addEventListener('change', () => render());
 let tab = location.hash === '#connect' ? 'connect' : 'today'; // #connect = back from Strava / Oura / WHOOP on the web
 if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 let viewDay = today();
@@ -1101,7 +1207,7 @@ function renderToday() {
     canRemind() && !notifyOn() && (ui.notifyNo || (!NATIVE && Notification.permission === 'denied')) ? `<button class="pill" data-act="ask-notify">${BELL}Turn on notifications</button>` : '',
     wantsInstall() && ui.installNo ? `<button class="pill" data-act="install-ask">${DOWN}Install app</button>` : '',
   ].join('') : '';
-  return `
+  const body = `
     ${pills ? `<div class="pills">${pills}</div>` : ''}
     ${weekRow(t)}
     <header class="day">
@@ -1120,6 +1226,36 @@ function renderToday() {
       <ul class="list ${paused ? 'paused' : ''}">${other.map(h => habitRow(h, paused)).join('')}</ul>
     </details>` : ''}
     <button class="ghost" data-act="pause">${paused ? 'Unpause this day' : 'Pause this day (sick, holiday…)'}</button>`;
+  return DESK.matches ? `<div class="tgrid"><div>${body}</div>${todaySide(t)}</div>` : body;
+}
+// PC only: Today's right column, how the week, the month and the streaks are going
+function todaySide(t) {
+  const ws = L.weekStart(t), wk = [0, 1, 2, 3, 4, 5, 6].map(i => L.addDays(ws, i)).filter(k => k <= t && !L.isPaused(data, k));
+  const sc = wk.map(k => L.dayScore(data, k)), done = sc.reduce((n, s) => n + s.done, 0), total = sc.reduce((n, s) => n + s.total, 0);
+  const wp = total ? Math.round(done / total * 100) : null, perf = wk.filter(k => L.isPerfect(data, k)).length;
+  const ms = L.monthStats(data, t.slice(0, 7), t), ps = L.perfectStreak(data, t);
+  const top = data.habits.filter(h => !h.archived).map(h => [h, L.streak(data, h, t)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const gym = G().templates.length > 0, tt = gym && L.todayTemplate(data, t);
+  const days = n => `${n} perfect day${n === 1 ? '' : 's'}`;
+  return `<aside class="tside">
+    <h2>How you're doing</h2>
+    <div class="tcard"><span class="tl">This week</span><b>${wp == null ? '—' : wp + '%'}</b>
+      <small>${done} of ${total} done · ${days(perf)}</small><div class="tbar"><i style="width:${wp || 0}%"></i></div></div>
+    <button class="tcard" data-act="mreview"><span class="tl">${FULLMONTH[Number(t.slice(5, 7)) - 1]}</span><b>${ms && ms.completion != null ? ms.completion + '%' : '—'}</b>
+      <small>${ms ? `${days(ms.perfect)} · ${ms.checkins} check-ins` : 'Your month review'}</small><i>›</i></button>
+    <div class="tcard tstreak"><span class="tl">Streaks${ps ? ` · ${days(ps)} in a row` : ''}</span>
+      ${top.map(([h, n]) => `<p><span>${esc(h.name)}</span><em>${flame(n, 'mini')}${n}${h.freq.kind === 'weekly' ? ' wk' : ''}</em></p>`).join('') || '<small>Tick a habit today to start one.</small>'}</div>
+    ${gym ? `<button class="tcard tgym" data-tab="gym"><span class="tl">Gym today</span><b>${tt ? esc(tt.name) : 'Rest day'}</b>
+      <small>${tt ? `${tt.items.length} exercise${tt.items.length === 1 ? '' : 's'}` : 'Your split is in Gym'}</small><i>›</i></button>` : ''}
+  </aside>`;
+}
+// PC only: the sidebar's today box (what's left, the perfect-day streak); opens Today
+function navDay() {
+  const t = today(), s = L.dayScore(data, t), paused = L.isPaused(data, t), ps = L.perfectStreak(data, t);
+  const p = s.total ? s.done / s.total : 0, left = s.total - s.done;
+  return `<button class="ndb" data-tab="today"><span class="ndr" style="--p:${p};--rc:${p === 1 ? 'var(--accent)' : pctColor(p)}"><b>${paused ? '–' : `${s.done}/${s.total}`}</b></span>
+    <span><b>${paused ? 'Paused today' : !s.total ? 'Nothing planned' : left ? `${left} left today` : 'Day complete'}</b>
+    <small>${ps ? `${flame(ps, 'mini')}${ps} perfect day${ps === 1 ? '' : 's'} in a row` : esc(label(t))}</small></span></button>`;
 }
 
 // Health Connect daily totals as averages over the chosen range (only days that have a number)
@@ -1138,7 +1274,7 @@ function healthStats(days) {
       <div class="card"><b>${z == null ? '—' : sleepText(z)}</b><span>Sleep</span></div>
       <div class="card"><b>${c == null ? '—' : c.toLocaleString('en')}</b><span>Active kcal</span></div>${more}</div>`;
 }
-function renderStats() {
+function renderStats(side = '') {
   const t = today();
   const habits = data.habits.filter(h => !h.archived);
   const days = [];
@@ -1173,6 +1309,27 @@ function renderStats() {
   }
 
   const ms = L.monthStats(data, t.slice(0, 7), t);
+  // PC (2026-12-18): 4 numbers on top (the month review is the 4th), the habits table with bars | 12 weeks + `side` (your journey)
+  if (DESK.matches) {
+    const bar = p => p == null ? '—' : `<span class="sbar"><i style="width:${p}%;background:${pctColor(p / 100)}"></i></span><span class="spc">${p}%</span>`;
+    const trs = habits.map(h => {
+      const unit = h.freq.kind === 'weekly' ? ' wk' : '', s = L.streak(data, h, t);
+      return `<tr><td><button class="hlink" data-act="detail" data-id="${esc(h.id)}">${esc(h.name)}</button><div class="muted">${esc(freqText(h.freq))}</div></td>
+        <td class="st">${s ? flame(s) : ''}${s}${unit}</td><td>${L.bestStreak(data, h, t)}${unit}</td><td class="pc">${bar(L.percent(data, h, t, range))}</td></tr>`;
+    }).join('');
+    return `<div class="kpis">
+      <div class="kpi"><span>Completion</span><b>${pct(avg)}</b><div class="tbar"><i style="width:${avg || 0}%"></i></div><small>last ${range} days</small></div>
+      <div class="kpi"><span>Perfect days</span><b>${perfect}</b><small>every habit done · last ${range} days</small></div>
+      <div class="kpi"><span>Missed</span><b>${missed}</b><small>check-ins · last ${range} days</small></div>
+      <button class="kpi kmon" data-act="mreview"><span>${FULLMONTH[Number(t.slice(5, 7)) - 1]} review</span><b>${ms && ms.completion != null ? ms.completion + '%' : '—'}</b>
+        <small>${ms && ms.completion != null ? `so far · ${ms.perfect} perfect day${ms.perfect === 1 ? '' : 's'}` : 'See how your month is going'}</small><i>›</i></button>
+    </div>${healthStats(days)}
+    <div class="sdesk">
+      <section class="panel"><header class="ph">${infoH('Habits', 'Tap a habit for its full history. Streak counts scheduled days in a row (weeks for flexible habits). Paused and unscheduled days are skipped; today doesn\'t count against you until it\'s over.')}<span>last ${range} days</span></header>
+        ${habits.length ? `<table class="htab"><tr><th>Habit</th><th>Streak</th><th>Best</th><th>Done</th></tr>${trs}</table>` : '<p class="muted">No habits yet.</p>'}</section>
+      <div class="scol"><section class="panel"><header class="ph"><h2>Last 12 weeks</h2><span>${perfect12} perfect day${perfect12 === 1 ? '' : 's'}</span></header><div class="dots">${cells}</div></section>${side}</div>
+    </div>`;
+  }
   return `
     <button class="mrev" data-act="mreview">
       <span><b>${FULLMONTH[Number(t.slice(5, 7)) - 1]} review</b><em>${ms && ms.completion != null ? `${ms.completion}% so far · ${ms.perfect} perfect day${ms.perfect === 1 ? '' : 's'}` : 'See how your month is going'}</em></span>
@@ -1261,6 +1418,11 @@ function renderPlan() {
   const basics = [0, 1, 2].filter(i => !taken.has(SUGGEST[i][0].toLowerCase()));
   const idea = i => { const [name, note] = SUGGEST[i];
     return `<button class="prec" data-act="suggest" data-i="${i}" aria-label="Add ${esc(name)}"><i>+</i><span><b>${esc(name)}</b>${note ? `<small>${esc(note)}</small>` : ''}</span></button>`; };
+  const arch = archived.length ? `<h2>Archived (history kept)</h2>${archived.map(h => `<div class="row">
+      <span class="txt"><span class="name">${esc(h.name)}</span><span class="note">${esc(freqText(h.freq))}</span></span>
+      <button data-act="archive" data-id="${esc(h.id)}">Restore</button>
+      <button class="danger" data-act="delete" data-id="${esc(h.id)}">Delete</button></div>`).join('')}` : '';
+  if (DESK.matches && order.length) return planDesk(order, onDay, todayDow, gymId) + arch + (editing ? sheet() : recsOpen ? recsSheet() : '');
   return `
     <h1 class="title">Weekly plan</h1>
     ${order.length ? `<div class="plist">${order.map(row).join('')}</div>` : basics.length ? `<div class="pstart"><h2>Start with the basics</h2>
@@ -1269,11 +1431,33 @@ function renderPlan() {
       ${basics.length > 1 ? `<button class="btn" data-act="suggest3">Add all ${basics.length}</button>` : ''}</div>` : ''}
     <div class="padd"><button class="btn primary" data-act="new" data-col="any">+ Add habit</button>
       <button class="btn" data-act="recs">Show recommended</button></div>
-    ${archived.length ? `<h2>Archived (history kept)</h2>${archived.map(h => `<div class="row">
-      <span class="txt"><span class="name">${esc(h.name)}</span><span class="note">${esc(freqText(h.freq))}</span></span>
-      <button data-act="archive" data-id="${esc(h.id)}">Restore</button>
-      <button class="danger" data-act="delete" data-id="${esc(h.id)}">Delete</button></div>`).join('')}` : ''}
+    ${arch}
     ${editing ? sheet() : recsOpen ? recsSheet() : ''}`;
+}
+// PC Plan (2026-12-18, the user: make it look good on the wide screen): one table, habits x Mon-Sun. Same actions as the
+// phone list (pday toggles a day, edit, delete, add, recommended), so nothing new to handle.
+function planDesk(order, onDay, todayDow, gymId) {
+  const n = h => h.freq.kind === 'weekly' ? h.freq.times : WD.filter((d, i) => onDay(h, i)).length;
+  const week = order.reduce((s, h) => s + n(h), 0), now = i => i === todayDow ? ' now' : '';
+  const row = h => {
+    const flex = h.freq.kind === 'weekly', what = [flex ? 'Flexible' : freqText(h.freq), h.id === gymId ? 'from Gym' : '', h.note].filter(Boolean).join(' · ');
+    return `<div class="pt-r">
+      <button class="pt-name" data-act="edit" data-id="${esc(h.id)}"><b>${esc(h.name)}</b><small>${esc(what)}</small></button>
+      ${flex ? `<span class="pt-flex"><i>${h.freq.times}× per week · any days</i></span>` : WD.map((d, i) => `<span class="pt-c${now(i)}"><button class="pt-d${onDay(h, i) ? ' on' : ''}"
+        data-act="pday" data-id="${esc(h.id)}" data-d="${i}" aria-pressed="${onDay(h, i)}" aria-label="${esc(h.name)} on ${FULL[i]}">${onDay(h, i) ? CHECK : ''}</button></span>`).join('')}
+      <span class="pt-n">${n(h)}×</span>
+      <span class="pt-act"><button class="picon" data-act="edit" data-id="${esc(h.id)}" aria-label="Edit ${esc(h.name)}">${PENCIL}</button>
+        <button class="picon" data-act="delete" data-id="${esc(h.id)}" aria-label="Delete ${esc(h.name)}">${BIN}</button></span>
+    </div>`;
+  };
+  const fixed = order.filter(h => h.freq.kind !== 'weekly');
+  return `<div class="dhead"><div><h1 class="title">Weekly plan</h1><p class="dsub">${order.length} habit${order.length === 1 ? '' : 's'} · ${week} check-ins a week · tap a day to plan it</p></div>
+      <div class="dact"><button class="btn" data-act="recs">Show recommended</button><button class="btn primary" data-act="new" data-col="any">+ Add habit</button></div></div>
+    <div class="panel pt">
+      <div class="pt-r pt-head"><span>Habit</span>${WD.map((d, i) => `<b class="${now(i).trim()}">${d}</b>`).join('')}<span>Week</span><span></span></div>
+      ${order.map(row).join('')}
+      <div class="pt-r pt-foot"><span>Habits per day</span>${WD.map((d, i) => `<b class="${now(i).trim()}">${fixed.filter(h => onDay(h, i)).length}</b>`).join('')}<b>${week}</b><span></span></div>
+    </div>`;
 }
 
 // add / edit dialog. How often (the user's design): "Every day" switch; off → specific days (dots like Plan) OR any days,
@@ -1369,13 +1553,20 @@ function renderGym() {
     </div>`; };
   return `<h2>Gym</h2>
     ${draft ? '<button class="btn primary" data-act="g-start">Continue workout</button>' : ''}
-    <h3 class="gh">My split</h3>
+    ${DESK.matches ? '<div class="ggrid"><div>' : ''}<h3 class="gh">My split</h3>
     ${g.templates.length ? `<div class="gcards2">${g.templates.map(card).join('')}</div>` : '<p class="muted">No workouts planned yet.</p>'}
     <div class="glinks"><button class="btn link" data-act="g-tpl" data-id="new">+ New workout</button><button class="btn link" data-act="g-helper">Suggest a split</button></div>
-    <h3 class="gh">Recent</h3>
+    ${DESK.matches ? `</div><div>${gymWeek(g, t)}` : ''}<h3 class="gh">Recent</h3>
     ${recent.length ? `<ul class="list">${recent.map(w => `<li><button class="gt" data-act="g-past" data-id="${w.id}">
       <b>${label(w.day)}${w.tpl && tplName(w.tpl) ? ' · ' + esc(tplName(w.tpl)) : ''}</b>
-      <span class="muted">${w.items.length} exercise${w.items.length === 1 ? '' : 's'} · ${doneSets(w)} sets</span></button></li>`).join('')}</ul>` : '<p class="muted">No workouts yet.</p>'}`;
+      <span class="muted">${w.items.length} exercise${w.items.length === 1 ? '' : 's'} · ${doneSets(w)} sets</span></button></li>`).join('')}</ul>` : '<p class="muted">No workouts yet.</p>'}${DESK.matches ? '</div></div>' : ''}`;
+}
+// PC only: the Gym's right column starts with this week's workouts (done of planned) and the all-time count
+function gymWeek(g, t) {
+  const ws = L.weekStart(t), we = L.addDays(ws, 6), planned = g.templates.reduce((n, p) => n + p.days.length, 0);
+  const done = g.workouts.filter(w => w.done && w.day >= ws && w.day <= we).length, all = g.workouts.filter(w => w.done).length;
+  return `<h3 class="gh">This week</h3><div class="cards c2"><div class="card"><b>${done}/${planned}</b><span>Workouts done</span></div>
+    <div class="card"><b>${all}</b><span>All time</span></div></div>`;
 }
 // split helper: one screen per step (the user's flow), Back on every step after the first.
 // days (times a week + rest days) → split (up to 3 + "Choose for me"; days + time, Details for the rest) → mode (Suggest
@@ -1934,6 +2125,15 @@ function renderStatsPage() {
   const best = Math.max(0, ...data.habits.map(h => L.bestStreak(data, h, t)));
   const top = Math.max(best, L.perfectStreak(data, t));
   const hint = L.CONNECT && !ui.connectHint; // once: Connect behind the plug (shown until "Got it" or Connect is opened)
+  const since = started ? new Date(started + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const fl = `<div class="fchips">${TIERS.map((x, i) => `<span class="fchip tc${i} ${top >= Math.max(1, x.at) ? 'lit' : ''}" title="${x.at} days">${flame(Math.max(1, x.at), 'mini')}${x.name}</span>`).join('')}</div>`;
+  if (DESK.matches) return `<div class="dhead"><div><h1 class="title">Stats</h1><p class="dsub">${since ? `Since ${since} · ` : ''}${hs.length} active habit${hs.length === 1 ? '' : 's'}</p></div>
+      <div class="dact">${L.CONNECT ? `<button class="gearb" data-tab="connect" aria-label="Connect apps">${PLUG}</button>` : ''}
+        <div class="seg">${[7, 30, 90].map(n => `<button data-act="range" data-n="${n}" class="${n === range ? 'on' : ''}">${n} days</button>`).join('')}</div></div></div>
+    ${renderStats(`<section class="panel"><header class="ph"><h2>Your journey</h2><span>all time</span></header>
+      <div class="jgrid"><div><b>${checkins.toLocaleString('en')}</b><span>Check-ins</span></div><div><b>${best}</b><span>Longest streak</span></div>
+        <div><b>${perfect}</b><span>Perfect days</span></div><div><b>${hs.length}</b><span>Active habits</span></div></div>
+      <h3 class="ph3">Flames earned</h3>${fl}</section>`)}`;
   return `<div class="ptop"><h1 class="title">Stats</h1><div class="pbtns">
       ${L.CONNECT ? `<button class="gearb${hint ? ' pulse' : ''}" data-tab="connect" aria-label="Connect apps">${PLUG}</button>` : ''}
       <button class="gearb" data-tab="settings" aria-label="Settings">${GEAR}</button></div>
@@ -1951,6 +2151,8 @@ function renderStatsPage() {
 }
 const renderConnectPage = () => `<button class="btn link gback" data-tab="stats">‹ Stats</button>${renderConnect()}`;
 function renderSettingsPage() {
+  if (DESK.matches) return `<div class="dhead"><div><h1 class="title">Settings</h1><p class="dsub">${sync ? 'Saved on this device and synced to your account' : 'Saved on this device'}</p></div></div>${settingsDesk()}
+    <button class="helpr" data-act="help"><span class="gearb">${BUOY}</span><span><b>Help and feedback</b><small>Write to us, we reply</small></span><i>›</i></button>`;
   return `<button class="btn link gback" data-tab="stats">‹ Stats</button><h1 class="title">Settings</h1>${renderSettings()}
     <button class="helpr" data-act="help"><span class="gearb">${BUOY}</span><span><b>Help and feedback</b><small>Write to us, we reply</small></span><i>›</i></button>`;
 }
@@ -2216,6 +2418,35 @@ async function screenOn() {
   if (!st.granted) { scrOk = false; render(); return SCR().open(); } // comes back via visibilitychange → healthSync
   await healthSync(true);
 }
+// PC Settings (2026-12-18): the same settings and texts as the phone, as rows - text left, control right
+function settingsDesk() {
+  const r = (title, text, ctl) => `<div class="srow"><div><b>${title}</b>${text ? `<p>${text}</p>` : ''}</div>${ctl ? `<div class="sctl">${ctl}</div>` : ''}</div>`;
+  const bg = notifyOn() && healthOn() && bgSt && bgSt.available;
+  return `<section class="panel sset"><h2>Preferences</h2>
+      ${r('Sound', 'Little sounds when you tick things off.', seg('setsound', ui.sound === false ? 'off' : 'on', [['on', 'On'], ['off', 'Off']]))}
+      ${r('Effects', 'System: small animations always, big ones (confetti, rays) only if your device doesn\'t ask for reduced motion. Full: everything. Still: no animation. Saved per device.',
+        seg('setmotion', ui.motion || 'system', [['system', 'System'], ['full', 'Full'], ['still', 'Still']]))}
+      ${!canRemind() ? r('Notifications', 'This browser can\'t show notifications. On Android use Chrome and install OLYX to the home screen.', '')
+        : r('Notifications', `Reminders only while something is still left. Once your day is complete, they stop for that day (on all your synced devices).${remStatus ? `<br>${esc(remStatus)}` : ''}`,
+          seg('setrem', ui.reminder && ui.reminder.on ? 'on' : 'off', [['on', 'On'], ['off', 'Off']]))}
+      ${bg ? r('Background', bgSt.granted ? 'Connected habits tick in the background, even with OLYX closed.' : 'Let connected habits tick in the background.',
+        bgSt.granted ? '' : '<button class="btn" data-act="bg-on">Turn on</button>') : ''}
+    </section>
+    <section class="panel sset"><h2>Data</h2>
+      ${r('Backup', `Your data lives on this device${sync ? ' and in your account' : ' only'}. Last backup: ${data.lastExport ? label(data.lastExport) : 'never'}.
+        ${persisted === true ? 'Storage is persistent.' : persisted === false ? 'The browser may clear storage when space runs low — export regularly.' : ''}`,
+        '<button class="btn" data-act="export">Export backup (.json)</button><button class="btn" data-act="import">Import backup</button>')}
+      ${standalone() ? '' : installEvt ? r('App', 'Install OLYX on this device.', '<button class="btn primary" data-act="install">Install</button>')
+        : r('App', `${INSTALL_STEPS} On a computer use the install icon at the right of the address bar.`, '')}
+    </section>
+    <section class="panel sset"><h2>Account</h2>
+      ${sync ? r(`Signed in as ${esc(sync.email)}`, `Your habits sync to every device where you sign in.${syncStatus ? `<br>${esc(syncStatus)}` : ''}`,
+          '<button class="btn" data-act="syncnow">Sync now</button><button class="btn" data-act="signout">Sign out on this device</button>')
+        + r('Account data', '', '<button class="btn link" data-act="delacct">Delete my account data</button>')
+        : r('Sign in', `Sign in to back up your habits and use them on your phone and computer. <a href="privacy.html" class="plink">Privacy</a>${syncStatus ? `<br>${esc(syncStatus)}` : ''}`,
+          '<div id="gbtn" class="gbtn"></div>')}
+    </section>`;
+}
 function renderSettings() {
   return `
     <h2>Sound</h2>
@@ -2262,7 +2493,12 @@ function render() {
   }
   document.body.classList.toggle('locked', !!(editing || detail || review || gymSheet || ask || recsOpen || fb || appK));
   applyMotion();
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === (['settings', 'connect', 'diet'].includes(tab) ? 'stats' : tab)));
+  view.dataset.tab = tab;
+  document.querySelectorAll('nav > button').forEach(b => { // phone: Settings and Connect light up Stats (.sub); the PC sidebar has its own Settings
+    b.classList.toggle('on', b.dataset.tab === tab);
+    b.classList.toggle('sub', b.dataset.tab === 'stats' && ['settings', 'connect', 'diet'].includes(tab));
+  });
+  if (DESK.matches) document.getElementById('navday').innerHTML = navDay();
   const name = document.querySelector('#hform input[name=name]');
   if (name && !name.value && !document.querySelector('.quick')) name.focus();
 
