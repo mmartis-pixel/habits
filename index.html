@@ -840,18 +840,31 @@
     .panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; }
     .ph { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
     .ph h2, .ph .hi h2 { margin: 0; color: var(--text); font-size: 1rem; } .ph > span { color: var(--muted); font-size: .82rem; }
-    /* Plan: the first board again (the user's pick): Every day + Mon-Sun columns, today lit, flexible below */
-    main[data-tab=plan] .board { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin: 0; }
-    main[data-tab=plan] .col { padding: 12px 10px; }
-    main[data-tab=plan] .col header { padding: 2px 4px 8px; } main[data-tab=plan] .col header b { font-size: .95rem; }
-    main[data-tab=plan] .col.today { background: linear-gradient(180deg, rgb(var(--acc) / .09), var(--card) 45%); }
-    .pcard-w { position: relative; } .pcard-w .pcard { width: 100%; padding: 10px; } .pcard-w .pcard .name { overflow-wrap: break-word; }
-    .pcard .note { font-size: .78rem; color: var(--muted); }
-    .pbin { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; display: grid; place-items: center; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); opacity: 0; transition: opacity .15s; }
-    .pbin svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .pcard-w:hover .pbin, .pbin:focus-visible { opacity: 1; } .pbin:hover { color: #e8806f; }
-    main[data-tab=plan] h2 { margin: 28px 0 12px; } main[data-tab=plan] .flexlist { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-    main[data-tab=plan] .row { max-width: none; }
+    /* Plan (5th try, the user picked concept C "overview"): numbers + habits per day, habit tiles by group, recommended */
+    .pv-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.6fr); gap: 16px; margin-bottom: 28px; }
+    .pv-load { padding: 16px 20px; } .pv-cap { font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .pv-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; align-items: end; height: 84px; margin-top: 8px; }
+    .pv-bars div { display: grid; gap: 5px; justify-items: center; align-self: end; } .pv-bars i { width: 100%; border-radius: 6px 6px 3px 3px; background: rgb(var(--acc) / .35); }
+    .pv-bars span { font-size: .72rem; font-weight: 600; color: var(--muted); white-space: nowrap; } .pv-bars .now i { background: var(--accent); } .pv-bars .now span { color: var(--accent); }
+    .pv-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 26px; }
+    .pv-g h3, .pv-rec h3 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; font-size: 1rem; } .pv-g h3 span, .pv-rec h3 span { color: var(--muted); font-weight: 500; font-size: .85rem; }
+    .pv-grid { display: grid; grid-template-columns: repeat(var(--c), minmax(0, 1fr)); gap: 14px; }
+    .pv-tile { position: relative; display: grid; gap: 14px; padding: 16px 18px; }
+    .pv-h { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; text-align: left; color: var(--text); min-width: 0; }
+    .pv-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; background: hsl(var(--h) 35% 18%); color: hsl(var(--h) 70% 72%); }
+    .pv-t { flex: 1; min-width: 0; display: grid; } .pv-t b { font-weight: 600; } .pv-t small { color: var(--muted); font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pv-fl { display: flex; align-items: center; gap: 3px; font-weight: 700; font-size: .9rem; color: #f0b45a; }
+    .pv-act { position: absolute; top: 14px; right: 14px; display: flex; gap: 6px; opacity: 0; transition: opacity .15s; }
+    .pv-tile:hover .pv-act, .pv-act:focus-within { opacity: 1; } .pv-act .picon { width: 32px; height: 32px; background: var(--card); }
+    .pv-f { display: flex; align-items: center; justify-content: space-between; gap: 16px; } .pv-p { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+    .pv-wd { display: flex; gap: 6px; }
+    .pv-wd button { width: 24px; height: 24px; padding: 0; border-radius: 7px; display: grid; place-items: center; font-size: .62rem; font-weight: 700; background: var(--bg); color: #4a505c; border: 1px solid var(--line); }
+    .pv-wd button.on { background: rgb(var(--acc) / .16); color: var(--accent); border-color: transparent; } .pv-wd button.now { box-shadow: 0 0 0 1.5px var(--accent); } .pv-wd button:hover { border-color: rgb(var(--acc) / .6); }
+    .pv-prog { flex: 1; } .pv-prog small { color: var(--muted); font-size: .8rem; } .pv-prog .tbar { margin-top: 6px; }
+    .pv-ghost { min-height: 112px; border: 1px dashed #2f333c; border-radius: 18px; background: none; color: var(--muted); font-weight: 600; } .pv-ghost:hover { color: var(--text); border-color: var(--muted); }
+    .pv-rec h3 .btn { width: auto; margin: 0 0 0 auto; padding: 0; } .pv-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pv-chip { padding: 8px 14px; border-radius: 999px; border: 1px dashed var(--line); background: none; color: var(--muted); font-size: .88rem; } .pv-chip b { color: var(--text); font-weight: 600; } .pv-chip:hover { border-color: var(--accent); }
+    main[data-tab=plan] > h2 { margin: 28px 0 12px; } main[data-tab=plan] .row { max-width: none; }
     /* Stats: 4 numbers on top, habits table | 12 weeks + your journey */
     .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
     .kpi { position: relative; display: grid; gap: 4px; align-content: start; padding: 18px 20px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: var(--text); text-align: left; }
@@ -1430,25 +1443,54 @@ function renderPlan() {
     ${arch}
     ${editing ? sheet() : recsOpen ? recsSheet() : ''}`;
 }
-// PC Plan (2026-12-18, 4th try): the user wanted "our very first one" back - the board from 2026-11-21: one
-// column per weekday (today lit), each with its habits and "+ Add" (the add window starts on that day), flexible below.
-// Same actions as the phone list (edit, delete, add, recommended); a bin shows on hover.
+// PC Plan (2026-12-18, 5th try: of 3 new concepts the user picked C "overview"): numbers + habits per day on top, habit
+// tiles by group (every day / some days / flexible) with the week (click a day = plan / unplan it, like the phone dots),
+// streak and 30-day %, then recommended ideas. Click a tile = the edit window; edit / delete show on hover.
 function planDesk(order, onDay, todayDow, gymId) {
-  // the user (2026-12-18): no "Every day" column - every-day habits show in each day, so a day shows everything to do then
-  const cols = WD.map((d, i) => ({ key: i, title: d, today: i === todayDow, list: order.filter(h => h.freq.kind !== 'weekly' && onDay(h, i)) }));
-  const flex = order.filter(h => h.freq.kind === 'weekly');
-  const card = h => { const note = [h.freq.kind === 'weekly' ? `${h.freq.times}× per week` : '', h.id === gymId ? 'from Gym' : '', h.note].filter(Boolean).join(' · ');
-    return `<div class="pcard-w"><button class="pcard" data-act="edit" data-id="${esc(h.id)}" title="${esc([h.name, h.note].filter(Boolean).join(' — '))}">
-      <span class="name">${esc(h.name)}</span>${note ? `<span class="note">${esc(note)}</span>` : ''}</button>
-      <button class="pbin" data-act="delete" data-id="${esc(h.id)}" aria-label="Delete ${esc(h.name)}">${BIN}</button></div>`; };
-  return `<div class="dhead"><div><h1 class="title">Weekly plan</h1><p class="dsub">Each day shows everything to do that day. "+ Add" plans a new habit on that day.</p></div>
-      <div class="dact"><button class="btn" data-act="recs">Show recommended</button><button class="btn primary" data-act="new" data-col="any">+ Add habit</button></div></div>
-    <div class="board">${cols.map(c => `<section class="col${c.today ? ' today' : ''}">
-      <header><b>${c.title}</b><span>${c.list.length}</span>${c.today ? '<em>Today</em>' : ''}</header>
-      ${c.list.map(card).join('') || '<p class="muted empty-col">Nothing yet</p>'}
-      <button class="add" data-act="new" data-col="${c.key}">+ Add</button></section>`).join('')}</div>
-    <h2>Flexible — any days of the week</h2>
-    <div class="flexlist">${flex.map(card).join('')}<button class="add" data-act="new" data-col="flex">+ Add flexible habit (e.g. 3× per week)</button></div>`;
+  const t = today(), fixed = order.filter(h => h.freq.kind !== 'weekly');
+  const daily = order.filter(h => h.freq.kind === 'daily'), some = order.filter(h => h.freq.kind === 'days'), flex = order.filter(h => h.freq.kind === 'weekly');
+  const load = WD.map((d, i) => fixed.filter(h => onDay(h, i)).length), top = Math.max(1, ...load);
+  const week = load.reduce((a, b) => a + b, 0) + flex.reduce((a, h) => a + h.freq.times, 0);
+  const pcts = order.map(h => L.percent(data, h, t, 30)).filter(p => p != null), avg = pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null;
+  const hue = s => [...s].reduce((a, c) => a + c.charCodeAt(0) * 7, 0) % 360, pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const tile = h => {
+    const s = L.streak(data, h, t), p = L.percent(data, h, t, 30), wk = h.freq.kind === 'weekly', c = wk ? L.weekCount(data, h, t) : 0;
+    const sub = [wk ? `${h.freq.times}× a week` : freqText(h.freq), h.id === gymId ? 'from Gym' : '', h.note].filter(Boolean).join(' · ');
+    const foot = wk ? `<div class="pv-prog"><small>${c} of ${h.freq.times} this week</small><div class="tbar"><i style="width:${Math.min(100, Math.round(c / h.freq.times * 100))}%"></i></div></div>`
+      : `<div class="pv-wd">${WD.map((d, i) => `<button class="${onDay(h, i) ? 'on' : ''}${i === todayDow ? ' now' : ''}" data-act="pday" data-id="${esc(h.id)}" data-d="${i}"
+          aria-pressed="${onDay(h, i)}" aria-label="${esc(h.name)} on ${FULL[i]}">${d[0]}</button>`).join('')}</div>`;
+    return `<div class="panel pv-tile">
+      <button class="pv-h" data-act="edit" data-id="${esc(h.id)}"><span class="pv-ic" style="--h:${hue(h.name)}">${esc(([...h.name.trim()][0] || '?').toUpperCase())}</span>
+        <span class="pv-t"><b>${esc(h.name)}</b><small>${esc(sub)}</small></span>${s ? `<span class="pv-fl">${flame(s)}${s}${wk ? ' wk' : ''}</span>` : ''}</button>
+      <span class="pv-act"><button class="picon" data-act="edit" data-id="${esc(h.id)}" aria-label="Edit ${esc(h.name)}">${PENCIL}</button>
+        <button class="picon" data-act="delete" data-id="${esc(h.id)}" aria-label="Delete ${esc(h.name)}">${BIN}</button></span>
+      <div class="pv-f">${foot}<span class="pv-p">${p == null ? 'new' : p + '% · 30 d'}</span></div></div>`;
+  };
+  // groups side by side while they fit in 3 columns (e.g. 1 "some days" + flexible), else a row each; "+ New habit" ends the last one
+  const groups = [daily.length && ['Every day', pl(daily.length, 'habit'), daily], some.length && ['Some days', pl(some.length, 'habit'), some],
+    ['Flexible', 'any days of the week', flex]].filter(Boolean);
+  const rows = []; let row = [], used = 0;
+  groups.forEach(([title, sub, list], k) => {
+    const n = list.length + (k === groups.length - 1 ? 1 : 0), w = Math.min(3, n);
+    if (row.length && (used + w > 3 || n > 3)) { rows.push(row); row = []; used = 0; }
+    row.push(`<section class="pv-g" style="grid-column: span ${w}; --c: ${w}"><h3>${title}<span>${sub}</span></h3><div class="pv-grid">${list.map(tile).join('')}
+      ${k === groups.length - 1 ? '<button class="pv-ghost" data-act="new" data-col="any">+ New habit</button>' : ''}</div></section>`); used += w;
+    if (n >= 3) { rows.push(row); row = []; used = 0; }
+  });
+  if (row.length) rows.push(row);
+  const taken = new Set(data.habits.map(h => h.name.toLowerCase()));
+  const ideas = SUGGEST.map((s, i) => [s, i]).filter(([s]) => !taken.has(s[0].toLowerCase())).slice(0, 6);
+  return `<div class="dhead"><div><h1 class="title">Weekly plan</h1><p class="dsub">Your week at a glance. Click a habit to change it.</p></div>
+      <div class="dact"><button class="btn primary" data-act="new" data-col="any">+ New habit</button></div></div>
+    <div class="pv-top">
+      <div class="kpi"><span>Habits</span><b>${order.length}</b><small>${[daily.length && `${daily.length} every day`, some.length && `${some.length} some days`, flex.length && `${flex.length} flexible`].filter(Boolean).join(' · ')}</small></div>
+      <div class="kpi"><span>Check-ins a week</span><b>${week}</b><small>about ${Math.round(week / 7)} a day</small></div>
+      <div class="kpi"><span>Doing well</span><b>${avg == null ? '—' : avg + '%'}</b><small>last 30 days</small></div>
+      <div class="panel pv-load"><span class="pv-cap">Habits per day</span><div class="pv-bars">${load.map((n, i) => `<div class="${i === todayDow ? 'now' : ''}"><i style="height:${Math.max(4, Math.round(n / top * 56))}px"></i><span>${WD[i]} ${n}</span></div>`).join('')}</div></div>
+    </div>
+    ${rows.map(r => `<div class="pv-row">${r.join('')}</div>`).join('')}
+    ${ideas.length ? `<section class="pv-rec"><h3>Recommended<span>one click adds it</span><button class="btn link" data-act="recs">Show all ›</button></h3>
+      <div class="pv-chips">${ideas.map(([[n, note], i]) => `<button class="pv-chip" data-act="suggest" data-i="${i}">+ <b>${esc(n)}</b>${note ? ` · ${esc(note)}` : ''}</button>`).join('')}</div></section>` : ''}`;
 }
 
 // add / edit dialog. How often (the user's design): "Every day" switch; off → specific days (dots like Plan) OR any days,
@@ -1456,9 +1498,7 @@ function planDesk(order, onDay, todayDow, gymId) {
 let addCol = null; // kept for older callers; the dialog no longer depends on it
 function sheet() {
   const isNew = editing === 'new';
-  // PC board: '+ Add' in a day column starts on that day, in Flexible on 3x a week (the phone always passes 'any' = every day)
-  const nf = addCol === 'flex' ? { kind: 'weekly', times: 3 } : typeof addCol === 'number' ? { kind: 'days', days: [addCol] } : { kind: 'daily' };
-  const e = isNew ? { name: '', note: '', freq: nf } : data.habits.find(h => h.id === editing);
+  const e = isNew ? { name: '', note: '', freq: { kind: 'daily' } } : data.habits.find(h => h.id === editing);
   if (!e) return '';
   const f = e.freq, daily = f.kind === 'daily', days = f.kind === 'days' ? f.days : [], times = f.kind === 'weekly' ? f.times : 0;
   const title = isNew ? 'Add habit' : 'Edit habit';
