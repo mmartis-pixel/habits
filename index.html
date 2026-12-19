@@ -712,6 +712,9 @@
   .gcx-t { flex: 1; min-width: 0; display: grid; } .gcx-t b { font-weight: 600; font-size: .92rem; } .gcx-t small { font-size: .75rem; color: var(--muted); }
   .gcx i { flex: none; font-style: normal; font-size: .75rem; font-weight: 700; color: var(--accent); }
   .gcard-b .btn.link { width: auto; margin-top: 6px; padding: 6px 0; }
+  /* Edit workout: a real button, not a link (the user, 2026-12-19) */
+  .gcard-b .gedit { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 10px 0 2px; padding: 11px 16px; border: 1px solid rgb(var(--acc) / .5); background: rgb(var(--acc) / .12); color: var(--accent); font-weight: 700; }
+  .gcard-b .gedit svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .gstyle.off { opacity: .45; }
   .hstep { display: flex; align-items: center; gap: 18px; } .hstep b { min-width: 28px; text-align: center; font-size: 1.4rem; }
   .hstep button { width: 46px; height: 46px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 1.4rem; font-weight: 700; } .hstep button:disabled { opacity: .3; } .gback { width: auto; padding: 0; margin: 0 0 6px; }
@@ -862,7 +865,8 @@
     .pv-wd button { width: 24px; height: 24px; padding: 0; border-radius: 7px; display: grid; place-items: center; font-size: .62rem; font-weight: 700; background: var(--bg); color: #4a505c; border: 1px solid var(--line); }
     .pv-wd button.on { background: rgb(var(--acc) / .16); color: var(--accent); border-color: transparent; } .pv-wd button.now { box-shadow: 0 0 0 1.5px var(--accent); } .pv-wd button:hover { border-color: rgb(var(--acc) / .6); }
     .pv-prog { flex: 1; } .pv-prog small { color: var(--muted); font-size: .8rem; } .pv-prog .tbar { margin-top: 6px; }
-    .pv-ghost { min-height: 112px; border: 1px dashed #2f333c; border-radius: 18px; background: none; color: var(--muted); font-weight: 600; } .pv-ghost:hover { color: var(--text); border-color: var(--muted); }
+    .pv-ghost { min-height: 112px; border: 1px dashed #2f333c; border-radius: 18px; background: none; color: var(--muted); font-weight: 600; display: grid; place-content: center; gap: 4px; }
+    .pv-ghost small { font-size: .78rem; font-weight: 500; color: #5c626e; } .pv-ghost:hover { color: var(--text); border-color: var(--muted); }
     .pv-rec h3 .btn { width: auto; margin: 0 0 0 auto; padding: 0; } .pv-chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .pv-chip { padding: 8px 14px; border-radius: 999px; border: 1px dashed var(--line); background: none; color: var(--muted); font-size: .88rem; } .pv-chip b { color: var(--text); font-weight: 600; } .pv-chip:hover { border-color: var(--accent); }
     main[data-tab=plan] > h2 { margin: 28px 0 12px; } main[data-tab=plan] .row { max-width: none; }
@@ -1468,15 +1472,16 @@ function planDesk(order, onDay, todayDow, gymId) {
         <button class="picon" data-act="delete" data-id="${esc(h.id)}" aria-label="Delete ${esc(h.name)}">${BIN}</button></span>
       <div class="pv-f">${foot}<span class="pv-p">${p == null ? 'new' : p + '% · 30 d'}</span></div></div>`;
   };
-  // groups side by side while they fit in 3 columns (e.g. 1 "some days" + flexible), else a row each; "+ New habit" ends the last one
-  const groups = [daily.length && ['Every day', pl(daily.length, 'habit'), daily, 'daily'], some.length && ['Some days', pl(some.length, 'habit'), some, 'days'],
-    ['Flexible', 'any days of the week', flex, 'weekly']].filter(Boolean);
+  // groups side by side while they fit in 3 columns (e.g. 1 "some days" + flexible), else a row each; every group (even
+  // an empty one) ends in its own "+ New habit" tile that starts the habit in that group (the user, 2026-12-19)
+  const groups = [['Every day', pl(daily.length, 'habit'), daily, 'daily', 'any', 'Every day'], ['Some days', pl(some.length, 'habit'), some, 'days', 'days', 'Pick the days'],
+    ['Flexible', 'any days of the week', flex, 'weekly', 'flex', 'e.g. 3× a week']];
   const rows = []; let row = [], used = 0;
-  groups.forEach(([title, sub, list, kind], k) => {
-    const n = list.length + (k === groups.length - 1 ? 1 : 0), w = Math.min(3, n);
+  groups.forEach(([title, sub, list, kind, col, hint]) => {
+    const n = list.length + 1, w = Math.min(3, n);
     if (row.length && (used + w > 3 || n > 3)) { rows.push(row); row = []; used = 0; }
     row.push(`<section class="pv-g" style="grid-column: span ${w}; --c: ${w}"><h3><i class="pv-gd" style="--h:${GH[kind]}"></i>${title}<span>${sub}</span></h3><div class="pv-grid">${list.map(tile).join('')}
-      ${k === groups.length - 1 ? '<button class="pv-ghost" data-act="new" data-col="any">+ New habit</button>' : ''}</div></section>`); used += w;
+      <button class="pv-ghost" data-act="new" data-col="${col}"><b>+ New habit</b><small>${hint}</small></button></div></section>`); used += w;
     if (n >= 3) { rows.push(row); row = []; used = 0; }
   });
   if (row.length) rows.push(row);
@@ -1500,7 +1505,9 @@ function planDesk(order, onDay, todayDow, gymId) {
 let addCol = null; // kept for older callers; the dialog no longer depends on it
 function sheet() {
   const isNew = editing === 'new';
-  const e = isNew ? { name: '', note: '', freq: { kind: 'daily' } } : data.habits.find(h => h.id === editing);
+  // PC Plan: each group's "+ New habit" starts in that group (some days = today's weekday, flexible = 3x a week); the phone passes 'any' = every day
+  const nf = addCol === 'flex' ? { kind: 'weekly', times: 3 } : addCol === 'days' ? { kind: 'days', days: [L.dow(today())] } : { kind: 'daily' };
+  const e = isNew ? { name: '', note: '', freq: nf } : data.habits.find(h => h.id === editing);
   if (!e) return '';
   const f = e.freq, daily = f.kind === 'daily', days = f.kind === 'days' ? f.days : [], times = f.kind === 'weekly' ? f.times : 0;
   const title = isNew ? 'Add habit' : 'Edit habit';
@@ -1587,7 +1594,7 @@ function renderGym() {
       ${open ? `<div class="gcard-b">${p.items.length ? p.items.map((it, k) => `<button class="gcx${DESK.matches && it.ex === howId ? ' sel' : ''}" data-act="${DESK.matches ? 'g-how' : 'g-exo'}" data-id="${it.ex}">
           <span class="gcx-n">${k + 1}</span><span class="gcx-t"><b>${esc(exName(it.ex))}</b><small>${plan(it)}</small></span><i>How to ›</i></button>`).join('')
         : '<p class="muted">No exercises yet.</p>'}
-        <button class="btn link" data-act="g-tpl" data-id="${p.id}">Edit workout</button></div>` : ''}
+        <button class="btn gedit" data-act="g-tpl" data-id="${p.id}">${PENCIL}Edit workout</button></div>` : ''}
     </div>`; };
   return `<h2>Gym</h2>
     ${draft ? '<button class="btn primary" data-act="g-start">Continue workout</button>' : ''}
@@ -2098,11 +2105,11 @@ function exerciseInfo(s, panel) {
   const how = entry ? `<p class="muted gmus">${words(entry.muscles.main)}${entry.muscles.help.length ? ` · also ${words(entry.muscles.help)}` : ''}</p>
     <div class="gshow">${EX.muscleMapSvg(entry.muscles.main, entry.muscles.help)}${EX.animSvg(entry, `${name}, how it moves`)}</div>
     <ol class="gcues">${EX.stepsOf(entry).map(st => `<li>${esc(st.cap)}</li>`).join('')}</ol>` : '';
-  const video = `<a class="btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(name + ' proper form')}" target="_blank" rel="noopener">Watch video</a>`;
+
   const stats = id && hist.length ? `<div class="cards gcards"><div class="card"><b>${best === null ? '—' : best + ' kg'}</b><span>Heaviest</span></div>
       <div class="card"><b>${top ? `${top.kg} × ${top.reps}` : '—'}</b><span>Best set</span></div>
       <div class="card"><b>${hist.length}</b><span>Workouts</span></div></div>${kgChart(hist)}` : '';
-  return [name, `${how}${video}${stats}${entry ? `<p class="muted gcredit">${EX.CREDIT}</p>` : ''}
+  return [name, `${how}${stats}${entry ? `<p class="muted gcredit">${EX.CREDIT}</p>` : ''}
     ${id && !panel ? '<button class="btn link" data-act="g-exdel">Delete exercise</button>' : ''}`];
 }
 function pastAction(b) {
@@ -2476,7 +2483,7 @@ function settingsDesk() {
   const bg = notifyOn() && healthOn() && bgSt && bgSt.available;
   return `<section class="panel sset"><h2>Preferences</h2>
       ${r('Sound', 'Little sounds when you tick things off.', seg('setsound', ui.sound === false ? 'off' : 'on', [['on', 'On'], ['off', 'Off']]))}
-      ${r('Effects', 'System: small animations always, big ones (confetti, rays) only if your device doesn\'t ask for reduced motion. Full: everything. Still: no animation. Saved per device.',
+      ${r('Effects', 'System: all animations; only looping ones (rays, breathing flame) stop if your device asks for reduced motion. Full: everything. Still: no animation. Saved per device.',
         seg('setmotion', ui.motion || 'system', [['system', 'System'], ['full', 'Full'], ['still', 'Still']]))}
       ${!canRemind() ? r('Notifications', 'This browser can\'t show notifications. On Android use Chrome and install OLYX to the home screen.', '')
         : r('Notifications', `Reminders only while something is still left. Once your day is complete, they stop for that day (on all your synced devices).${remStatus ? `<br>${esc(remStatus)}` : ''}`,
@@ -2503,7 +2510,7 @@ function renderSettings() {
   return `
     <h2>Sound</h2>
     ${seg('setsound', ui.sound === false ? 'off' : 'on', [['on', 'On'], ['off', 'Off']])}
-    ${infoH('Effects', 'System: small animations always, big ones (confetti, rays) only if your device doesn\'t ask for reduced motion. Full: everything. Still: no animation. Saved per device.')}
+    ${infoH('Effects', 'System: all animations; only looping ones (rays, breathing flame) stop if your device asks for reduced motion. Full: everything. Still: no animation. Saved per device.')}
     ${seg('setmotion', ui.motion || 'system', [['system', 'System'], ['full', 'Full'], ['still', 'Still']])}
     ${!canRemind() ? '<h2>Notifications</h2><p class="muted">This browser can\'t show notifications. On Android use Chrome and install OLYX to the home screen.</p>' : `
       ${infoH('Notifications', 'Reminders only while something is still left. Once your day is complete, they stop for that day (on all your synced devices).')}
@@ -2581,7 +2588,7 @@ function once(key) {
   ui.cel.keys.push(key); saveUi();
   return true;
 }
-// Effects (Settings, per device): 'system' = big motion follows the OS setting, small effects always on;
+// Effects (Settings, per device): 'system' = everything except looping motion (rays, breathing flame), which follows the OS setting;
 // 'full' = everything; 'still' = no animation at all
 const calm = () => ui.motion === 'still' || (ui.motion !== 'full' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const still = () => ui.motion === 'still';
@@ -2628,11 +2635,12 @@ function tierCard({ n, name, unit }) {
 }
 // Day complete (2026-12-12, the user's pick, replaces the full-screen card): the logo dot pulls the ring to full (at
 // least half a lap) and fades out on arrival, the badge lights up from inside, the check settles in, a soft glow, then
-// "Perfect day · N in a row". About 2.3 s, tap to skip. Reduced motion / Still: just a toast.
+// "Perfect day · N in a row". About 2.3 s, tap to skip. Only Still turns it into a toast: the user's Windows asks for
+// reduced motion and they saw only "Perfect day" on the PC (2026-12-19) — never tie celebrations to the OS setting.
 function dayAnim({ ps, from, score, tierUp }) {
   Sfx.play('day');
   if (navigator.vibrate) navigator.vibrate([15, 60, 15, 60, 30]);
-  if (calm()) { toast('Perfect day', ps > 1 ? `${ps} in a row` : ''); return nextCelebration(); }
+  if (still()) { toast('Perfect day', ps > 1 ? `${ps} in a row` : ''); return nextCelebration(); }
   const C = 2 * Math.PI * 62, s0 = Math.min(from || 0, .5) * 360, tc = tierOf(ps), G = a => `rgb(111 212 174 / ${a})`;
   const el = document.createElement('div');
   el.className = `dov tc${tc}`;
@@ -2703,9 +2711,9 @@ function toast(title, sub = '', icon = '') {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
 }
-// radial burst of confetti + sparks from the card's centre (skipped with reduced motion)
+// radial burst of confetti + sparks from the card's centre (off only in Still; one-off, so it ignores the OS setting)
 function burst(colors, count) {
-  if (calm()) return;
+  if (still()) return;
   const c = document.createElement('canvas');
   c.id = 'confetti';
   const dpr = devicePixelRatio || 1, W = innerWidth, H = innerHeight;
