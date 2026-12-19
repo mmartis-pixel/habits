@@ -3062,6 +3062,7 @@ function scheduleLocal() { if (!NATIVE) return; clearTimeout(localTimer); localT
 const RM = () => Capacitor.Plugins.Remind;
 async function scheduleLocalNow() {
   clearTimeout(localTimer); localTimer = null;
+  try { await RM().widget({ days: widgetDays() }); } catch (e) {} // home-screen widgets, also with reminders off
   try {
     const pending = (await LN().getPending()).notifications || []; // left by app versions before 2.37
     if (pending.length) await LN().cancel({ notifications: pending.map(n => ({ id: n.id })) });
@@ -3074,6 +3075,38 @@ async function scheduleLocalNow() {
       names: Object.fromEntries(APPS.filter(a => a.pkg).map(a => [a.pkg, a.n])) });
   } catch (e) {} // next save tries again
 }
+// ---- Android home-screen widgets (olyx-app Widget.kt): Day ring (2×2) and Week (4×2). Today and the next 7 days as they'd
+// look with nothing more ticked; the widget shows the last day whose 04:00 has passed, so it rolls over with the app closed.
+// The perfect-day streak is grey until the day is complete, then lit (and counts today).
+const hslHex = c => {
+  const [h, s, l] = c.match(/[\d.]+/g).map(Number), a = s / 100 * Math.min(l / 100, 1 - l / 100);
+  const f = n => { const k = (n + h / 30) % 12; return Math.round((l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255).toString(16).padStart(2, '0'); };
+  return '#' + f(0) + f(8) + f(4);
+};
+function widgetDays() {
+  const t = today(), first = data.habits.map(h => h.created).filter(Boolean).sort()[0] || t;
+  return [0, 1, 2, 3, 4, 5, 6, 7].map(i => {
+    const k = L.addDays(t, i), s = L.dayScore(data, k), paused = L.isPaused(data, k), p = s.total ? s.done / s.total : 0;
+    const ps = L.perfectStreak(data, k), tier = tierOf(ps), ws = L.weekStart(k);
+    const week = [0, 1, 2, 3, 4, 5, 6].map(j => {
+      const d = L.addDays(ws, j);
+      if (d > k) return { s: 'f' };
+      if (d < first || L.isPaused(data, d)) return { s: 'n' };
+      const x = L.dayScore(data, d), q = x.total ? x.done / x.total : 0;
+      return q === 1 ? { s: 'd' } : q > 0 ? { s: 'p', p: q, c: hslHex(pctColor(q)) } : { s: 'e' };
+    });
+    const wk = [0, 1, 2, 3, 4, 5, 6].map(j => L.addDays(ws, j)).filter(d => d <= k && !L.isPaused(data, d)).map(d => L.dayScore(data, d));
+    const wd = wk.reduce((n, x) => n + x.done, 0), wt = wk.reduce((n, x) => n + x.total, 0);
+    return { at: +new Date(k + 'T04:00'), done: s.done, total: s.total, paused, full: !paused && s.total > 0 && s.done === s.total,
+      ps, rc: hslHex(pctColor(p)), wp: wt ? Math.round(wd / wt * 100) : -1, week, now: L.dow(k),
+      fl: [...document.querySelectorAll(`#fl${tier} stop`)].map(x => [+x.getAttribute('offset'), x.getAttribute('stop-color')]), core: CORE[tier] };
+  });
+}
+// a widget tap opens olyx://today: straight to Today
+if (NATIVE) Capacitor.Plugins.App.addListener('appUrlOpen', e => {
+  if (!String(e.url).startsWith('olyx://today')) return;
+  editing = detail = review = gymSheet = null; recsOpen = false; tab = 'today'; viewDay = today(); render();
+});
 // Health Connect's "read in the background" (Android 14+ / recent Health Connect): asked once, also in Settings
 let bgSt = null; // { available, granted }
 async function bgCheck(offer) {
@@ -3516,9 +3549,11 @@ document.addEventListener('visibilitychange', () => {
   safeRender();
   syncNow();
   healthSync();
+  scheduleLocal(); // Android: reminders + home-screen widgets fresh on every return
 });
 window.addEventListener('online', () => syncNow());
 healthSync(); // Health Connect: today's steps / sleep on every open
+scheduleLocal(); // Android: reminders + widgets on every open, even with nothing saved
 
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(ok => { persisted = ok; if (tab === 'settings') render(); });
 if ('serviceWorker' in navigator && !NATIVE) { // the app ships its files inside; updates come as new app versions
