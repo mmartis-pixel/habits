@@ -71,6 +71,11 @@
   .pbtns { display: flex; gap: 8px; }
   /* Stats: journey numbers, flames; Settings: help row */
   .fchips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .prof { display: flex; align-items: center; gap: 14px; margin: 4px 0 12px; padding: 16px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); }
+  .prof .av { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: rgba(111,212,174,.12); border: 2px solid rgba(111,212,174,.45); color: var(--accent); font-size: 1.35rem; font-weight: 700; }
+  .prof .av svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .prof > div { flex: 1; min-width: 0; } .prof b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .prof small { color: var(--muted); }
+  .prows { margin-top: 28px; display: grid; gap: 10px; } .prows .helpr { margin-top: 0; }
   .fchip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px 4px 6px; border-radius: 999px; font-size: .8rem; font-weight: 600; border: 1px solid var(--line); color: var(--muted); }
   .fchip.lit { color: var(--tc); border-color: color-mix(in srgb, var(--tc) 40%, transparent); background: color-mix(in srgb, var(--tc) 10%, transparent); }
   .fchip:not(.lit) .flame { filter: grayscale(1) !important; opacity: .45; animation: none !important; } /* not earned: steady grey (the tier shimmer used to flash colour) */
@@ -816,7 +821,7 @@
     nav > button.on, nav > button.main.on { background: rgb(var(--acc) / .1); color: var(--accent); }
     nav > button.sub { color: var(--muted); }
     .ni { display: grid; } .ni svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-    .nset { display: flex; }
+    .nset { display: flex; } nav .nph { display: none; }
     .nday { display: block; margin-top: auto; margin-bottom: 8px; }
     .ndb { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); text-align: left; }
     .ndb:hover { border-color: #313641; }
@@ -959,6 +964,7 @@ document.querySelector('#splash .sp-comet').innerHTML = orbitRing();
   <button data-tab="gym"><span class="ni dk"><svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg></span>Gym</button>
   <button data-tab="today" class="main"><span class="ni dk"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg></span>Today</button>
   <button data-tab="stats"><span class="ni dk"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Stats</button>
+  <button data-tab="profile" class="nph">Profile</button>
   <div class="nday dk" id="navday"></div>
   <button data-tab="settings" class="nset dk"><span class="ni"><svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></span>Settings</button>
 </nav>
@@ -2196,11 +2202,26 @@ function renderStatsPage() {
       <div class="jgrid"><div><b>${checkins.toLocaleString('en')}</b><span>Check-ins</span></div><div><b>${best}</b><span>Longest streak</span></div>
         <div><b>${perfect}</b><span>Perfect days</span></div><div><b>${hs.length}</b><span>Active habits</span></div></div>
       <h3 class="ph3">Flames earned</h3>${fl}</section>`)}`;
-  return `<div class="ptop"><h1 class="title">Stats</h1><div class="pbtns">
-      ${L.CONNECT ? `<button class="gearb${hint ? ' pulse' : ''}" data-tab="connect" aria-label="Connect apps">${PLUG}</button>` : ''}
-      <button class="gearb" data-tab="settings" aria-label="Settings">${GEAR}</button></div>
+  return `<div class="ptop"><h1 class="title">Stats</h1>
+      ${L.CONNECT ? `<div class="pbtns"><button class="gearb${hint ? ' pulse' : ''}" data-tab="connect" aria-label="Connect apps">${PLUG}</button></div>` : ''}
       ${hint ? `<div class="chint" role="status"><b>Connect your apps</b><p>Garmin, Polar, Strava and Screen time live here now. Connect one and your habits tick themselves.</p><button class="btn primary" data-act="chint">Got it</button></div>` : ''}</div>
-    ${renderStats()}
+    ${renderStats()}`;
+}
+// Profile tab (back 2026-12-19: the user wanted 5 tabs so Today sits in the middle): account, journey, flames, Settings,
+// Help. Phone only: the PC sidebar keeps Stats (with the journey) and Settings, so 'profile' there shows Stats.
+const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+function renderProfilePage() {
+  if (DESK.matches) return renderStatsPage();
+  const t = today(), hs = data.habits.filter(h => !h.archived);
+  const started = data.habits.map(h => h.created).filter(Boolean).sort()[0];
+  const checkins = Object.values(data.log || {}).reduce((n, ids) => n + ids.length, 0);
+  const perfect = Object.keys(data.log || {}).filter(k => k <= t && L.isPerfect(data, k)).length;
+  const best = Math.max(0, ...data.habits.map(h => L.bestStreak(data, h, t)));
+  const top = Math.max(best, L.perfectStreak(data, t));
+  return `<h1 class="title">Profile</h1>
+    <div class="prof"><span class="av">${sync ? esc((sync.email || '?')[0].toUpperCase()) : PERSON}</span>
+      <div><b>${sync ? esc(sync.email) : 'Not signed in'}</b><small>${sync ? `Synced to your account${syncStatus ? ` · ${esc(syncStatus)}` : ''}` : 'Sign in to back up and use OLYX on every device'}</small></div></div>
+    ${sync ? '' : `<div id="gbtn" class="gbtn"></div>${syncStatus ? `<p class="muted">${esc(syncStatus)}</p>` : ''}`}
     <h2>Your journey${started ? ` <span class="muted">· since ${new Date(started + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>` : ''}</h2>
     <div class="cards c2">
       <div class="card"><b>${checkins.toLocaleString('en')}</b><span>Check-ins</span></div>
@@ -2209,14 +2230,15 @@ function renderStatsPage() {
       <div class="card"><b>${hs.length}</b><span>Active habits</span></div>
     </div>
     <h2>Flames earned</h2>
-    <div class="fchips">${TIERS.map((x, i) => `<span class="fchip tc${i} ${top >= Math.max(1, x.at) ? 'lit' : ''}" title="${x.at} days">${flame(Math.max(1, x.at), 'mini')}${x.name}</span>`).join('')}</div>`;
+    <div class="fchips">${TIERS.map((x, i) => `<span class="fchip tc${i} ${top >= Math.max(1, x.at) ? 'lit' : ''}" title="${x.at} days">${flame(Math.max(1, x.at), 'mini')}${x.name}</span>`).join('')}</div>
+    <div class="prows"><button class="helpr" data-tab="settings"><span class="gearb">${GEAR}</span><span><b>Settings</b><small>Sound, reminders, backup, account</small></span><i>›</i></button>
+    <button class="helpr" data-act="help"><span class="gearb">${BUOY}</span><span><b>Help and feedback</b><small>Write to us, we reply</small></span><i>›</i></button></div>`;
 }
 const renderConnectPage = () => `<button class="btn link gback" data-tab="stats">‹ Stats</button>${renderConnect()}`;
 function renderSettingsPage() {
   if (DESK.matches) return `<div class="dhead"><div><h1 class="title">Settings</h1><p class="dsub">${sync ? 'Saved on this device and synced to your account' : 'Saved on this device'}</p></div></div>${settingsDesk()}
     <button class="helpr" data-act="help"><span class="gearb">${BUOY}</span><span><b>Help and feedback</b><small>Write to us, we reply</small></span><i>›</i></button>`;
-  return `<button class="btn link gback" data-tab="stats">‹ Stats</button><h1 class="title">Settings</h1>${renderSettings()}
-    <button class="helpr" data-act="help"><span class="gearb">${BUOY}</span><span><b>Help and feedback</b><small>Write to us, we reply</small></span><i>›</i></button>`;
+  return `<button class="btn link gback" data-tab="profile">‹ Profile</button><h1 class="title">Settings</h1>${renderSettings()}`;
 }
 // Connect (the user's design, 2026-12-13): one row per app, each with its own Connect; the words never say "Health
 // Connect". direct = through our server (OAuth, needs the OLYX account, works on the web too), but only once its keys are
@@ -2545,7 +2567,7 @@ function render() {
   document.body.classList.toggle('onboarding', !!onboard);
   if (onboard) { view.innerHTML = renderOnboard(); applyMotion(); mountGoogle(); return; }
   const oldSheet = view.querySelector('.sheet'), sheetKey = oldSheet && oldSheet.getAttribute('aria-label'), sheetTop = oldSheet ? oldSheet.scrollTop : 0;
-  view.innerHTML = { today: renderToday, plan: renderPlan, gym: renderGym, connect: renderConnectPage, diet: renderConnectPage, stats: renderStatsPage, settings: renderSettingsPage }[tab]()
+  view.innerHTML = { today: renderToday, plan: renderPlan, gym: renderGym, connect: renderConnectPage, diet: renderConnectPage, stats: renderStatsPage, profile: renderProfilePage, settings: renderSettingsPage }[tab]()
     + (detail ? detailSheet() : review ? reviewSheet() : gymSheet ? gymSheetHtml() : ask ? askModal() : fb ? feedbackSheet() : appK ? appSheet() : '');
   view.classList.toggle('wide', tab === 'plan'); view.classList.toggle('gymv', tab === 'gym');
   const newSheet = view.querySelector('.sheet');
@@ -2556,9 +2578,9 @@ function render() {
   document.body.classList.toggle('locked', !!(editing || detail || review || gymSheet || ask || recsOpen || fb || appK));
   applyMotion();
   view.dataset.tab = tab;
-  document.querySelectorAll('nav > button').forEach(b => { // phone: Settings and Connect light up Stats (.sub); the PC sidebar has its own Settings
+  document.querySelectorAll('nav > button').forEach(b => { // phone: Settings lights up Profile, Connect lights up Stats (.sub); the PC sidebar has its own Settings
     b.classList.toggle('on', b.dataset.tab === tab);
-    b.classList.toggle('sub', b.dataset.tab === 'stats' && ['settings', 'connect', 'diet'].includes(tab));
+    b.classList.toggle('sub', b.dataset.tab === 'stats' && ['connect', 'diet'].includes(tab) || b.dataset.tab === 'profile' && tab === 'settings');
   });
   if (DESK.matches) document.getElementById('navday').innerHTML = navDay();
   const name = document.querySelector('#hform input[name=name]');
