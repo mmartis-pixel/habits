@@ -436,8 +436,13 @@
   .fswitch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--text); transition: transform .15s; }
   .fswitch input:checked + i { background: var(--accent); } .fswitch input:checked + i::after { transform: translateX(18px); }
   .fswitch input:focus-visible + i { outline: 2px solid var(--text); outline-offset: 2px; }
-  .frem { display: flex; align-items: center; gap: 12px; } .frem[hidden] { display: none; }
-  .frem input { font-size: 1rem; color-scheme: dark; } .frem small { color: var(--muted); font-size: .85rem; }
+  .hrems { margin: 10px 0 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); max-width: 560px; }
+  .hrem { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 14px; border-top: 1px solid var(--line); }
+  .hrem:first-child { border-top: 0; }
+  .hrem > span { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hrem input[type=time] { width: auto; padding: 6px 10px; font-size: .95rem; color-scheme: dark; }
+  .hrem .fswitch { padding: 0; border: 0; background: none; }
+  .hremh { margin: 14px 0 0; }
   .fsec { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; transition: opacity .15s; } .fsec:disabled { opacity: .35; }
   .fpart > p { margin: 4px 0 8px; font-size: .85rem; font-weight: 600; color: var(--muted); } .fpart.off { opacity: .45; }
   .fdays, .ftimes { display: flex; justify-content: space-between; gap: 6px; }
@@ -852,7 +857,7 @@
     nav > button.on, nav > button.main.on { background: rgb(var(--acc) / .1); color: var(--accent); }
     nav > button.sub { color: var(--muted); }
     .ni { display: grid; } .ni svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-    .nset { display: flex; } nav .nph { display: none; }
+    .nset { display: flex; }
     .nday { display: block; margin-top: auto; margin-bottom: 8px; }
     .ndb { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); text-align: left; }
     .ndb:hover { border-color: #313641; }
@@ -995,7 +1000,7 @@ document.querySelector('#splash .sp-comet').innerHTML = orbitRing();
   <button data-tab="gym"><span class="ni dk"><svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg></span>Gym</button>
   <button data-tab="today" class="main"><span class="ni dk"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg></span>Today</button>
   <button data-tab="stats"><span class="ni dk"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Stats</button>
-  <button data-tab="profile" class="nph">Profile</button>
+  <button data-tab="profile" class="nph"><span class="ni dk"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Profile</button>
   <div class="nday dk" id="navday"></div>
   <button data-tab="settings" class="nset dk"><span class="ni"><svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></span>Settings</button>
 </nav>
@@ -1082,7 +1087,7 @@ function snapshot() {
 }
 function save() { L.changed(data); persist(); scheduleSync(); }
 // re-render, but never wipe a half-filled habit form
-const safeRender = () => { if (!editing) render(); };
+const safeRender = () => { if (!editing && !(document.activeElement && document.activeElement.matches('input, textarea, select'))) render(); };
 
 // ---- Account sync: "Continue with Google" → our server (worker olyx-reminders, D1). Data stays local-first;
 // the account copy is merged on each device (L.merge), pushes carry the rev they pulled (409 = pull + merge again).
@@ -1190,6 +1195,7 @@ async function signIn(credential) {
       const useAccount = await new Promise(res => { signinChoice = res; ask = 'signin'; render(); });
       if (useAccount) { data = acct; persist(); }
     }
+    if (acct && data !== acct) { data = L.foldInto(data, acct); persist(); } // a habit this device made with an account habit's name joins it
     await syncNow(); // this device's habits + the account's habits, merged
     if (onboard) finishOnboarding();
     if (wasEmpty && data.habits.length) tab = 'today'; // new device: straight to the synced habits
@@ -1585,9 +1591,8 @@ function sheet() {
         <div class="fpart${days.length ? ' off' : ''}" data-part="times"><p>Any days, times per week</p>
           <div class="ftimes">${[1, 2, 3, 4, 5, 6].map(n => `<label class="ftime"><input type="radio" name="times" value="${n}" ${times === n ? 'checked' : ''}><span>${n}×</span></label>`).join('')}</div></div>
       </fieldset>
-      ${canRemind() ? `<label class="fswitch"><span>Remind me</span><input type="checkbox" name="remind" role="switch" ${e.remind ? 'checked' : ''}><i></i></label>
-      <div class="frem"${e.remind ? '' : ' hidden'}><input type="time" name="at" value="${esc(e.remind || '08:00')}" aria-label="Reminder time"><small>Only if it isn't ticked yet</small></div>` : ''}
       <div class="btns"><button class="btn primary" type="submit">${isNew ? 'Add habit' : 'Save'}</button><button class="btn" type="button" data-act="cancel">Cancel</button></div>
+      ${isNew ? '' : (dup => dup ? `<button class="btn link" type="button" data-act="mergeinto" data-id="${esc(e.id)}" data-to="${esc(dup.id)}">Merge into ${esc(dup.name)} (moves its ticks there)</button>` : '')(L.duplicateOf(data, e.id))}
       ${isNew ? '' : `<button class="btn link" type="button" data-act="archive" data-id="${esc(e.id)}">Archive (keeps the history, hides the habit)</button>`}
     </form>`;
 }
@@ -2261,7 +2266,6 @@ function renderStatsPage() {
 // Help. Phone only: the PC sidebar keeps Stats (with the journey) and Settings, so 'profile' there shows Stats.
 const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
 function renderProfilePage() {
-  if (DESK.matches) return renderStatsPage();
   const t = today(), hs = data.habits.filter(h => !h.archived);
   const started = data.habits.map(h => h.created).filter(Boolean).sort()[0];
   const checkins = Object.values(data.log || {}).reduce((n, ids) => n + ids.length, 0);
@@ -2552,6 +2556,14 @@ async function screenOn() {
   if (!st.granted) { scrOk = false; render(); return SCR().open(); } // comes back via visibilitychange → healthSync
   await healthSync(true);
 }
+// own reminder per habit (h.remind "HH:MM"): one row per live habit, a switch and, when on, the time
+const REM_TEXT = "An extra reminder for a habit at your own time, only if it isn't ticked yet.";
+function habitRems() {
+  const hs = data.habits.filter(h => !h.archived);
+  return hs.length ? `<div class="hrems">${hs.map(h => `<div class="hrem"><span>${esc(h.name)}</span>
+    ${h.remind ? `<input type="time" data-remt="${esc(h.id)}" value="${esc(h.remind)}" aria-label="Reminder time for ${esc(h.name)}">` : ''}
+    <label class="fswitch"><input type="checkbox" data-remh="${esc(h.id)}" role="switch" ${h.remind ? 'checked' : ''} aria-label="Remind me: ${esc(h.name)}"><i></i></label></div>`).join('')}</div>` : '';
+}
 // PC Settings (2026-12-18): the same settings and texts as the phone, as rows - text left, control right
 function settingsDesk() {
   const r = (title, text, ctl) => `<div class="srow"><div><b>${title}</b>${text ? `<p>${text}</p>` : ''}</div>${ctl ? `<div class="sctl">${ctl}</div>` : ''}</div>`;
@@ -2563,6 +2575,7 @@ function settingsDesk() {
       ${!canRemind() ? r('Notifications', 'This browser can\'t show notifications. On Android use Chrome and install OLYX to the home screen.', '')
         : r('Notifications', `Reminders only while something is still left. Once your day is complete, they stop for that day (on all your synced devices).${remStatus ? `<br>${esc(remStatus)}` : ''}`,
           seg('setrem', ui.reminder && ui.reminder.on ? 'on' : 'off', [['on', 'On'], ['off', 'Off']]))}
+      ${canRemind() && notifyOn() ? r('Habit reminders', REM_TEXT, '') + habitRems() : ''}
       ${bg ? r('Background', bgSt.granted ? 'Connected habits tick in the background, even with OLYX closed.' : 'Let connected habits tick in the background.',
         bgSt.granted ? '' : '<button class="btn" data-act="bg-on">Turn on</button>') : ''}
     </section>
@@ -2591,6 +2604,7 @@ function renderSettings() {
       ${infoH('Notifications', 'Reminders only while something is still left. Once your day is complete, they stop for that day (on all your synced devices).')}
       ${seg('setrem', ui.reminder && ui.reminder.on ? 'on' : 'off', [['on', 'On'], ['off', 'Off']])}
       ${remStatus ? `<p class="muted">${esc(remStatus)}</p>` : ''}
+      ${notifyOn() ? `<p class="muted hremh">${REM_TEXT}</p>${habitRems()}` : ''}
       ${notifyOn() && healthOn() && bgSt && bgSt.available ? (bgSt.granted ? '<p class="muted">Connected habits tick in the background, even with OLYX closed.</p>'
         : '<button class="btn" data-act="bg-on">Tick connected habits in the background</button>') : ''}`}
     ${standalone() ? '' : `<h2>App</h2>${installEvt
@@ -3596,6 +3610,10 @@ document.addEventListener('click', ev => {
     case 'cancel': editing = null; break;
     case 'up': move(id, -1); save(); break;
     case 'down': move(id, 1); save(); break;
+    case 'mergeinto': { const to = data.habits.find(x => x.id === b.dataset.to);
+      if (h && to) confirmThen({ title: `Merge ${h.name} into ${to.name}?`, text: `Its ticks move to ${to.name} and ${h.name} is removed.`, yes: 'Merge' },
+        () => { if (L.mergeHabit(data, h.id, to.id)) { if (editing === id) editing = null; save(); toast('Merged', `${h.name} is now part of ${to.name}`); } });
+      return; }
     case 'archive': if (h) { h.archived = !h.archived; h.updated = Date.now(); if (editing === id) editing = null; save(); Sfx.play('soft'); } break;
     case 'export': exportData(); break;
     case 'import': document.getElementById('importFile').click(); return;
@@ -3622,12 +3640,10 @@ document.addEventListener('submit', ev => {
   let freq = f.get('everyday') ? { kind: 'daily' } : days.length ? { kind: 'days', days } : times ? { kind: 'weekly', times } : null;
   if (!freq) return alert('Pick the days, or how many times a week.');
   if (freq.kind === 'days' && freq.days.length === 7) freq = { kind: 'daily' };
-  const note = String(f.get('note')).trim(), at = String(f.get('at') || '');
-  const remind = f.get('remind') && /^\d\d:\d\d$/.test(at) ? at : undefined; // own reminder: logic.js reminderPlan / habitReminder
+  const note = String(f.get('note')).trim();
   const updated = Date.now();
-  if (editing === 'new') { data.habits.push({ id: L.newId(), name, note, type: 'check', freq, created: today(), archived: false, updated, remind }); offerGym(name); }
-  else Object.assign(data.habits.find(h => h.id === editing), { name, note, freq, updated, remind });
-  if (remind && !notifyOn()) enableReminder(); // a reminder needs notifications
+  if (editing === 'new') { data.habits.push({ id: L.newId(), name, note, type: 'check', freq, created: today(), archived: false, updated }); offerGym(name); }
+  else Object.assign(data.habits.find(h => h.id === editing), { name, note, freq, updated }); // own reminder time: Settings → Notifications
   Sfx.play(editing === 'new' ? 'pop' : 'soft');
   editing = null;
   save();
@@ -3656,11 +3672,17 @@ document.addEventListener('keydown', ev => {
 
 // How often: "Every day" greys out the rest; picking days greys out "times per week" and the other way round
 document.addEventListener('change', ev => {
-  const t = ev.target, form = t.form;
+  const t = ev.target, form = t.form, rid = t.dataset && (t.dataset.remh || t.dataset.remt);
+  if (rid) { // Settings → habit reminders
+    const h = data.habits.find(x => x.id === rid);
+    if (!h) return;
+    const at = t.dataset.remh ? (t.checked ? h.remind || '08:00' : '') : /^\d\d:\d\d$/.test(t.value) ? t.value : h.remind;
+    if (at) h.remind = at; else delete h.remind;
+    h.updated = Date.now(); save(); Sfx.play('soft'); return render();
+  }
   if (!form || form.id !== 'hform') return;
   const part = p => form.querySelector(`[data-part="${p}"]`);
   if (t.name === 'everyday') form.querySelector('.fsec').disabled = t.checked;
-  if (t.name === 'remind') form.querySelector('.frem').hidden = !t.checked;
   if (t.name === 'day') {
     const any = [...form.querySelectorAll('input[name=day]')].some(x => x.checked);
     if (any) form.querySelectorAll('input[name=times]').forEach(x => { x.checked = false; });
@@ -3697,6 +3719,11 @@ document.addEventListener('visibilitychange', () => {
   scheduleLocal(); // Android: reminders + home-screen widgets fresh on every return
 });
 window.addEventListener('online', () => syncNow());
+// another device's ticks show up without a reload: pull every 30 s while OLYX is on screen, on window focus and on app resume
+// ponytail: plain polling (~120 pulls/hour per open screen); with many users switch to a tiny rev check or a push channel
+setInterval(() => { if (sync && !document.hidden) syncNow(); }, 30e3);
+window.addEventListener('focus', () => syncNow());
+if (NATIVE) Capacitor.Plugins.App.addListener('resume', () => syncNow());
 healthSync(); // Health Connect: today's steps / sleep on every open
 scheduleLocal(); // Android: reminders + widgets on every open, even with nothing saved
 

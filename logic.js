@@ -118,6 +118,52 @@
     for (const k of GYM_LISTS) g[k] = g[k] || [];
     return g;
   }
+  // move ticks, stamps (newest kept) and the Gym link from one habit id to another: to = { fromId: toId }
+  function remap(d, to) {
+    for (const [k, ids] of Object.entries(d.log)) d.log[k] = [...new Set(ids.map(id => to[id] || id))];
+    if (d.stamps) {
+      const st = {};
+      for (const [c, t] of Object.entries(d.stamps)) {
+        const n = `${c.slice(0, 10)}|${to[c.slice(11)] || c.slice(11)}`;
+        st[n] = Math.max(st[n] || 0, t);
+      }
+      d.stamps = st;
+    }
+    if (d.gym && to[d.gym.habitId]) d.gym.habitId = to[d.gym.habitId];
+  }
+  // "Keep both" at sign-in: a live habit this device made with the same name as a live account habit joins that habit,
+  // so a new device's welcome flow doesn't duplicate habits. Returns a copy.
+  const norm = n => n.trim().toLowerCase();
+  function foldInto(local, remote) {
+    const d = JSON.parse(JSON.stringify(local)), to = {};
+    for (const h of d.habits) {
+      const r = !h.archived && remote.habits.find(x => !x.archived && x.id !== h.id && norm(x.name) === norm(h.name));
+      if (r) to[h.id] = r.id;
+    }
+    if (!Object.keys(to).length) return d;
+    d.habits = d.habits.filter(h => !to[h.id]);
+    remap(d, to);
+    return d;
+  }
+  // the live habit this one duplicates (same name, or both workout-named): the linked Workout first, else the oldest; or null
+  function duplicateOf(data, id) {
+    const h = data.habits.find(x => x.id === id), g = data.gym || {};
+    if (!h || h.archived) return null;
+    const same = x => norm(x.name) === norm(h.name) || WORKOUT_NAME.test(x.name.trim()) && WORKOUT_NAME.test(h.name.trim());
+    const c = data.habits.filter(x => x.id !== id && !x.archived && same(x)).sort((x, y) => (x.created || '').localeCompare(y.created || ''));
+    return c.find(x => x.id === g.habitId) || c[0] || null;
+  }
+  // fold habit `from` into `to`: its ticks move over, history starts at the older one, `from` is deleted (tombstone)
+  function mergeHabit(data, from, to, now = Date.now()) {
+    const f = data.habits.find(h => h.id === from), t = data.habits.find(h => h.id === to);
+    if (!f || !t || f === t) return false;
+    remap(data, { [from]: to });
+    if (f.created && f.created < t.created) t.created = f.created;
+    t.updated = now;
+    deleteHabit(data, from, now);
+    changed(data);
+    return true;
+  }
   // per list: union by id, newer `updated` wins, deleted ids stay deleted
   function mergeGym(a, b, deleted = {}, habits = []) {
     const ga = a.gym || {}, gb = b.gym || {}, out = {};
@@ -316,11 +362,19 @@
   }
   // link the Workout habit (linked one → one named "Workout" → new) and give it the days of the whole split.
   // With no planned days it only links an existing habit and leaves its days alone; returns the habit or null.
-  function linkWorkoutHabit(data, today, now = Date.now()) {
+  // the linked Workout habit if it's live, else a live one named like a workout (relinked); null = none
+  const WORKOUT_NAME = /^(workout|workouts|gym|training|trénink|trenink|posilovna|cvičení|cviceni)$/i;
+  function workoutHabit(data) {
     const g = gymOf(data), live = h => h && !h.archived;
-    const days = [...new Set(g.templates.flatMap(t => t.days))].sort((x, y) => x - y);
     let habit = data.habits.find(h => h.id === g.habitId);
-    if (!live(habit)) habit = data.habits.find(h => live(h) && h.name.trim().toLowerCase() === 'workout');
+    if (!live(habit)) habit = data.habits.find(h => live(h) && WORKOUT_NAME.test(h.name.trim()));
+    if (habit) g.habitId = habit.id;
+    return habit || null;
+  }
+  function linkWorkoutHabit(data, today, now = Date.now()) {
+    const g = gymOf(data);
+    const days = [...new Set(g.templates.flatMap(t => t.days))].sort((x, y) => x - y);
+    let habit = workoutHabit(data);
     if (!habit && !days.length) return null;
     if (!habit) {
       habit = { id: newId(), name: 'Workout', note: '', type: 'check', freq: { kind: 'daily' }, created: today, archived: false };
@@ -418,7 +472,8 @@
     }
     w.done = true;
     w.updated = now;
-    if (g.habitId && data.habits.some(h => h.id === g.habitId) && !isDone(data, g.habitId, w.day)) toggle(data, g.habitId, w.day, now);
+    const wh = workoutHabit(data);
+    if (wh && !isDone(data, wh.id, w.day)) toggle(data, wh.id, w.day, now);
     return { records };
   }
   // heaviest done kg per finished workout, oldest first (bodyweight-only workouts are skipped)
@@ -960,7 +1015,7 @@
 
   // CONNECT: Health Connect, Polar and Screen time are hidden for now (the user, 2026-12-15: "until OLYX grows").
   // Everything stays in the code; true brings Connect, the plugs in Today, health stats and "ticks itself" back.
-  const api = { CONNECT: false, healthKind, healthGoal, HEALTH_NEW, healthDay, sleepByDay, workoutsByDay, phoneByDay, applyHealth, HEALTH_HABITS, gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, setMain, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, habitReminder, autoHabits, REMIND_HOURS, REMIND_QUIET, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak, SAVE, saveState, useSave, changed, missedHabits, pausedOnTime, LATE_FROM, dayEnd, onTime, isLate, perfectOnTime,
+  const api = { CONNECT: false, healthKind, healthGoal, HEALTH_NEW, healthDay, sleepByDay, workoutsByDay, phoneByDay, applyHealth, HEALTH_HABITS, gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, setMain, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, habitReminder, autoHabits, REMIND_HOURS, REMIND_QUIET, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak, SAVE, saveState, useSave, changed, foldInto, workoutHabit, duplicateOf, mergeHabit, missedHabits, pausedOnTime, LATE_FROM, dayEnd, onTime, isLate, perfectOnTime,
     streak, bestStreak, percent, percentBetween, monthStats, cellStatus, weakDay, validate, newId, defaultData };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HabitLogic = api;

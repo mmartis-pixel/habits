@@ -1060,4 +1060,71 @@ assert.notStrictEqual(L.newId(), L.newId());
   assert.strictEqual(L.reminderText(t, new Date(at(D(3), 18))).body, 'Perfect day locked in — 3 in a row.');
 }
 
+// --- no duplicate habits (2026-12-20: the user had 2× Workout + Gym) ---
+{
+  const H = (id, name, extra = {}) => ({ id, name, note: '', type: 'check', freq: { kind: 'daily' }, created: '2026-12-01', archived: false, ...extra });
+  const mk = (habits, log = {}) => ({ version: 1, habits, log, pauses: [], stamps: {}, lastExport: null });
+
+  // "Keep both" on sign-in: a habit this device made with the same name as one on the account joins the account's habit
+  const dev = mk([H('d1', 'workout '), H('d2', 'Read'), H('d3', 'Sleep', { archived: true })], { '2026-12-05': ['d1', 'd2'], '2026-12-06': ['d1'] });
+  dev.stamps = { '2026-12-05|d1': 5, '2026-12-06|d1': 6 };
+  dev.gym = { habitId: 'd1', templates: [], exercises: [], workouts: [] };
+  const acct = mk([H('a1', 'Workout'), H('a3', 'Sleep')], { '2026-12-05': ['a1'] });
+  const f = L.foldInto(dev, acct);
+  assert.deepStrictEqual(f.habits.map(h => h.id), ['d2', 'd3'], 'same name joins the account habit; archived ones stay');
+  assert.deepStrictEqual(f.log, { '2026-12-05': ['a1', 'd2'], '2026-12-06': ['a1'] });
+  assert.deepStrictEqual(f.stamps, { '2026-12-05|a1': 5, '2026-12-06|a1': 6 });
+  assert.strictEqual(f.gym.habitId, 'a1');
+  assert.deepStrictEqual(L.merge(f, acct).habits.map(h => h.name).sort(), ['Read', 'Sleep', 'Sleep', 'Workout']);
+  assert.ok(L.validate(f));
+
+  // the Workout habit: the linked one, else a live habit named like a workout (Gym too), relinked
+  const g = mk([H('g1', 'Gym'), H('w1', 'Workout', { archived: true })]);
+  g.gym = { habitId: 'w1', templates: [{ id: 't', name: 'Push', days: [0, 3], items: [] }], exercises: [], workouts: [] };
+  assert.strictEqual(L.linkWorkoutHabit(g, '2026-12-10', 1).id, 'g1', 'an existing Gym habit is used, no new Workout');
+  assert.strictEqual(g.habits.length, 2);
+  assert.strictEqual(g.gym.habitId, 'g1');
+  const w = L.startWorkout(g, '2026-12-14', 't', 2);
+  g.gym.habitId = 'w1'; // linked habit archived meanwhile
+  L.finishWorkout(g, w.id, 3);
+  assert.ok(L.isDone(g, 'g1', '2026-12-14') && !L.isDone(g, 'w1', '2026-12-14'), 'finishing ticks the live one, not the archived link');
+}
+
+// --- merge a duplicate habit into another (keeps its ticks) ---
+{
+  const H = (id, name, created, extra = {}) => ({ id, name, note: '', type: 'check', freq: { kind: 'daily' }, created, archived: false, ...extra });
+  const mk = () => ({ version: 1, habits: [H('g1', 'Gym', '2026-11-20'), H('w1', 'Workout', '2026-11-26'), H('w2', ' workout', '2026-11-28'), H('r', 'Read', '2026-11-01')],
+    log: { '2026-11-21': ['g1'], '2026-11-27': ['g1', 'w1', 'r'], '2026-11-28': ['w2'] }, pauses: [],
+    stamps: { '2026-11-27|g1': 5, '2026-11-27|w1': 9, '2026-11-28|w2': 4 }, gym: { habitId: 'w1', templates: [], exercises: [], workouts: [] }, lastExport: null });
+
+  const d = mk();
+  assert.strictEqual(L.duplicateOf(d, 'g1').id, 'w1', 'a workout-named habit points at the linked Workout');
+  assert.strictEqual(L.duplicateOf(d, 'w2').id, 'w1', 'same name points at the linked one');
+  assert.strictEqual(L.duplicateOf(d, 'w1').id, 'g1', 'the linked one points at the oldest other');
+  assert.strictEqual(L.duplicateOf(d, 'r'), null);
+  const before = JSON.parse(JSON.stringify(d));
+
+  assert.ok(L.mergeHabit(d, 'g1', 'w1', 100));
+  assert.ok(L.mergeHabit(d, 'w2', 'w1', 101));
+  assert.deepStrictEqual(d.habits.map(h => h.id), ['w1', 'r']);
+  const w = d.habits[0];
+  assert.strictEqual(w.created, '2026-11-20', 'history now starts at the older habit');
+  assert.strictEqual(w.updated, 101);
+  assert.deepStrictEqual(d.log, { '2026-11-21': ['w1'], '2026-11-27': ['w1', 'r'], '2026-11-28': ['w1'] });
+  assert.deepStrictEqual(d.stamps, { '2026-11-27|w1': 9, '2026-11-28|w1': 4 });
+  assert.deepStrictEqual(d.deleted, { g1: 100, w2: 101 });
+  assert.strictEqual(L.duplicateOf(d, 'w1'), null);
+  assert.ok(L.validate(d));
+  // the other device (old copy) syncs: the merged habits vanish, the ticks stay on Workout
+  const synced = L.merge(before, d);
+  assert.deepStrictEqual(synced.habits.map(h => h.id).sort(), ['r', 'w1']);
+  assert.deepStrictEqual(synced.log, d.log);
+
+  const e = mk();
+  assert.ok(L.mergeHabit(e, 'w1', 'g1', 7));
+  assert.strictEqual(e.gym.habitId, 'g1', 'merging the linked habit moves the Gym link');
+  assert.strictEqual(L.mergeHabit(e, 'g1', 'g1', 8), false);
+  assert.strictEqual(L.mergeHabit(e, 'nope', 'g1', 8), false);
+}
+
 console.log('all tests passed');
