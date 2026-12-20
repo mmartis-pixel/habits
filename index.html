@@ -300,6 +300,26 @@
   @keyframes ember { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), -28px) scale(.2); } }
   .habit.early { opacity: .6; border-style: dashed; }
   .pstreak { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: .8rem; color: var(--tc, #fbbf24); margin-top: 2px; }
+  /* saves (2026-12-20): ice blue, a shield with a flame; late ticks get a grey "Late" tag */
+  :root { --save: #86b6f5; }
+  .shd { width: 18px; height: 18px; color: var(--save); flex: none; }
+  .shd.off { color: #3a404c; }
+  .spips { display: inline-flex; gap: 2px; margin-left: 8px; padding-left: 8px; border-left: 1px solid #2a2e37; }
+  .spips .shd { width: 15px; height: 15px; }
+  .savebar { margin: 8px auto 0; width: min(300px, 100%); padding: 9px 12px 10px; border-radius: 14px; background: rgb(134 182 245 / .08); border: 1px solid rgb(134 182 245 / .28); }
+  .savebar .top { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: .82rem; color: var(--save); font-weight: 600; }
+  .savebar .top span { color: var(--muted); font-weight: 500; }
+  .savebar .seg { display: flex; gap: 5px; margin-top: 8px; }
+  .savebar .seg i { flex: 1; height: 5px; border-radius: 3px; background: #262a33; }
+  .savebar .seg i.ok { background: var(--save); } .savebar .seg i.now { background: linear-gradient(90deg, var(--save) 50%, #262a33 50%); }
+  .saveoffer { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px auto 0; padding: 8px 14px; border-radius: 999px;
+    border: 1px solid rgb(134 182 245 / .4); background: rgb(134 182 245 / .1); color: var(--save); font: inherit; font-size: .82rem; font-weight: 700; }
+  .dwd.saving .dn b svg, .dwd.saved .dn b svg { width: 20px; height: 20px; stroke: none; }
+  .late-tag { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 3px 8px; border-radius: 999px; font-size: .72rem; font-weight: 700;
+    color: #c9ced6; background: #20242c; }
+  .late-tag svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+  .late-tag + .streak { margin-left: 6px; }
+  .habit.late .box { opacity: .55; }
   td.st { color: var(--text); }
 
   /* celebration cards */
@@ -998,6 +1018,14 @@ const ui = JSON.parse(localStorage.getItem(UI_KEY) || '{}');
 const saveUi = () => localStorage.setItem(UI_KEY, JSON.stringify(ui));
 const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+// saves (2026-12-20): a shield with a flame (empty = outline), the cracked one for a lost save, a clock for late ticks
+const SHIELD_PATH = 'M12 2.6 19.2 5.4v5.4c0 4.7-3 8.6-7.2 10.4C7.8 19.4 4.8 15.5 4.8 10.8V5.4Z';
+const SHD = (on = true, cls = '') => `<svg class="shd${on ? '' : ' off'}${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${SHIELD_PATH}" fill="currentColor" fill-opacity="${on ? .18 : 0}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>${on ? '<path d="M12 7.4c1.7 1.8 2.7 3.2 2.7 4.8a2.7 2.7 0 0 1-5.4 0c0-.9.4-1.8 1-2.5.1.8.5 1.4 1 1.6-.1-1.5.1-2.6.7-3.9Z" fill="currentColor"/>' : ''}</svg>`;
+const CRACK = `<svg class="shd big broken" viewBox="0 0 24 24" aria-hidden="true"><path d="${SHIELD_PATH}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12.6 3.2 10.6 8.4l2.6 2.4-2.2 4.4 1.2 5.6" fill="none" stroke="#15171c" stroke-width="1.6"/><path d="M12.6 3.2 10.6 8.4l2.6 2.4-2.2 4.4 1.2 5.6" fill="none" stroke="currentColor" stroke-width=".7"/></svg>`;
+const CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
+const pips = have => `<span class="spips" title="${have} of ${L.SAVE.max} saves">${Array.from({ length: L.SAVE.max }, (_, i) => SHD(i < have)).join('')}</span>`;
+const WDL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const whenWord = k => k === L.addDays(today(), -1) ? 'yesterday' : `on ${WDL[L.dow(k)]}`;
 // ---- streak flame tiers (gradients #fl0..#fl7 are defined once in <body>) ----
 const TIERS = [
   { at: 0, name: 'Spark' }, { at: 7, name: 'Ember' }, { at: 14, name: 'Blaze' }, { at: 30, name: 'Blue flame' },
@@ -1041,7 +1069,7 @@ function snapshot() {
   if (!('caches' in window)) return;
   caches.open('olyx-state').then(c => c.put('state', new Response(JSON.stringify({ data, sync })))).catch(() => {});
 }
-function save() { persist(); scheduleSync(); }
+function save() { L.changed(data); persist(); scheduleSync(); }
 // re-render, but never wipe a half-filled habit form
 const safeRender = () => { if (!editing) render(); };
 
@@ -1174,6 +1202,7 @@ function habitRow(h, paused) {
   const weekly = h.freq.kind === 'weekly';
   const bonus = h.freq.kind === 'days' && !L.isScheduled(h, viewDay);
   const early = viewDay < h.created; // added after this day — still loggable
+  const late = viewDay < today() && L.isLate(data, h.id, viewDay); // logged after the day ended: not for perfect days
   const sub = [h.note, weekly ? `${L.weekCount(data, h, viewDay)}/${h.freq.times} this week` : '', bonus ? freqText(h.freq) : '',
     early && !done ? 'Added later — tick to log this day' : ''].filter(Boolean).join(' · ');
   // streak flame: lit once done today, grey while today's tick is still missing ("keep it alive")
@@ -1183,11 +1212,12 @@ function habitRow(h, paused) {
   const ignite = lit === h.id && done && !still(); // just ticked: the flame catches fire
   const embers = ignite ? [-9, -3, 3, 9].map((dx, i) => `<i class="ember" style="--dx:${dx}px;animation-delay:${i * 60}ms"></i>`).join('') : '';
   const plug = hintFor(h) ? `<button class="plug${(ui.hints || {})[h.id] ? '' : ' new'}" data-act="hint" data-id="${esc(h.id)}" aria-label="${esc(h.name)} can tick itself: connect an app">${PLUG}</button>` : '';
-  return `<li${plug ? ' class="hp"' : ''}><button class="habit ${done ? 'done' : ''} ${ignite ? 'ignite' : ''} ${early && !done ? 'early' : ''} ${weekly && !L.isDue(data, h, viewDay) ? 'met' : ''}"
+  return `<li${plug ? ' class="hp"' : ''}><button class="habit ${done ? 'done' : ''} ${late ? 'late' : ''} ${ignite ? 'ignite' : ''} ${early && !done ? 'early' : ''} ${weekly && !L.isDue(data, h, viewDay) ? 'met' : ''}"
     data-act="toggle" data-id="${esc(h.id)}" aria-pressed="${done}" ${paused ? 'disabled' : ''}>
     <span class="box">${done ? CHECK : ''}</span>
     <span class="txt"><span class="name">${esc(h.name)}</span>${sub ? `<span class="note">${esc(sub)}</span>` : ''}</span>
     ${bonus && done ? '<span class="tag" style="margin-left:auto">Bonus</span>' : ''}
+    ${late ? `<span class="late-tag">${CLOCK}Late</span>` : ''}
     ${st ? `<span class="streak tc${tierOf(st)} ${hot ? '' : 'cold'} ${ignite ? 'ignite' : ''}" title="${st}-${unit} streak · ${TIERS[tierOf(st)].name}${hot ? '' : ' — tick to keep it'}">${flame(st)}<b>${st}</b>${embers}</span>` : ''}
   </button>${plug}</li>`;
 }
@@ -1195,17 +1225,25 @@ function habitRow(h, paused) {
 // 2026-12-12 (the user, like calorie apps): the week you look at, Mon–Sun, as day rings filled by the share done (same
 // colours as the Stats dots); a done day = the glowing badge with a check from the day-complete animation. Days before
 // your first habit are grey, future ones dotted. Tap a day to open it; ‹ › flip weeks.
+// rescue running: "Saving your N-day streak · day X of 3", one segment per day (today's half while it's open)
+function saveBar(p, t) {
+  const open = !L.perfectOnTime(data, t);
+  return `<div class="savebar"><div class="top">${SHD()}Saving your ${p.streak}-day streak <span>· day ${Math.min(p.progress + (open ? 1 : 0), L.SAVE.days)} of ${L.SAVE.days}</span></div>
+    <div class="seg">${Array.from({ length: L.SAVE.days }, (_, i) => `<i class="${i < p.progress ? 'ok' : i === p.progress && open ? 'now' : ''}"></i>`).join('')}</div></div>`;
+}
 function weekRow(t) {
   const ws = L.weekStart(viewDay), first = data.habits.map(h => h.created).filter(Boolean).sort()[0] || t;
-  const r = 15.5, C = 2 * Math.PI * r;
+  const r = 15.5, C = 2 * Math.PI * r, sv = L.saveState(data, t);
   const days = [0, 1, 2, 3, 4, 5, 6].map(i => {
     const k = L.addDays(ws, i), fut = k > t, pre = k < first, paused = !fut && L.isPaused(data, k);
     const s = fut || pre ? null : L.dayScore(data, k), p = s && s.total ? s.done / s.total : 0, full = !paused && p === 1;
     const track = `<circle cx="19" cy="19" r="${r}" fill="none" stroke="${pre ? '#1d2027' : '#23262e'}" stroke-width="4"${fut ? ' stroke-dasharray="2 3"' : ''}/>`;
     const arc = full ? `<circle cx="19" cy="19" r="${r}" fill="url(#dayGlow)" stroke="#6fd4ae" stroke-width="4"/>`
       : !paused && p > 0 ? `<circle cx="19" cy="19" r="${r}" fill="none" stroke="${pctColor(p)}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}"/>` : '';
-    return `<button class="dwd${k === viewDay ? ' on' : ''}${k === t ? ' now' : ''}${pre || paused ? ' pre' : ''}${fut ? ' fut' : ''}" data-act="day" data-day="${k}" ${fut ? 'disabled' : ''}
-      aria-label="${label(k)}${s && s.total ? `, ${s.done} of ${s.total} done` : ''}"><span class="w">${WD[i][0]}</span><span class="dn"><svg viewBox="0 0 38 38">${track}${arc}</svg><b>${full ? CHECK : Number(k.slice(8))}</b></span></button>`;
+    const sav = sv.pending && sv.pending.days.includes(k) ? 'saving' : sv.saved.includes(k) ? 'saved' : '';
+    const ring = sav ? `<circle cx="19" cy="19" r="${r}" fill="none" stroke="#86b6f5" stroke-width="${sav === 'saving' ? 2.5 : 4}"${sav === 'saving' ? ' stroke-dasharray="3 3"' : ''}/>` : track + arc;
+    return `<button class="dwd${k === viewDay ? ' on' : ''}${k === t ? ' now' : ''}${pre || paused ? ' pre' : ''}${fut ? ' fut' : ''}${sav ? ' ' + sav : ''}" data-act="day" data-day="${k}" ${fut ? 'disabled' : ''}
+      aria-label="${label(k)}${s && s.total ? `, ${s.done} of ${s.total} done` : ''}${sav ? (sav === 'saving' ? ', being saved' : ', saved') : ''}"><span class="w">${WD[i][0]}</span><span class="dn"><svg viewBox="0 0 38 38">${ring}</svg><b>${sav ? SHD() : full ? CHECK : Number(k.slice(8))}</b></span></button>`;
   });
   return `<div class="dweek"><button class="wnav" data-act="wprev" aria-label="Previous week">‹</button>${days.join('')}<button class="wnav" data-act="wnext" aria-label="Next week" ${L.addDays(ws, 7) > t ? 'disabled' : ''}>›</button></div>`;
 }
@@ -1220,7 +1258,7 @@ function renderToday() {
   const s = L.dayScore(data, viewDay);
   const allDone = !paused && s.total > 0 && s.done === s.total;
   const empty = !active.length ? 'No habits yet. Add some in Plan.' : !planned.length ? 'Nothing scheduled for this day.' : '';
-  const ps = viewDay === t ? L.perfectStreak(data, t) : 0;
+  const ps = viewDay === t ? L.perfectStreak(data, t) : 0, sv = viewDay === t ? L.saveState(data, t) : null;
   // dismissed the start-up window? a small pill stays here to change your mind
   const pills = viewDay === t ? [
     // also when the browser blocks them: tapping says how to allow them again
@@ -1235,7 +1273,8 @@ function renderToday() {
         <div class="date">${label(viewDay)}</div>
         <div class="score ${allDone && celebrate ? 'pop' : ''}">${paused ? 'Paused' : `${s.done}/${s.total}`}</div>
         <div class="sub">${allDone ? 'Day complete' : ''}</div>
-        ${ps ? `<div class="pstreak tc${tierOf(ps)} ${allDone ? '' : 'cold'}">${flame(ps)}<b>${ps}</b> perfect day${ps === 1 ? '' : 's'} in a row</div>` : ''}
+        ${sv && sv.pending ? saveBar(sv.pending, t) : ps ? `<div class="pstreak tc${tierOf(ps)} ${allDone ? '' : 'cold'}">${flame(ps)}<b>${ps}</b> perfect day${ps === 1 ? '' : 's'} in a row${pips(sv.have)}</div>` : ''}
+        ${sv && sv.offer ? `<button class="saveoffer" data-act="usesave">${SHD()}Use ${sv.offer.days.length > 1 ? `${sv.offer.days.length} saves` : 'a save'} · keep your ${sv.offer.streak}-day streak</button>` : ''}
       </div>
     </header>
     <ul class="list ${paused ? 'paused' : ''}">
@@ -3361,7 +3400,9 @@ document.addEventListener('click', ev => {
       const after = L.dayScore(data, viewDay), streakAfter = L.streak(data, h, t);
       const unit = h.freq.kind === 'weekly' ? 'week' : 'day';
       if (L.isDone(data, id, viewDay)) { lit = id; Sfx.play('tick', (data.log[viewDay] || []).length); } else Sfx.play('untick');
-      celebrate = !L.isPaused(data, viewDay) && after.total > 0 && after.done === after.total && before.done !== before.total;
+      const late = viewDay < t && L.isLate(data, id, viewDay);
+      if (late) toast('Logged late', 'Counts for the habit, not for perfect days', CLOCK);
+      celebrate = !late && !L.isPaused(data, viewDay) && after.total > 0 && after.done === after.total && before.done !== before.total;
       if (streakAfter > streakBefore && streakAfter >= 7 && TIERS.some(x => x.at === streakAfter) && once(`tier|${id}|${streakAfter}`)) {
         queue.push({ kind: 'tier', n: streakAfter, name: h.name, unit });
       } else if (streakAfter > streakBefore && SMALL_MILESTONES.includes(streakAfter) && once(`small|${id}|${streakAfter}`)) {
@@ -3376,6 +3417,12 @@ document.addEventListener('click', ev => {
       break;
     }
     case 'celclose': closeCelebration(); return;
+    case 'usesave': {
+      const o = L.saveState(data, today()).offer;
+      if (o) { for (const k of o.days) L.useSave(data, k); save(); Sfx.play('tier'); }
+      if (document.querySelector('.cel')) closeCelebration();
+      break;
+    }
     case 'delete': if (h) confirmThen({ title: `Delete "${h.name}"?`, text: "Its whole history goes too, also on your other devices. You can't undo this." },
       () => { L.deleteHabit(data, id); editing = null; save(); Sfx.play('remove'); }); return;
     case 'pday': if (h) {
