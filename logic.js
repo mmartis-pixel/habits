@@ -17,6 +17,18 @@
   const isDone = (data, id, key) => (data.log[key] || []).includes(id);
   const isPaused = (data, key) => data.pauses.includes(key);
 
+  // Late ticks (2026-12-20): a tick stamped after its day ended (next day 04:00) is late. It counts for history, %
+  // and the habit's own streak, but not for the perfect-day streak. Days before LATE_FROM (the release) are never late.
+  const LATE_FROM = '2026-12-21';
+  function dayEnd(key) { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d + 1, DAY_START_HOUR).getTime(); }
+  function onTime(data, id, key) {
+    if (!isDone(data, id, key)) return false;
+    const t = key >= LATE_FROM && (data.stamps || {})[`${key}|${id}`];
+    return !t || t < dayEnd(key);
+  }
+  const isLate = (data, id, key) => isDone(data, id, key) && !onTime(data, id, key);
+  const addedOf = h => h.added || h.created; // the day a habit was really added (created moves back when you fill in past days)
+
   // every toggle stamps its cell ('day|habitId' or 'day|pause') so two devices can merge (newer wins)
   const stamp = (data, cell, now) => { (data.stamps = data.stamps || {})[cell] = now; };
 
@@ -28,7 +40,7 @@
     stamp(data, `${key}|${id}`, now);
     // logging a day before the habit was added = it really started then
     const h = data.habits.find(x => x.id === id);
-    if (on && h && key < h.created) { h.created = key; h.updated = now; }
+    if (on && h && key < h.created) { h.added = addedOf(h); h.created = key; h.updated = now; }
   }
   function togglePause(data, key, now = Date.now()) {
     data.pauses = isPaused(data, key) ? data.pauses.filter(k => k !== key) : [...data.pauses, key];
@@ -440,13 +452,23 @@
     const s = dayScore(data, key);
     return s.total > 0 && s.done === s.total;
   }
+  // perfect for the streak: everything due was ticked on time. Habits count from the day they were really added.
+  function onTimeScore(data, key) {
+    const hs = data.habits.filter(h => !h.archived && addedOf(h) <= key && isDue(data, h, key));
+    return { done: hs.filter(h => onTime(data, h.id, key)).length, total: hs.length };
+  }
+  function perfectOnTime(data, key) {
+    if (isPaused(data, key)) return false;
+    const s = onTimeScore(data, key);
+    return s.total > 0 && s.done === s.total;
+  }
   // Perfect days in a row. Paused days and days with nothing due are skipped; an unfinished today doesn't break it.
   function perfectStreak(data, today) {
     const first = data.habits.reduce((m, h) => (!m || h.created < m ? h.created : m), null);
     let n = 0;
     for (let k = today; first && k >= first; k = addDays(k, -1)) {
-      if (isPaused(data, k) || !dayScore(data, k).total) continue;
-      if (isPerfect(data, k)) n++;
+      if (isPaused(data, k) || !onTimeScore(data, k).total) continue;
+      if (perfectOnTime(data, k)) n++;
       else if (k !== today) break;
     }
     return n;
@@ -695,7 +717,7 @@
       && !!o.log && typeof o.log === 'object' && !Array.isArray(o.log)
       && o.pauses.every(isKey)
       && Object.entries(o.log).every(([k, v]) => isKey(k) && Array.isArray(v))
-      && o.habits.every(h => h && typeof h.id === 'string' && typeof h.name === 'string' && isKey(h.created) && freqOk(h.freq))
+      && o.habits.every(h => h && typeof h.id === 'string' && typeof h.name === 'string' && isKey(h.created) && (h.added === undefined || isKey(h.added)) && freqOk(h.freq))
       && gymOk(o.gym)
       && (o.health === undefined || (!!o.health && typeof o.health === 'object' && Object.entries(o.health).every(([k, v]) => isKey(k)
         && !!v && typeof v === 'object' && Object.values(v).every(x => typeof x === 'number' && isFinite(x) && x >= 0))));
@@ -814,7 +836,7 @@
 
   // CONNECT: Health Connect, Polar and Screen time are hidden for now (the user, 2026-12-15: "until OLYX grows").
   // Everything stays in the code; true brings Connect, the plugs in Today, health stats and "ticks itself" back.
-  const api = { CONNECT: false, healthKind, healthGoal, HEALTH_NEW, healthDay, sleepByDay, workoutsByDay, phoneByDay, applyHealth, HEALTH_HABITS, gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, setMain, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, habitReminder, autoHabits, REMIND_HOURS, REMIND_QUIET, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak,
+  const api = { CONNECT: false, healthKind, healthGoal, HEALTH_NEW, healthDay, sleepByDay, workoutsByDay, phoneByDay, applyHealth, HEALTH_HABITS, gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, setMain, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, habitReminder, autoHabits, REMIND_HOURS, REMIND_QUIET, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak, LATE_FROM, dayEnd, onTime, isLate, perfectOnTime,
     streak, bestStreak, percent, percentBetween, monthStats, cellStatus, weakDay, validate, newId, defaultData };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HabitLogic = api;

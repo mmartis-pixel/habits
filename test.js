@@ -856,4 +856,47 @@ assert.notStrictEqual(L.newId(), L.newId());
   assert.strictEqual(L.merge({ ...d, health: undefined }, { ...d, health: undefined }).health, undefined);
 }
 
+// --- late ticks (2026-12-20): a late tick counts for history, % and the habit's own streak, not for perfect days ---
+{
+  const at = (dd, h, m = 0) => new Date(2027, 0, dd, h, m).getTime(); // local time, January 2027 (after LATE_FROM)
+  const K = dd => `2027-01-${String(dd).padStart(2, '0')}`;
+  const H = (id, created = K(1)) => ({ id, name: id, note: '', type: 'check', freq: { kind: 'daily' }, created, archived: false });
+  const mk = habits => ({ version: 1, habits, log: {}, pauses: [], stamps: {}, lastExport: null });
+  assert.strictEqual(L.dayEnd(K(4)), at(5, 4));
+
+  const d = mk([H('a')]);
+  L.toggle(d, 'a', K(4), at(5, 3, 59));
+  assert.ok(L.onTime(d, 'a', K(4)) && !L.isLate(d, 'a', K(4)), 'ticked before 04:00 next day');
+  d.stamps[`${K(4)}|a`] = at(5, 4);
+  assert.ok(!L.onTime(d, 'a', K(4)) && L.isLate(d, 'a', K(4)), 'ticked at 04:00 next day = late');
+  delete d.stamps[`${K(4)}|a`];
+  assert.ok(L.onTime(d, 'a', K(4)), 'no stamp = on time');
+  assert.ok(!L.isLate(d, 'a', K(5)), 'not done = not late');
+  const old = mk([H('a', '2026-11-01')]);
+  L.toggle(old, 'a', '2026-11-19', Date.UTC(2026, 11, 1));
+  assert.ok(L.onTime(old, 'a', '2026-11-19'), 'days before LATE_FROM are always on time');
+  assert.ok(L.LATE_FROM > '2026-11-19' && L.LATE_FROM < K(1));
+
+  const p = mk(['a', 'b', 'c'].map(id => H(id)));
+  for (let i = 1; i <= 5; i++) for (const id of ['a', 'b', 'c']) L.toggle(p, id, K(i), at(i, 20));
+  assert.strictEqual(L.perfectStreak(p, K(5)), 5);
+  p.stamps[`${K(3)}|b`] = at(4, 9); // day 3's b ticked the next morning
+  assert.strictEqual(L.perfectStreak(p, K(5)), 2, 'a late day breaks the perfect streak');
+  assert.strictEqual(L.streak(p, p.habits[1], K(5)), 5, 'late counts for the habit streak');
+  assert.ok(!L.perfectOnTime(p, K(3)) && L.perfectOnTime(p, K(4)));
+  L.toggle(p, 'a', K(5), at(5, 21)); L.toggle(p, 'a', K(5), at(5, 22));
+  assert.ok(L.onTime(p, 'a', K(5)), 're-ticking today before it ends stays on time');
+
+  const q = mk([H('a')]);
+  for (let i = 1; i <= 5; i++) L.toggle(q, 'a', K(i), at(i, 20));
+  q.habits.push(H('n', K(5)));
+  L.toggle(q, 'n', K(5), at(5, 20));
+  L.toggle(q, 'n', K(2), at(5, 20)); // filled in later: moves created back
+  assert.strictEqual(q.habits[1].created, K(2));
+  assert.strictEqual(q.habits[1].added, K(5));
+  assert.strictEqual(L.perfectStreak(q, K(5)), 5, 'a habit added later does not break the perfect streak');
+  assert.ok(L.validate(q));
+  assert.ok(!L.validate({ ...q, habits: [{ ...q.habits[1], added: 5 }] }));
+}
+
 console.log('all tests passed');
