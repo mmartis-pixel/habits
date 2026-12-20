@@ -1001,4 +1001,55 @@ assert.notStrictEqual(L.newId(), L.newId());
   assert.ok(!L.validate({ ...a, saves: { [D(5)]: 'x' } }));
 }
 
+// --- final review fixes (2026-12-20) ---
+{
+  const D = i => L.addDays('2027-01-01', i - 1); // Friday; D(4) = Monday, D(10) = Sunday
+  const at = (k, h = 20) => { const [y, mo, dd] = k.split('-').map(Number); return new Date(y, mo - 1, dd, h).getTime(); };
+  const mk = habits => ({ version: 1, habits, log: {}, pauses: [], stamps: {}, lastExport: null });
+  const H = (id, freq = { kind: 'daily' }, created = D(1)) => ({ id, name: id, note: '', type: 'check', freq, created, archived: false });
+  const tick = (d, id, i, h) => L.toggle(d, id, D(i), at(D(i), h));
+
+  // X× a week: judged on its on-time ticks and once at the end of its week, so the days before the target don't look missed
+  const w = mk([H('a'), H('w', { kind: 'weekly', times: 3 }, D(4))]);
+  for (let i = 1; i <= 20; i++) tick(w, 'a', i);
+  for (const i of [4, 6, 8, 11, 13, 15, 18, 20]) tick(w, 'w', i); // Mon, Wed, Fri
+  assert.strictEqual(L.saveState(w, D(20)).offer, null, 'no offer for the Tuesday without the weekly habit');
+  assert.strictEqual(L.perfectStreak(w, D(20)), 20);
+  for (let i = 21; i <= 31; i++) tick(w, 'a', i);
+  for (const i of [22, 25, 27]) tick(w, 'w', i); // the week of D(25)..D(31) gets only 2
+  assert.strictEqual(L.perfectStreak(w, D(30)), 30, 'mid-week: not missed yet');
+  assert.deepStrictEqual(L.saveState(w, D(32)).offer, { days: [D(31)], streak: 30 }, 'target missed: the Sunday is not perfect');
+  assert.deepStrictEqual(L.missedHabits(w, D(31)).map(h => h.id), ['w']);
+  assert.deepStrictEqual(L.missedHabits(w, D(26)), []);
+
+  // a save activated during the next day, then that day missed: the rescue was running, the save is lost
+  const r = mk([H('a')]);
+  for (let i = 1; i <= 20; i++) tick(r, 'a', i);
+  L.useSave(r, D(21), at(D(22), 9));
+  const rs = L.saveState(r, D(23));
+  assert.deepStrictEqual(rs.events.slice(-1), [{ kind: 'lost', day: D(22) }]);
+  assert.strictEqual(rs.have, 1);
+  assert.strictEqual(rs.offer, null, 'no new 2-save offer');
+  assert.strictEqual(rs.pending, null);
+
+  // pausing a day after it ended counts for %, not for perfect days (like a late tick)
+  const p = mk([H('a')]);
+  for (let i = 1; i <= 20; i++) tick(p, 'a', i);
+  L.togglePause(p, D(21), at(D(22), 9));
+  assert.ok(L.isPaused(p, D(21)) && !L.pausedOnTime(p, D(21)));
+  assert.deepStrictEqual(L.saveState(p, D(22)).offer, { days: [D(21)], streak: 20 }, 'a late pause is no free save');
+  const q = mk([H('a')]);
+  for (let i = 1; i <= 20; i++) tick(q, 'a', i);
+  L.togglePause(q, D(21), at(D(21), 10));
+  assert.ok(L.pausedOnTime(q, D(21)));
+  assert.strictEqual(L.saveState(q, D(22)).offer, null);
+  assert.strictEqual(L.perfectStreak(q, D(22)), 20, 'an on-time pause still skips the day');
+
+  // the reminder plan passes the streak in, so its many data copies don't each replay the history
+  const t = mk([H('a')]);
+  for (let i = 1; i <= 3; i++) tick(t, 'a', i);
+  assert.strictEqual(L.reminderText(t, new Date(at(D(3), 18)), 9).body, 'Perfect day locked in — 9 in a row.');
+  assert.strictEqual(L.reminderText(t, new Date(at(D(3), 18))).body, 'Perfect day locked in — 3 in a row.');
+}
+
 console.log('all tests passed');

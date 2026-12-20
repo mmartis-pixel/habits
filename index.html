@@ -2711,7 +2711,7 @@ function saveCards() {
   if (sv.offer && saveSeen('offer|' + sv.offer.days.join())) queue.push({ kind: 'save-offer' });
   nextCelebration();
 }
-const missedOn = k => data.habits.filter(h => !h.archived && (h.added || h.created) <= k && L.isDue(data, h, k) && !L.onTime(data, h.id, k)).map(h => h.name);
+const missedOn = k => L.missedHabits(data, k).map(h => h.name);
 const nameList = ns => ns.length > 2 ? `${ns.length} habits` : ns.join(' and ');
 function saveCard(c) {
   const t = today(), sv = L.saveState(data, t), have = sv.have, max = L.SAVE.max;
@@ -3432,6 +3432,30 @@ async function exportData() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+// tick / untick a habit on viewDay, with sounds and the celebrations it earns
+function toggleHabit(h, id) {
+  const t = today();
+  const before = L.dayScore(data, viewDay), streakBefore = L.streak(data, h, t), psBefore = viewDay === t ? L.perfectStreak(data, t) : 0;
+  L.toggle(data, id, viewDay);
+  save();
+  const after = L.dayScore(data, viewDay), streakAfter = L.streak(data, h, t);
+  const unit = h.freq.kind === 'weekly' ? 'week' : 'day';
+  if (L.isDone(data, id, viewDay)) { lit = id; Sfx.play('tick', (data.log[viewDay] || []).length); } else Sfx.play('untick');
+  const late = viewDay < t && L.isLate(data, id, viewDay);
+  if (late) toast('Logged late', 'Counts for the habit, not for perfect days', CLOCK);
+  celebrate = !late && !L.isPaused(data, viewDay) && after.total > 0 && after.done === after.total && before.done !== before.total;
+  if (streakAfter > streakBefore && streakAfter >= 7 && TIERS.some(x => x.at === streakAfter) && once(`tier|${id}|${streakAfter}`)) {
+    queue.push({ kind: 'tier', n: streakAfter, name: h.name, unit });
+  } else if (streakAfter > streakBefore && SMALL_MILESTONES.includes(streakAfter) && once(`small|${id}|${streakAfter}`)) {
+    toast(`${streakAfter}-${unit} streak`, `${h.name} — keep it going`);
+  }
+  if (celebrate) { // every time a day gets complete (short, tap to skip); the streak line only on today
+    const ps = viewDay === t ? L.perfectStreak(data, t) : 0;
+    queue.push({ kind: 'day', ps, from: before.done / after.total, score: `${after.done}/${after.total}`,
+      tierUp: TIERS.some(x => x.at >= 7 && x.at > psBefore && x.at <= ps && once(`ptier|${x.at}`)) });
+  }
+  if (navigator.vibrate && !queue.length) navigator.vibrate(8);
+}
 document.addEventListener('click', ev => {
   if (!ev.target.closest('#tip, .dt')) hideTip();
   const b = ev.target.closest('button, .backdrop, .cel-bg, g[data-act]'); // g: labels and muscles on the body map
@@ -3453,27 +3477,13 @@ document.addEventListener('click', ev => {
     case 'fb-close': fb = null; break;
     case 'chint': ui.connectHint = 1; saveUi(); break;
     case 'toggle': {
-      const t = today();
-      const before = L.dayScore(data, viewDay), streakBefore = L.streak(data, h, t);
-      L.toggle(data, id, viewDay);
-      save();
-      const after = L.dayScore(data, viewDay), streakAfter = L.streak(data, h, t);
-      const unit = h.freq.kind === 'weekly' ? 'week' : 'day';
-      if (L.isDone(data, id, viewDay)) { lit = id; Sfx.play('tick', (data.log[viewDay] || []).length); } else Sfx.play('untick');
-      const late = viewDay < t && L.isLate(data, id, viewDay);
-      if (late) toast('Logged late', 'Counts for the habit, not for perfect days', CLOCK);
-      celebrate = !late && !L.isPaused(data, viewDay) && after.total > 0 && after.done === after.total && before.done !== before.total;
-      if (streakAfter > streakBefore && streakAfter >= 7 && TIERS.some(x => x.at === streakAfter) && once(`tier|${id}|${streakAfter}`)) {
-        queue.push({ kind: 'tier', n: streakAfter, name: h.name, unit });
-      } else if (streakAfter > streakBefore && SMALL_MILESTONES.includes(streakAfter) && once(`small|${id}|${streakAfter}`)) {
-        toast(`${streakAfter}-${unit} streak`, `${h.name} — keep it going`);
+      // unticking an on-time tick on a past day: ticking it again would be late and cost the perfect day, so ask first
+      if (viewDay < today() && viewDay >= L.LATE_FROM && L.onTime(data, id, viewDay)) {
+        askConfirm({ title: `Untick ${h.name}?`, text: 'Ticking it again now counts as late: it stays in your history, but not in perfect days.', yes: 'Untick', danger: false })
+          .then(ok => { if (ok) { toggleHabit(h, id); render(); nextCelebration(); } });
+        return;
       }
-      if (celebrate) { // every time a day gets complete (short, tap to skip); the streak line only on today
-        const ps = viewDay === t ? L.perfectStreak(data, t) : 0;
-        queue.push({ kind: 'day', ps, from: before.done / after.total, score: `${after.done}/${after.total}`,
-          tierUp: ps >= 7 && TIERS.some(x => x.at === ps) && once(`ptier|${ps}`) });
-      }
-      if (navigator.vibrate && !queue.length) navigator.vibrate(8);
+      toggleHabit(h, id);
       break;
     }
     case 'celclose': closeCelebration(); return;
@@ -3577,7 +3587,10 @@ document.addEventListener('click', ev => {
       if (canHover) { viewDay = b.dataset.day; tab = 'today'; review = null; hideTip(); break; }
       if (tipDay === b.dataset.day) hideTip(); else showTip(b);
       return;
-    case 'pause': L.togglePause(data, viewDay); save(); Sfx.play('pause'); break;
+    case 'pause':
+      L.togglePause(data, viewDay); save(); Sfx.play('pause');
+      if (L.isPaused(data, viewDay) && !L.pausedOnTime(data, viewDay) && !L.perfectOnTime(data, viewDay)) toast('Paused late', 'Kept out of %, but perfect days still count it as missed', CLOCK);
+      break;
     case 'new': editing = 'new'; addCol = /^\d$/.test(b.dataset.col) ? Number(b.dataset.col) : b.dataset.col; break;
     case 'edit': editing = id; break;
     case 'cancel': editing = null; break;

@@ -460,13 +460,38 @@
     const s = dayScore(data, key);
     return s.total > 0 && s.done === s.total;
   }
+  // For the perfect-day streak: 0 = doesn't count that day, 1 = done on time, 2 = missed. An X× a week habit counts
+  // on the days it was ticked on time, and is missed on the last day of a week that ended short of its target
+  // (on-time ticks only), so the days before the target is met never look missed.
+  function streakStatus(data, h, key) {
+    if (h.freq.kind !== 'weekly') return isScheduled(h, key) ? (onTime(data, h.id, key) ? 1 : 2) : 0;
+    if (dow(key) === 6) {
+      const w = weekStart(key);
+      let n = 0, can = 0;
+      for (let i = 0; i < 7; i++) { const k = addDays(w, i); if (k >= addedOf(h) && !isPaused(data, k)) can++; if (onTime(data, h.id, k)) n++; }
+      if (n < Math.min(h.freq.times, can)) return 2;
+    }
+    return onTime(data, h.id, key) ? 1 : 0;
+  }
   // perfect for the streak: everything due was ticked on time. Habits count from the day they were really added.
   function onTimeScore(data, key) {
-    const hs = data.habits.filter(h => !h.archived && addedOf(h) <= key && isDue(data, h, key));
-    return { done: hs.filter(h => onTime(data, h.id, key)).length, total: hs.length };
+    let done = 0, total = 0;
+    for (const h of data.habits) {
+      if (h.archived || addedOf(h) > key) continue;
+      const v = streakStatus(data, h, key);
+      if (v) { total++; if (v === 1) done++; }
+    }
+    return { done, total };
+  }
+  const missedHabits = (data, key) => data.habits.filter(h => !h.archived && addedOf(h) <= key && streakStatus(data, h, key) === 2);
+  // a pause set after its day ended counts for %, not for the perfect-day streak (like a late tick): no free save
+  function pausedOnTime(data, key) {
+    if (!isPaused(data, key)) return false;
+    const t = key >= LATE_FROM && (data.stamps || {})[`${key}|pause`];
+    return !t || t < dayEnd(key);
   }
   function perfectOnTime(data, key) {
-    if (isPaused(data, key)) return false;
+    if (pausedOnTime(data, key)) return false;
     const s = onTimeScore(data, key);
     return s.total > 0 && s.done === s.total;
   }
@@ -502,7 +527,7 @@
       keysTo: today => { while (keys[keys.length - 1] < today) keys.push(addDays(keys[keys.length - 1], 1)); return keys; },
       kind: k => {
       let v = kinds.get(k);
-      if (v === undefined) { const sc = isPaused(data, k) ? null : onTimeScore(data, k); v = !sc || !sc.total ? 0 : sc.done === sc.total ? 1 : 2; kinds.set(k, v); }
+      if (v === undefined) { const sc = pausedOnTime(data, k) ? null : onTimeScore(data, k); v = !sc || !sc.total ? 0 : sc.done === sc.total ? 1 : 2; kinds.set(k, v); }
       return v;
     } };
     memo.set(data, c);
@@ -551,7 +576,9 @@
           out.pending = null;
         }
       } else if (out.pending) { out.events.push({ kind: 'lost', day: k }); out.pending = null; run = 0; }
-      else if (open) gap.days.push(k);
+      else if (open && gap.days.every(d => act[d] && act[d] < dayEnd(k)) && out.have >= gap.days.length) { // activated before k ended: the rescue was running
+        out.have -= gap.days.length; out.events.push({ kind: 'lost', day: k }); gap = null; open = false; run = 0;
+      } else if (open) gap.days.push(k);
       else if (run > 0) { gap = { days: [k], streak: run }; open = true; run = 0; }
     }
     if (open) start(); // activated right after the missed day: day 0 of 3
@@ -857,11 +884,12 @@
       .map(({ h, g }) => ({ id: h.id, name: h.name, kind: g.kind, goal: g.goal, streak: streak(withDone(data, t, [h.id]), h, t) }));
   }
   const withDone = (data, t, ids) => ({ ...data, log: { ...data.log, [t]: [...(data.log[t] || []), ...ids] } });
-  function reminderText(data, at) {
+  function reminderText(data, at, streakIn) { // streakIn: the perfect-day streak, if the caller has it
     const t = dayKey(at), hour = at.getHours();
     if (!data || !data.habits.length) return { title: 'OLYX', body: 'Time for a quick check-in.', skip: true };
-    const s = dayScore(data, t), ps = perfectStreak(data, t);
+    const s = dayScore(data, t);
     if (isPaused(data, t) || !s.total) return { title: 'OLYX', body: 'Nothing planned today. Enjoy the rest.', skip: true };
+    const ps = streakIn ?? perfectStreak(data, t);
     if (s.done === s.total) return { title: 'Day complete', body: ps > 1 ? `Perfect day locked in — ${ps} in a row.` : 'Everything done today. Nice work.', skip: true };
     // limits (Screen time, No phone in bed) are judged once the day is over: never worth a reminder
     const open = openOn(data, t).filter(h => !LIMITS.has(healthKind(h)));
@@ -902,6 +930,9 @@
   // hours a variant with connected habits left has a 3rd item, the body without them (the app adds their progress).
   function reminderPlan(data, now, days = 7) {
     const out = [], [y, m, d] = dayKey(now).split('-').map(Number);
+    // the streak from the real data, once per day: the text variants are copies (cold memo, a full replay each), and
+    // ticks on an unfinished day don't change it (a complete day is skipped anyway)
+    const ps = new Map(), psOf = t => { if (!ps.has(t)) ps.set(t, perfectStreak(data, t)); return ps.get(t); };
     const add = (id, at, ids, text) => {
       const v = Array.from({ length: 1 << ids.length }, (_, mask) => text(withDone(data, dayKey(at), ids.filter((_, b) => mask >> b & 1))));
       if (v[0]) out.push({ id, at, title: v[0][0], body: v[0][1], ids, v });
@@ -911,7 +942,7 @@
       REMIND_HOURS.forEach((hour, j) => {
         const at = new Date(y, m - 1, d + i, hour);
         const prog = REMIND_PROGRESS.includes(hour);
-        if (at > now) add(i * REMIND_HOURS.length + j + 1, at, auto, dd => { const r = reminderText(dd, at); return r.skip ? null : prog && r.head != null ? [r.title, r.body, r.head] : [r.title, r.body]; });
+        if (at > now) add(i * REMIND_HOURS.length + j + 1, at, auto, dd => { const r = reminderText(dd, at, psOf(t)); return r.skip ? null : prog && r.head != null ? [r.title, r.body, r.head] : [r.title, r.body]; });
         if (REMIND_QUIET.includes(hour) && out.length && out[out.length - 1].at === at) out[out.length - 1].q = true;
       });
       data.habits.forEach((h, k) => {
@@ -926,7 +957,7 @@
 
   // CONNECT: Health Connect, Polar and Screen time are hidden for now (the user, 2026-12-15: "until OLYX grows").
   // Everything stays in the code; true brings Connect, the plugs in Today, health stats and "ticks itself" back.
-  const api = { CONNECT: false, healthKind, healthGoal, HEALTH_NEW, healthDay, sleepByDay, workoutsByDay, phoneByDay, applyHealth, HEALTH_HABITS, gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, setMain, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, habitReminder, autoHabits, REMIND_HOURS, REMIND_QUIET, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak, SAVE, saveState, useSave, changed, LATE_FROM, dayEnd, onTime, isLate, perfectOnTime,
+  const api = { CONNECT: false, healthKind, healthGoal, HEALTH_NEW, healthDay, sleepByDay, workoutsByDay, phoneByDay, applyHealth, HEALTH_HABITS, gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, setMain, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, habitReminder, autoHabits, REMIND_HOURS, REMIND_QUIET, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak, SAVE, saveState, useSave, changed, missedHabits, pausedOnTime, LATE_FROM, dayEnd, onTime, isLate, perfectOnTime,
     streak, bestStreak, percent, percentBetween, monthStats, cellStatus, weakDay, validate, newId, defaultData };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HabitLogic = api;
