@@ -19,7 +19,7 @@
 
   // Late ticks (2026-12-20): a tick stamped after its day ended (next day 04:00) is late. It counts for history, %
   // and the habit's own streak, but not for the perfect-day streak. Days before LATE_FROM (the release) are never late.
-  const LATE_FROM = '2026-12-21';
+  const LATE_FROM = '2026-12-20';
   function dayEnd(key) { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d + 1, DAY_START_HOUR).getTime(); }
   function onTime(data, id, key) {
     if (!isDone(data, id, key)) return false;
