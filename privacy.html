@@ -17,40 +17,50 @@
 <body>
 <main>
   <h1>OLYX privacy</h1>
-  <p class="muted">Last updated 13 December 2026</p>
+  <p class="muted">Last updated 20 December 2026</p>
 
-  <p>OLYX is a habit tracker. It keeps as little about you as it can, shows no ads, uses no analytics and never sells or shares your data.</p>
+  <p>OLYX is a habit tracker. It keeps as little about you as it can, shows no ads, uses no analytics and never sells your data.</p>
+
+  <h2>Who is responsible</h2>
+  <p>OLYX is made by Matouš Martis, Czech Republic, who is responsible for your data (the controller under the GDPR). Contact: <a href="mailto:olyxsupport@gmail.com">olyxsupport@gmail.com</a>.</p>
 
   <h2>On your device</h2>
-  <p>Your habits, ticks and settings are stored in your browser on your device. Without an account nothing leaves the device.</p>
+  <p>Your habits, ticks, workouts and settings are stored on your device. Without an account nothing leaves it. To remove them, clear the app's storage or uninstall OLYX.</p>
 
   <h2>If you sign in with Google</h2>
   <ul>
-    <li>We receive your Google account ID and email address from Google. We use them only to recognise your account. We get no access to your Google data (mail, contacts, files).</li>
-    <li>A copy of your habit data is stored on our server so it can sync between your devices.</li>
-    <li>Sign-in sessions are stored only as one-way hashes.</li>
+    <li>We receive your Google account ID and email address from Google and use them only to recognise your account. We get no access to your other Google data (mail, contacts, files).</li>
+    <li>A copy of your OLYX data (habits, ticks, workouts, settings) is stored on our server so it syncs between your devices.</li>
+    <li>Sign-in sessions are stored only as one-way hashes and expire after a year without use.</li>
+    <li><b>Why:</b> to provide the sync you asked for (GDPR Art. 6(1)(b)).</li>
+    <li><b>How long:</b> until you delete your account. Accounts not used for 2 years are deleted automatically.</li>
   </ul>
 
   <h2>If you turn on notifications</h2>
-  <p>On the web, we store your browser's push address, your time zone, an anonymous ID and the times you picked for your own habit reminders (only the times, not which habit), so we can send reminders and skip them once they are done. Turning notifications off deletes this.</p>
-  <p>In the Android app, reminders are scheduled on your phone and nothing about them is stored on our server. If you allow it, the app reads Health Connect in the background on your phone to tick connected habits and skip their reminders; that data stays on the phone. When you are signed in, the app only tells the server that your day is complete (and which reminder times have nothing left), so your other devices skip those reminders.</p>
+  <p>On the web we store your browser's push address, your time zone, an anonymous ID and the times you set for your own habit reminders (only the times, not which habit), so we can send reminders and skip them once your day is done. Turning notifications off deletes this right away; it is also deleted when your browser stops accepting our messages. <b>Why:</b> your consent (Art. 6(1)(a)), which you withdraw by turning notifications off.</p>
+  <p>In the Android app, reminders are scheduled on your phone. When you are signed in, the app only tells our server that your day is complete (and which reminder times have nothing left), so your other devices stay quiet. This note is deleted after 2 days.</p>
 
-  <h2>If you connect an app through your phone</h2>
-  <p>Apps like Garmin Connect, Samsung Health, Fitbit, Strava, Oura, WHOOP or MyFitnessPal share with Android's Health Connect. In the Android app you can let OLYX read your steps, sleep, active calories, workouts (type and length), water, food calories and protein, mindfulness minutes and weight from Health Connect. OLYX only reads, it never writes to Health Connect. It uses the numbers to tick habits like Steps, Sleep, Run, Water and Meditate for you and to show them in your stats. To show which of your apps are connected, OLYX also notes the names of the apps the data came from; that list stays on your phone. Only daily totals are kept, together with your habit data (on your phone, and on our server if you are signed in). They are never shared, sold or used for ads. You can turn access off any time in Health Connect.</p>
-
-  <h2>If you connect Polar</h2>
-  <p>If you are signed in, you can connect Polar directly. You sign in at Polar and allow OLYX to read your training sessions, sleep and daily steps and active calories. Our server keeps the access keys they give, linked to your account, and only uses them when your OLYX app asks for the last days. The app turns that into daily totals and ticks habits like Run, Sleep or Steps; only those totals are stored with your habit data. Nothing is ever shared, sold or used for ads. Disconnect in OLYX (Connect page) and the keys are deleted from our server; deleting your account deletes them too. You can also remove OLYX in Polar Flow.</p>
-
-  <h2>If you turn on screen time</h2>
-  <p>In the Android app you can give OLYX Usage access. OLYX then reads only when your phone was unlocked, never which apps you used, to tick habits like "No phone in bed" or "Screen time under 2h". Only daily minutes and the time of your last phone use at night are kept with your habit data. You can turn it off on the Connect page or in Android settings.</p>
   <h2>If you send feedback</h2>
-  <p>Help and feedback sends your message, the type you picked, the app version and your device's browser info to our support inbox through Google Forms. If you want a reply, it also sends your e-mail address. We use it only to answer you and to improve OLYX.</p>
+  <p>Help and feedback sends your message, the type you picked, the app version and your device's browser info to us through Google Forms; if you want a reply, also your email address. We use it only to answer you and to improve OLYX (legitimate interest, Art. 6(1)(f)) and keep it until it is dealt with, at most 2 years.</p>
 
-  <h2>Where</h2>
-  <p>The server runs on Cloudflare (Workers, D1 and KV). Google provides sign-in and receives feedback messages (Google Forms).</p>
+  <h2>Connected apps</h2>
+  <p>Connecting health and fitness apps (Health Connect, Polar, screen time) is switched off at the moment. If we switch it on again, this page will describe it first and OLYX will ask for your permission.</p>
 
-  <h2>Deleting your data</h2>
-  <p>In OLYX go to Settings → Account → <b>Delete my account data</b>. This removes your habits, email and sessions from the server right away; your devices keep their local copy. Unused sessions also expire after a year.</p>
+  <h2>Who processes your data</h2>
+  <p>Our server runs on Cloudflare (Workers, D1 and KV). Google provides sign-in and Google Forms. The web app is hosted on GitHub Pages, which, like any web host, sees your IP address. These companies are based in the USA and certified under the EU-US Data Privacy Framework. We never sell or share your data with anyone else.</p>
+
+  <h2>Age</h2>
+  <p>OLYX is for people aged 13 and over. If you are under 15, ask a parent before you sign in or turn on notifications. Without an account and notifications, nothing about you leaves your device.</p>
+
+  <h2>Your rights</h2>
+  <p>You can ask for a copy of your data (OLYX can also export it: Settings → Export backup), correct it, delete it, restrict or object to its use, take it elsewhere, and withdraw your consent at any time. Write to <a href="mailto:olyxsupport@gmail.com">olyxsupport@gmail.com</a>; we answer within a month. You can also complain to the Czech data protection authority, ÚOOÚ (<a href="https://uoou.gov.cz">uoou.gov.cz</a>), or to the authority in your country.</p>
+
+  <h2 id="delete">Deleting your account</h2>
+  <p>In OLYX open Settings → Account → <b>Delete my account data</b> (on a phone: Profile → Settings). It works in the Android app and in the web app at <a href="./">mmartis-pixel.github.io/habits</a>. This removes your data, email, sessions and connections from our server right away. Your devices keep their local copy until you remove it there.</p>
+  <p>Can't open OLYX? Email <a href="mailto:olyxsupport@gmail.com">olyxsupport@gmail.com</a> from the address of your account and we delete it within 30 days.</p>
+
+  <h2>Changes</h2>
+  <p>When this page changes, the date at the top changes too.</p>
 
   <h2>Contact</h2>
   <p>Questions or requests: write to <a href="mailto:olyxsupport@gmail.com">olyxsupport@gmail.com</a>, use Help and feedback in the app, or <a href="https://github.com/mmartis-pixel/habits/issues">open an issue on GitHub</a>.</p>
