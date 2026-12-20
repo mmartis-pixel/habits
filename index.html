@@ -3479,7 +3479,7 @@ document.addEventListener('click', ev => {
     case 'toggle': {
       // unticking an on-time tick on a past day: ticking it again would be late and cost the perfect day, so ask first
       if (viewDay < today() && viewDay >= L.LATE_FROM && L.onTime(data, id, viewDay)) {
-        askConfirm({ title: `Undo ${h.name}?`, text: "If you tick it again, it's late and won't count for perfect days.", yes: 'Undo', danger: false })
+        askConfirm({ title: `Untick ${h.name}?`, text: "If you tick it again, it's late and won't count for perfect days.", yes: 'Untick', danger: false })
           .then(ok => { if (ok) { toggleHabit(h, id); render(); nextCelebration(); } });
         return;
       }
