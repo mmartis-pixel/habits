@@ -881,6 +881,7 @@ assert.notStrictEqual(L.newId(), L.newId());
   for (let i = 1; i <= 5; i++) for (const id of ['a', 'b', 'c']) L.toggle(p, id, K(i), at(i, 20));
   assert.strictEqual(L.perfectStreak(p, K(5)), 5);
   p.stamps[`${K(3)}|b`] = at(4, 9); // day 3's b ticked the next morning
+  L.changed(p); // edited by hand, not through toggle
   assert.strictEqual(L.perfectStreak(p, K(5)), 2, 'a late day breaks the perfect streak');
   assert.strictEqual(L.streak(p, p.habits[1], K(5)), 5, 'late counts for the habit streak');
   assert.ok(!L.perfectOnTime(p, K(3)) && L.perfectOnTime(p, K(4)));
@@ -897,6 +898,107 @@ assert.notStrictEqual(L.newId(), L.newId());
   assert.strictEqual(L.perfectStreak(q, K(5)), 5, 'a habit added later does not break the perfect streak');
   assert.ok(L.validate(q));
   assert.ok(!L.validate({ ...q, habits: [{ ...q.habits[1], added: 5 }] }));
+}
+
+// --- saves (2026-12-20): start with 1, +1 every 14 perfect days (max 2); a save rescues missed days after 3 perfect days ---
+{
+  const D = i => L.addDays('2027-01-01', i - 1); // 2027-01-01 is a Friday
+  const at = (k, h = 20) => { const [y, m, dd] = k.split('-').map(Number); return new Date(y, m - 1, dd, h).getTime(); };
+  const H = (freq = { kind: 'daily' }) => ({ id: 'a', name: 'A', note: '', type: 'check', freq, created: D(1), archived: false });
+  const hist = (n, miss = [], habit = H()) => { // days 1..n ticked on time, except `miss`
+    const d = { version: 1, habits: [habit], log: {}, pauses: [], stamps: {}, lastExport: null };
+    for (let i = 1; i <= n; i++) if (!miss.includes(i) && L.isScheduled(habit, D(i))) L.toggle(d, 'a', D(i), at(D(i)));
+    return d;
+  };
+  const tick = (d, i) => L.toggle(d, 'a', D(i), at(D(i)));
+  const st = (d, i) => L.saveState(d, D(i));
+  assert.deepStrictEqual(L.SAVE, { start: 1, every: 14, max: 2, days: 3 });
+
+  assert.deepStrictEqual(st(hist(0), 1), { have: 1, saved: [], pending: null, offer: null, events: [] }, 'fresh: one save');
+  const e14 = st(hist(14), 14);
+  assert.strictEqual(e14.have, 2);
+  assert.deepStrictEqual(e14.events, [{ kind: 'earned', day: D(14) }]);
+  const e28 = st(hist(28), 28);
+  assert.strictEqual(e28.have, 2, 'max 2');
+  assert.strictEqual(e28.events.length, 1);
+
+  // streak 20, day 21 missed: offered for 3 days after it
+  assert.deepStrictEqual(st(hist(21, [21]), 22).offer, { days: [D(21)], streak: 20 });
+  assert.deepStrictEqual(st(hist(23, [21]), 24).offer, { days: [D(21)], streak: 20 });
+  assert.strictEqual(st(hist(24, [21]), 25).offer, null, 'too late');
+  assert.deepStrictEqual(st(hist(22, [21, 22]), 23).offer, { days: [D(21), D(22)], streak: 20 }, '2 days in a row = 2 saves');
+  assert.strictEqual(st(hist(12, [11, 12]), 13).offer, null, 'not enough saves');
+
+  // rescue: activate, 3 perfect days, the missed day counts as saved
+  const r = hist(21, [21]);
+  L.useSave(r, D(21), at(D(22), 9));
+  assert.deepStrictEqual(st(r, 22).pending, { days: [D(21)], progress: 0, streak: 20 });
+  assert.strictEqual(st(r, 22).have, 1);
+  assert.strictEqual(st(r, 22).offer, null);
+  tick(r, 22); tick(r, 23);
+  assert.strictEqual(st(r, 24).pending.progress, 2);
+  tick(r, 24);
+  const rs = st(r, 24);
+  assert.strictEqual(rs.pending, null);
+  assert.deepStrictEqual(rs.saved, [D(21)]);
+  assert.deepStrictEqual(rs.events.slice(-1), [{ kind: 'saved', day: D(24) }]);
+  assert.strictEqual(L.perfectStreak(r, D(24)), 23, 'the streak goes on');
+
+  // missing a day during the rescue loses the save
+  const f = hist(21, [21]);
+  L.useSave(f, D(21), at(D(22), 9));
+  tick(f, 22);
+  const fs = st(f, 24);
+  assert.deepStrictEqual(fs.events.slice(-1), [{ kind: 'lost', day: D(23) }]);
+  assert.strictEqual(fs.have, 1);
+  assert.strictEqual(fs.pending, null);
+  assert.strictEqual(fs.offer, null);
+  tick(f, 24);
+  assert.strictEqual(L.perfectStreak(f, D(25)), 1);
+
+  // two missed days, two saves
+  const two = hist(22, [21, 22]);
+  L.useSave(two, D(21), at(D(23), 9)); L.useSave(two, D(22), at(D(23), 9));
+  tick(two, 23); tick(two, 24); tick(two, 25);
+  assert.deepStrictEqual(st(two, 25).saved, [D(21), D(22)]);
+  assert.strictEqual(st(two, 25).have, 0);
+  assert.strictEqual(L.perfectStreak(two, D(25)), 23);
+
+  // a paused day inside the rescue is skipped
+  const p = hist(21, [21]);
+  L.useSave(p, D(21), at(D(22), 9));
+  tick(p, 22); L.togglePause(p, D(23), at(D(23))); tick(p, 24);
+  assert.strictEqual(st(p, 25).pending.progress, 2);
+  tick(p, 25);
+  assert.deepStrictEqual(st(p, 25).saved, [D(21)]);
+
+  // a day with nothing due (Sunday for a Mon–Sat habit) is skipped too
+  const ms = hist(21, [21], H({ kind: 'days', days: [0, 1, 2, 3, 4, 5] }));
+  L.useSave(ms, D(21), at(D(22), 9));
+  tick(ms, 22); tick(ms, 23); // Fri, Sat; 24 is Sunday
+  assert.strictEqual(st(ms, 25).pending.progress, 2);
+  tick(ms, 25);
+  assert.deepStrictEqual(st(ms, 25).saved, [D(21)]);
+
+  // no save left: the activation is ignored
+  const z = hist(6, [6]);
+  L.useSave(z, D(6), at(D(7), 9));
+  for (const i of [7, 8, 9, 10, 11, 12]) tick(z, i);
+  L.useSave(z, D(13), at(D(14), 9));
+  const zs = st(z, 14);
+  assert.strictEqual(zs.have, 0);
+  assert.strictEqual(zs.pending, null);
+  assert.strictEqual(zs.offer, null);
+  assert.deepStrictEqual(zs.saved, [D(6)]);
+
+  // sync keeps every activation (earliest time), and validate accepts it
+  const a = hist(1), b = hist(1);
+  a.saves = { [D(5)]: 200 }; b.saves = { [D(5)]: 100, [D(9)]: 300 };
+  assert.deepStrictEqual(L.merge(a, b).saves, { [D(5)]: 100, [D(9)]: 300 });
+  assert.strictEqual(L.merge(hist(1), hist(1)).saves, undefined);
+  assert.ok(L.validate(a));
+  assert.ok(!L.validate({ ...a, saves: { nope: 1 } }));
+  assert.ok(!L.validate({ ...a, saves: { [D(5)]: 'x' } }));
 }
 
 console.log('all tests passed');

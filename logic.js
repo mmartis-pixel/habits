@@ -30,7 +30,11 @@
   const addedOf = h => h.added || h.created; // the day a habit was really added (created moves back when you fill in past days)
 
   // every toggle stamps its cell ('day|habitId' or 'day|pause') so two devices can merge (newer wins)
-  const stamp = (data, cell, now) => { (data.stamps = data.stamps || {})[cell] = now; };
+  const stamp = (data, cell, now) => { (data.stamps = data.stamps || {})[cell] = now; changed(data); };
+  // change counter per data object, for the streak memo below. Logic mutators bump it; anything else that edits
+  // data.log / stamps / pauses directly must call changed(data) (the app does it in save()).
+  const ver = new WeakMap();
+  function changed(data) { ver.set(data, (ver.get(data) || 0) + 1); }
 
   function toggle(data, id, key, now = Date.now()) {
     const day = data.log[key] || [];
@@ -91,6 +95,10 @@
       else (out.log[day] = out.log[day] || []).push(id);
     }
     out.pauses.sort();
+    if (a.saves || b.saves) { // every activation stays; the earliest time wins
+      out.saves = { ...(a.saves || {}) };
+      for (const [k, t] of Object.entries(b.saves || {})) out.saves[k] = k in out.saves ? Math.min(out.saves[k], t) : t;
+    }
     if (a.gym || b.gym) out.gym = mergeGym(a, b, deleted, out.habits);
     if (a.health || b.health) { // daily totals only grow during a day: keep the bigger one
       out.health = {};
@@ -463,16 +471,96 @@
     return s.total > 0 && s.done === s.total;
   }
   // Perfect days in a row. Paused days and days with nothing due are skipped; an unfinished today doesn't break it.
-  function perfectStreak(data, today) {
-    const first = data.habits.reduce((m, h) => (!m || h.created < m ? h.created : m), null);
+  function perfectStreak(data, today) { // saved days are skipped like pauses
+    const c = memoOf(data), first = firstDay(data), saved = new Set(stateOf(c, data, today).saved);
     let n = 0;
     for (let k = today; first && k >= first; k = addDays(k, -1)) {
-      if (isPaused(data, k) || !onTimeScore(data, k).total) continue;
-      if (perfectOnTime(data, k)) n++;
+      const v = c.kind(k);
+      if (!v || saved.has(k)) continue;
+      if (v === 1) n++;
       else if (k !== today) break;
     }
     return n;
   }
+
+  // ---- saves (2026-12-20). Derived from history: data.saves only keeps { missedDay: activation time }, so two devices
+  // merge by union. You start with 1 and earn 1 every 14 perfect days in a row (max 2). Missed days (one save each)
+  // are offered for 3 days after the last one; once activated, 3 perfect on-time days save them, a miss loses the save.
+  const SAVE = { start: 1, every: 14, max: 2, days: 3 };
+  const firstDay = data => data.habits.reduce((m, h) => (!m || h.created < m ? h.created : m), null);
+  // Per day for the streak: 0 = skipped (paused or nothing due), 1 = perfect on time, 2 = not. Memoised per data object
+  // until it changes (change counter + the habits, which the app edits in place), because saveState replays every day
+  // since LATE_FROM. Iterating all stamps for a fingerprint was too slow (~6 ms for 2 years on the PC).
+  const memo = new WeakMap();
+  function memoOf(data) {
+    const fp = (ver.get(data) || 0) + '|' + JSON.stringify(data.saves || 0) + '|'
+      + data.habits.map(h => [h.id, h.created, h.added, h.archived, JSON.stringify(h.freq)].join(':')).join();
+    let c = memo.get(data);
+    if (c && c.fp === fp) return c;
+    const kinds = new Map(), keys = [LATE_FROM];
+    c = { fp, states: new Map(), plain: null,
+      keysTo: today => { while (keys[keys.length - 1] < today) keys.push(addDays(keys[keys.length - 1], 1)); return keys; },
+      kind: k => {
+      let v = kinds.get(k);
+      if (v === undefined) { const sc = isPaused(data, k) ? null : onTimeScore(data, k); v = !sc || !sc.total ? 0 : sc.done === sc.total ? 1 : 2; kinds.set(k, v); }
+      return v;
+    } };
+    memo.set(data, c);
+    return c;
+  }
+  function plainRun(c, data, end) { // perfect days in a row up to `end`, the streak someone brings in on LATE_FROM
+    const first = firstDay(data);
+    let n = 0;
+    for (let k = end; first && k >= first; k = addDays(k, -1)) {
+      const v = c.kind(k);
+      if (v === 2) break;
+      if (v === 1) n++;
+    }
+    return n;
+  }
+  const saveState = (data, today) => stateOf(memoOf(data), data, today); // read-only result, shared until data changes
+  function stateOf(c, data, today) {
+    if (c.states.has(today)) return c.states.get(today);
+    const act = data.saves || {}, out = { have: SAVE.start, saved: [], pending: null, offer: null, events: [] };
+    if (c.plain === null) c.plain = plainRun(c, data, addDays(LATE_FROM, -1));
+    let run = c.plain, gap = null, open = false; // open = no perfect day since the gap
+    const earn = (from, to, k) => {
+      for (let n = from + 1; n <= to; n++) if (n % SAVE.every === 0 && out.have < SAVE.max) { out.have++; out.events.push({ kind: 'earned', day: k }); }
+    };
+    const start = () => { // all of the gap's days activated and enough saves left: the rescue starts
+      if (!gap || !gap.days.every(d => act[d]) || out.have < gap.days.length) return;
+      out.have -= gap.days.length;
+      out.pending = { days: gap.days, progress: 0, streak: gap.streak };
+      gap = null;
+    };
+    const keys = c.keysTo(today);
+    for (let i = 0; i < keys.length && keys[i] <= today; i++) {
+      const k = keys[i], v = c.kind(k);
+      if (!v) continue;
+      const perfect = v === 1;
+      if (k === today && !perfect) break; // today is still open
+      if (perfect) {
+        if (open) { open = false; start(); }
+        const p = out.pending;
+        if (!p) { run++; earn(run - 1, run, k); }
+        else if (++p.progress === SAVE.days) {
+          out.saved.push(...p.days);
+          out.events.push({ kind: 'saved', day: k });
+          run = p.streak + p.progress;
+          earn(p.streak, run, k);
+          out.pending = null;
+        }
+      } else if (out.pending) { out.events.push({ kind: 'lost', day: k }); out.pending = null; run = 0; }
+      else if (open) gap.days.push(k);
+      else if (run > 0) { gap = { days: [k], streak: run }; open = true; run = 0; }
+    }
+    if (open) start(); // activated right after the missed day: day 0 of 3
+    if (!out.pending && gap && !gap.days.every(d => act[d]) && out.have >= gap.days.length && today <= addDays(gap.days[gap.days.length - 1], SAVE.days))
+      out.offer = { days: gap.days, streak: gap.streak };
+    c.states.set(today, out);
+    return out;
+  }
+  function useSave(data, day, now = Date.now()) { (data.saves = data.saves || {})[day] = now; changed(data); }
 
   // Met (true) / missed (false) units since creation, oldest first: scheduled days for daily/days habits,
   // weeks for weekly ones (required = min(times, non-paused days that week)). The current day/week is left
@@ -719,6 +807,8 @@
       && Object.entries(o.log).every(([k, v]) => isKey(k) && Array.isArray(v))
       && o.habits.every(h => h && typeof h.id === 'string' && typeof h.name === 'string' && isKey(h.created) && (h.added === undefined || isKey(h.added)) && freqOk(h.freq))
       && gymOk(o.gym)
+      && (o.saves === undefined || (!!o.saves && typeof o.saves === 'object' && !Array.isArray(o.saves)
+        && Object.entries(o.saves).every(([k, v]) => isKey(k) && typeof v === 'number' && isFinite(v))))
       && (o.health === undefined || (!!o.health && typeof o.health === 'object' && Object.entries(o.health).every(([k, v]) => isKey(k)
         && !!v && typeof v === 'object' && Object.values(v).every(x => typeof x === 'number' && isFinite(x) && x >= 0))));
     function gymOk(g) {
@@ -836,7 +926,7 @@
 
   // CONNECT: Health Connect, Polar and Screen time are hidden for now (the user, 2026-12-15: "until OLYX grows").
   // Everything stays in the code; true brings Connect, the plugs in Today, health stats and "ticks itself" back.
-  const api = { CONNECT: false, healthKind, healthGoal, HEALTH_NEW, healthDay, sleepByDay, workoutsByDay, phoneByDay, applyHealth, HEALTH_HABITS, gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, setMain, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, habitReminder, autoHabits, REMIND_HOURS, REMIND_QUIET, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak, LATE_FROM, dayEnd, onTime, isLate, perfectOnTime,
+  const api = { CONNECT: false, healthKind, healthGoal, HEALTH_NEW, healthDay, sleepByDay, workoutsByDay, phoneByDay, applyHealth, HEALTH_HABITS, gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, setMain, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, habitReminder, autoHabits, REMIND_HOURS, REMIND_QUIET, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak, SAVE, saveState, useSave, changed, LATE_FROM, dayEnd, onTime, isLate, perfectOnTime,
     streak, bestStreak, percent, percentBetween, monthStats, cellStatus, weakDay, validate, newId, defaultData };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HabitLogic = api;
