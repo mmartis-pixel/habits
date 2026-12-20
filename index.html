@@ -320,6 +320,17 @@
   .late-tag svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
   .late-tag + .streak { margin-left: 6px; }
   .habit.late .box { opacity: .55; }
+  .cel-card.save { --tc: var(--save); border-color: rgb(134 182 245 / .45); }
+  .cel-card.lost { --tc: #8b93a1; }
+  .cel-flame .shd.big { width: 104px; height: 104px; filter: drop-shadow(0 0 22px rgb(134 182 245 / .45)); }
+  .cel-flame .shd.big.broken { color: #5b6270; filter: none; }
+  .cel-flame.cold svg { filter: grayscale(1) brightness(.55); }
+  .cel-pips { position: relative; display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 12px; color: var(--muted); font-size: .85rem; }
+  .cel-pips .shd { width: 22px; height: 22px; }
+  .cel-next.how { flex-direction: column; gap: 4px; }
+  .cel-next.how .h { display: flex; align-items: center; gap: 6px; color: var(--save); font-weight: 700; }
+  .cel-card .btn.saveb { background: var(--save); border-color: var(--save); }
+  .cel-card .btn.link { display: block; margin: 6px auto 0; background: none; border: 0; color: var(--muted); }
   td.st { color: var(--text); }
 
   /* celebration cards */
@@ -2635,6 +2646,7 @@ function render() {
   celebrate = false;
   lit = null;
   if (document.getElementById('gbtn')) mountGoogle();
+  if (tab === 'today') saveCards();
 }
 
 // ---- celebrations ----
@@ -2665,17 +2677,18 @@ function nextCelebration() {
   if (document.querySelector('.cel, .dov') || !queue.length) return;
   const c = queue.shift();
   if (c.kind === 'day') return dayAnim(c);
-  Sfx.play(c.kind === 'day' ? 'day' : 'tier');
+  Sfx.play(c.kind === 'save-offer' || c.kind === 'save-lost' ? 'untick' : 'tier');
   const el = document.createElement('div');
   el.className = 'cel';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
-  el.innerHTML = '<div class="cel-bg" data-act="celclose"></div>' + (c.kind === 'tier' ? tierCard(c) : recordCard(c));
+  el.innerHTML = '<div class="cel-bg" data-act="celclose"></div>' + (c.kind === 'tier' ? tierCard(c) : c.kind.startsWith('save-') ? saveCard(c) : recordCard(c));
   document.body.appendChild(el);
   document.body.classList.add('locked');
   el.querySelector('.cel-card button').focus({ preventScroll: true });
   el.querySelectorAll('[data-to]').forEach(countUp);
   if (navigator.vibrate) navigator.vibrate(c.kind === 'day' ? [15, 60, 15, 60, 30] : [20, 40, 20, 40, 80]);
+  if (c.kind.startsWith('save-')) { if (c.kind === 'save-earned' || c.kind === 'save-saved') setTimeout(() => burst(['#86b6f5', '#c4dcfb', '#ffffff'], 120), 150); return; }
   if (c.kind === 'record') return setTimeout(() => burst(['#6fd4ae', '#a3e6cb', '#fbbf24', '#ffffff'], 140), 150);
   const t = c.kind === 'tier' ? tierOf(c.n) : tierOf(c.ps);
   setTimeout(() => burst(c.kind === 'tier' ? TIER_COLORS[t].concat('#ffffff') : ['#6fd4ae', '#a3e6cb', ...TIER_COLORS[t], '#ffffff'], c.kind === 'tier' ? 180 : 130), 150);
@@ -2684,6 +2697,53 @@ function closeCelebration() {
   document.querySelector('.cel')?.remove();
   document.body.classList.toggle('locked', !!(editing || detail || review));
   nextCelebration();
+}
+// Save cards (2026-12-20): each event once per device, only from the last 3 days (a new device doesn't replay old ones)
+function saveSeen(key) {
+  ui.saveSeen = ui.saveSeen || [];
+  if (ui.saveSeen.includes(key)) return false;
+  ui.saveSeen = ui.saveSeen.concat(key).slice(-30); saveUi();
+  return true;
+}
+function saveCards() {
+  const t = today(), sv = L.saveState(data, t), from = L.addDays(t, -L.SAVE.days);
+  for (const e of sv.events) if (e.day >= from && saveSeen(`${e.kind}|${e.day}`)) queue.push({ kind: 'save-' + e.kind, day: e.day });
+  if (sv.offer && saveSeen('offer|' + sv.offer.days.join())) queue.push({ kind: 'save-offer' });
+  nextCelebration();
+}
+const missedOn = k => data.habits.filter(h => !h.archived && (h.added || h.created) <= k && L.isDue(data, h, k) && !L.onTime(data, h.id, k)).map(h => h.name);
+const nameList = ns => ns.length > 2 ? `${ns.length} habits` : ns.join(' and ');
+function saveCard(c) {
+  const t = today(), sv = L.saveState(data, t), have = sv.have, max = L.SAVE.max;
+  const pipRow = tail => `<div class="cel-pips">${Array.from({ length: max }, (_, i) => SHD(i < have)).join('')}<span>${tail}</span></div>`;
+  if (c.kind === 'save-earned') return `<div class="cel-card save"><div class="cel-rays"></div><div class="cel-flame">${SHD(true, 'big')}</div>
+    <div class="cel-num"><b>+1</b><span>save</span></div><div class="cel-title">Save earned</div>
+    <div class="cel-sub">${L.perfectStreak(data, c.day)} perfect days in a row.</div>${pipRow(`${have} of ${max}`)}
+    <div class="cel-next"><span>Miss a day? A save gets it back.</span></div>
+    <button class="btn primary" data-act="celclose">Nice</button></div>`;
+  if (c.kind === 'save-saved') {
+    const ps = L.perfectStreak(data, t), next = Math.ceil((ps + 1) / L.SAVE.every) * L.SAVE.every;
+    return `<div class="cel-card save"><div class="cel-rays"></div><div class="cel-flame">${flame(ps, 'big')}</div>
+    <div class="cel-num"><b data-to="${ps}">${ps}</b><span>day streak</span></div><div class="cel-title">Streak saved</div>
+    <div class="cel-sub">${L.SAVE.days} perfect days. The missed day counts as saved.</div>${pipRow(have < max ? `Next save at ${next} days` : `${have} of ${max}`)}
+    <button class="btn primary" data-act="celclose">Keep going</button></div>`;
+  }
+  if (c.kind === 'save-lost') return `<div class="cel-card lost"><div class="cel-flame">${CRACK}</div>
+    <div class="cel-title">Save lost</div>
+    <div class="cel-sub">You missed ${esc(nameList(missedOn(c.day)))} ${whenWord(c.day)}, so the missed day stays missed.</div>
+    <div class="cel-next"><span>Your new streak starts today. Every ${L.SAVE.every} perfect days earns a save.</span></div>${pipRow(`${have} of ${max}`)}
+    <button class="btn primary" data-act="celclose">Start fresh</button></div>`;
+  const o = sv.offer; // save-offer: the streak broke; the offer may be gone by the time the card shows
+  if (!o) return `<div class="cel-card lost"><div class="cel-title">Your streak broke</div><button class="btn primary" data-act="celclose">OK</button></div>`;
+  const n = o.days.length, last = o.days[n - 1], use = n > 1 ? `Use ${n} saves` : 'Use a save';
+  const what = n > 1 ? `You missed ${n} days in a row.` : `You missed ${esc(nameList(missedOn(last)))} ${whenWord(last)}.`;
+  const ref = n > 1 ? 'those days count' : whenWord(last) === 'yesterday' ? 'yesterday counts' : `${WDL[L.dow(last)]} counts`;
+  return `<div class="cel-card lost"><div class="cel-flame cold">${flame(o.streak, 'big')}</div>
+    <div class="cel-num"><b>${o.streak}</b><span>day streak</span></div><div class="cel-title">Your streak broke</div>
+    <div class="cel-sub">${what}</div>
+    <div class="cel-next how"><span class="h">${SHD()}${use}</span><span>Do every habit on time for the next ${L.SAVE.days} days and ${ref} as saved.</span></div>
+    ${pipRow(`${have} of ${max}`)}
+    <button class="btn primary saveb" data-act="usesave">${use}</button><button class="btn link" data-act="celclose">Let it go</button></div>`;
 }
 function tierCard({ n, name, unit }) {
   const t = tierOf(n), next = TIERS[t + 1];
