@@ -926,7 +926,7 @@ assert.notStrictEqual(L.newId(), L.newId());
   assert.deepStrictEqual(st(hist(21, [21]), 22).offer, { days: [D(21)], streak: 20 });
   assert.deepStrictEqual(st(hist(23, [21]), 24).offer, { days: [D(21)], streak: 20 });
   assert.strictEqual(st(hist(24, [21]), 25).offer, null, 'too late');
-  assert.deepStrictEqual(st(hist(22, [21, 22]), 23).offer, { days: [D(21), D(22)], streak: 20 }, '2 days in a row = 2 saves');
+  assert.strictEqual(st(hist(22, [21, 22]), 23).offer, null, '2 missed days in a row cannot be saved');
   assert.strictEqual(st(hist(12, [11, 12]), 13).offer, null, 'not enough saves');
 
   // rescue: activate, 3 perfect days, the missed day counts as saved
@@ -956,13 +956,13 @@ assert.notStrictEqual(L.newId(), L.newId());
   tick(f, 24);
   assert.strictEqual(L.perfectStreak(f, D(25)), 1);
 
-  // two missed days, two saves
+  // two missed days in a row: the streak is gone, activations are ignored and no save is spent
   const two = hist(22, [21, 22]);
   L.useSave(two, D(21), at(D(23), 9)); L.useSave(two, D(22), at(D(23), 9));
   tick(two, 23); tick(two, 24); tick(two, 25);
-  assert.deepStrictEqual(st(two, 25).saved, [D(21), D(22)]);
-  assert.strictEqual(st(two, 25).have, 0);
-  assert.strictEqual(L.perfectStreak(two, D(25)), 23);
+  assert.deepStrictEqual(st(two, 25).saved, []);
+  assert.strictEqual(st(two, 25).have, 2);
+  assert.strictEqual(L.perfectStreak(two, D(25)), 3);
 
   // a paused day inside the rescue is skipped
   const p = hist(21, [21]);
@@ -999,6 +999,14 @@ assert.notStrictEqual(L.newId(), L.newId());
   assert.ok(L.validate(a));
   assert.ok(!L.validate({ ...a, saves: { nope: 1 } }));
   assert.ok(!L.validate({ ...a, saves: { [D(5)]: 'x' } }));
+
+  // cards already shown (data.seen) sync too, so the phone and the PC don't both show the same card
+  a.seen = { 'earned|2027-01-14': 50 }; b.seen = { 'earned|2027-01-14': 70, 'lost|2027-01-20': 90 };
+  assert.deepStrictEqual(L.merge(a, b).seen, { 'earned|2027-01-14': 50, 'lost|2027-01-20': 90 });
+  assert.strictEqual(L.merge(hist(1), hist(1)).seen, undefined);
+  assert.ok(L.validate(b));
+  assert.ok(!L.validate({ ...b, seen: { x: 'y' } }));
+  assert.ok(!L.validate({ ...b, seen: [] }));
 }
 
 // --- final review fixes (2026-12-20) ---

@@ -95,9 +95,10 @@
       else (out.log[day] = out.log[day] || []).push(id);
     }
     out.pauses.sort();
-    if (a.saves || b.saves) { // every activation stays; the earliest time wins
-      out.saves = { ...(a.saves || {}) };
-      for (const [k, t] of Object.entries(b.saves || {})) out.saves[k] = k in out.saves ? Math.min(out.saves[k], t) : t;
+    // save activations and cards already shown: every key stays, the earliest time wins
+    for (const f of ['saves', 'seen']) if (a[f] || b[f]) {
+      out[f] = { ...(a[f] || {}) };
+      for (const [k, t] of Object.entries(b[f] || {})) out[f][k] = k in out[f] ? Math.min(out[f][k], t) : t;
     }
     if (a.gym || b.gym) out.gym = mergeGym(a, b, deleted, out.habits);
     if (a.health || b.health) { // daily totals only grow during a day: keep the bigger one
@@ -509,8 +510,9 @@
   }
 
   // ---- saves (2026-12-20). Derived from history: data.saves only keeps { missedDay: activation time }, so two devices
-  // merge by union. You start with 1 and earn 1 every 14 perfect days in a row (max 2). Missed days (one save each)
-  // are offered for 3 days after the last one; once activated, 3 perfect on-time days save them, a miss loses the save.
+  // merge by union. You start with 1 and earn 1 every 14 perfect days in a row (max 2). A single missed day is offered
+  // for 3 days after it (2 missed days in a row can't be saved); once activated, 3 perfect on-time days save it, a miss
+  // loses the save.
   const SAVE = { start: 1, every: 14, max: 2, days: 3 };
   const firstDay = data => data.habits.reduce((m, h) => (!m || h.created < m ? h.created : m), null);
   // Per day for the streak: 0 = skipped (paused or nothing due), 1 = perfect on time, 2 = not. Memoised per data object
@@ -578,7 +580,7 @@
       } else if (out.pending) { out.events.push({ kind: 'lost', day: k }); out.pending = null; run = 0; }
       else if (open && gap.days.every(d => act[d] && act[d] < dayEnd(k)) && out.have >= gap.days.length) { // activated before k ended: the rescue was running
         out.have -= gap.days.length; out.events.push({ kind: 'lost', day: k }); gap = null; open = false; run = 0;
-      } else if (open) gap.days.push(k);
+      } else if (open) { gap = null; open = false; } // a second missed day in a row: the streak can't be saved
       else if (run > 0) { gap = { days: [k], streak: run }; open = true; run = 0; }
     }
     if (open) start(); // activated right after the missed day: day 0 of 3
@@ -823,6 +825,8 @@
     return ticked;
   }
 
+  // { key: time } with finite numbers (data.saves, data.seen)
+  const times = (o, keyOk) => !!o && typeof o === 'object' && !Array.isArray(o) && Object.entries(o).every(([k, v]) => keyOk(k) && typeof v === 'number' && isFinite(v));
   function validate(o) {
     const isKey = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k);
     const int = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
@@ -834,8 +838,7 @@
       && Object.entries(o.log).every(([k, v]) => isKey(k) && Array.isArray(v))
       && o.habits.every(h => h && typeof h.id === 'string' && typeof h.name === 'string' && isKey(h.created) && (h.added === undefined || isKey(h.added)) && freqOk(h.freq))
       && gymOk(o.gym)
-      && (o.saves === undefined || (!!o.saves && typeof o.saves === 'object' && !Array.isArray(o.saves)
-        && Object.entries(o.saves).every(([k, v]) => isKey(k) && typeof v === 'number' && isFinite(v))))
+      && (o.saves === undefined || times(o.saves, isKey)) && (o.seen === undefined || times(o.seen, () => true))
       && (o.health === undefined || (!!o.health && typeof o.health === 'object' && Object.entries(o.health).every(([k, v]) => isKey(k)
         && !!v && typeof v === 'object' && Object.values(v).every(x => typeof x === 'number' && isFinite(x) && x >= 0))));
     function gymOk(g) {

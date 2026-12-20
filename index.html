@@ -1285,7 +1285,7 @@ function renderToday() {
         <div class="score ${allDone && celebrate ? 'pop' : ''}">${paused ? 'Paused' : `${s.done}/${s.total}`}</div>
         <div class="sub">${allDone ? 'Day complete' : ''}</div>
         ${sv && sv.pending ? saveBar(sv.pending, t) : ps ? `<div class="pstreak tc${tierOf(ps)} ${allDone ? '' : 'cold'}">${flame(ps)}<b>${ps}</b> perfect day${ps === 1 ? '' : 's'} in a row${pips(sv.have)}</div>` : ''}
-        ${sv && sv.offer ? `<button class="saveoffer" data-act="usesave">${SHD()}Use ${sv.offer.days.length > 1 ? `${sv.offer.days.length} saves` : 'a save'} · keep your ${sv.offer.streak}-day streak</button>` : ''}
+        ${sv && sv.offer ? `<button class="saveoffer" data-act="usesave">${SHD()}Use a save · keep your ${sv.offer.streak}-day streak</button>` : ''}
       </div>
     </header>
     <ul class="list ${paused ? 'paused' : ''}">
@@ -2698,17 +2698,17 @@ function closeCelebration() {
   document.body.classList.toggle('locked', !!(editing || detail || review));
   nextCelebration();
 }
-// Save cards (2026-12-20): each event once per device, only from the last 3 days (a new device doesn't replay old ones)
-function saveSeen(key) {
-  ui.saveSeen = ui.saveSeen || [];
-  if (ui.saveSeen.includes(key)) return false;
-  ui.saveSeen = ui.saveSeen.concat(key).slice(-30); saveUi();
+// Save cards (2026-12-20): each event once, on whichever device opens first (data.seen syncs with the account),
+// only from the last 3 days, so a new device doesn't replay old ones
+function saveSeen(key) { // ponytail: data.seen is never pruned, a few keys a month
+  if ((data.seen || {})[key]) return false;
+  (data.seen = data.seen || {})[key] = Date.now(); save();
   return true;
 }
 function saveCards() {
   const t = today(), sv = L.saveState(data, t), from = L.addDays(t, -L.SAVE.days);
   for (const e of sv.events) if (e.day >= from && saveSeen(`${e.kind}|${e.day}`)) queue.push({ kind: 'save-' + e.kind, day: e.day });
-  if (sv.offer && saveSeen('offer|' + sv.offer.days.join())) queue.push({ kind: 'save-offer' });
+  if (sv.offer && saveSeen('offer|' + sv.offer.days[0])) queue.push({ kind: 'save-offer' });
   nextCelebration();
 }
 const missedOn = k => L.missedHabits(data, k).map(h => h.name);
@@ -2735,9 +2735,9 @@ function saveCard(c) {
     <button class="btn primary" data-act="celclose">Start fresh</button></div>`;
   const o = sv.offer; // save-offer: the streak broke; the offer may be gone by the time the card shows
   if (!o) return `<div class="cel-card lost"><div class="cel-title">Your streak broke</div><button class="btn primary" data-act="celclose">OK</button></div>`;
-  const n = o.days.length, last = o.days[n - 1], use = n > 1 ? `Use ${n} saves` : 'Use a save';
-  const what = n > 1 ? `You missed ${n} days in a row.` : `You missed ${esc(nameList(missedOn(last)))} ${whenWord(last)}.`;
-  const ref = n > 1 ? 'those days count' : whenWord(last) === 'yesterday' ? 'yesterday counts' : `${WDL[L.dow(last)]} counts`;
+  const day = o.days[0], use = 'Use a save'; // one missed day: two in a row can't be saved
+  const what = `You missed ${esc(nameList(missedOn(day)))} ${whenWord(day)}.`;
+  const ref = whenWord(day) === 'yesterday' ? 'yesterday counts' : `${WDL[L.dow(day)]} counts`;
   return `<div class="cel-card lost"><div class="cel-flame cold">${flame(o.streak, 'big')}</div>
     <div class="cel-num"><b>${o.streak}</b><span>day streak</span></div><div class="cel-title">Your streak broke</div>
     <div class="cel-sub">${what}</div>
@@ -3479,7 +3479,7 @@ document.addEventListener('click', ev => {
     case 'toggle': {
       // unticking an on-time tick on a past day: ticking it again would be late and cost the perfect day, so ask first
       if (viewDay < today() && viewDay >= L.LATE_FROM && L.onTime(data, id, viewDay)) {
-        askConfirm({ title: `Untick ${h.name}?`, text: 'Ticking it again now counts as late: it stays in your history, but not in perfect days.', yes: 'Untick', danger: false })
+        askConfirm({ title: `Undo ${h.name}?`, text: "If you tick it again, it's late and won't count for perfect days.", yes: 'Undo', danger: false })
           .then(ok => { if (ok) { toggleHabit(h, id); render(); nextCelebration(); } });
         return;
       }
