@@ -1283,6 +1283,7 @@ function renderToday() {
     // also when the browser blocks them: tapping says how to allow them again
     canRemind() && !notifyOn() && (ui.notifyNo || (!NATIVE && Notification.permission === 'denied')) ? `<button class="pill" data-act="ask-notify">${BELL}Turn on notifications</button>` : '',
     wantsInstall() && ui.installNo ? `<button class="pill" data-act="install-ask">${DOWN}Install app</button>` : '',
+    battBad() && ui.battNo ? `<button class="pill" data-act="ask-batt">${BELL}Reminders late? Fix it</button>` : '',
   ].join('') : '';
   const body = `
     ${pills ? `<div class="pills">${pills}</div>` : ''}
@@ -3172,7 +3173,7 @@ function onboardAction(act, b) {
   ask = basics ? 'basics' : null;
 }
 function finishOnboarding() {
-  onboard = null; ui.onboarded = true; saveUi(); save();
+  onboard = null; ui.onboarded = true; saveUi(); save(); setTimeout(() => battCheck(true), 2500);
   viewDay = today(); tab = 'plan';
   Sfx.play('pop');
 }
@@ -3252,19 +3253,26 @@ if (NATIVE) Capacitor.Plugins.App.addListener('appUrlOpen', e => {
 // Battery saving (Android): when it holds OLYX back, alarms wait until the app opens, so reminders come late or on open.
 // Settings → Notifications then explains it for the phone's brand and opens OLYX's page in Android settings.
 let batt = null; // { free, restricted, maker }
-async function battCheck() {
+const battBad = () => NATIVE && notifyOn() && !!batt && !batt.free;
+async function battCheck(offer) {
   if (!NATIVE) return;
-  const was = JSON.stringify(batt);
+  const was = batt;
   try { batt = await RM().battery(); } catch (e) { return; }
-  if (JSON.stringify(batt) !== was) safeRender();
+  if (was && !was.free && batt.free) { if (ask === 'batt') ask = null; toast('Reminders on time', 'OLYX can now remind you with the app closed', CHECK); }
+  if (offer && battBad() && !ui.battNo && !ask && !onboard && !editing && !detail && !review && !gymSheet && !appK && !document.querySelector('.cel')) ask = 'batt';
+  if (JSON.stringify(batt) !== JSON.stringify(was) || ask === 'batt') safeRender();
 }
-function battNote() {
-  if (!NATIVE || !notifyOn() || !batt || batt.free) return '';
-  const m = batt.maker || '', how = /samsung/.test(m) ? 'Tap Battery and choose Unrestricted. Then in Settings → Battery → Background usage limits, take OLYX off Sleeping and Deep sleeping apps.'
+function battHow() {
+  const m = (batt && batt.maker) || '';
+  return /samsung/.test(m) ? 'Tap Battery and choose Unrestricted. Then in Settings → Battery → Background usage limits, take OLYX off Sleeping and Deep sleeping apps.'
     : /xiaomi|redmi|poco/.test(m) ? 'Tap Battery saver and choose No restrictions, then turn Autostart on.'
     : /huawei|honor/.test(m) ? 'Tap Battery → App launch, turn off Manage automatically and keep every switch on.'
     : /oneplus|oppo|realme|vivo/.test(m) ? 'Tap Battery and allow background activity.'
     : 'Tap Battery (App battery usage) and choose Unrestricted.';
+}
+function battNote() {
+  if (!battBad()) return '';
+  const how = battHow();
   return `<div class="battw"><b>${batt.restricted ? 'Reminders are blocked' : 'Reminders late, or only when you open OLYX?'}</b>
     <p>Your phone saves battery by holding OLYX back. ${how}</p><button class="btn" data-act="battopen">Open OLYX in phone settings</button></div>`;
 }
@@ -3297,6 +3305,7 @@ async function enableReminderNative(quiet) {
     remStatus = '';
     toast('Notifications on', 'Only while something is left');
     bgCheck(true);
+    setTimeout(() => battCheck(true), 2500); // after the toast: is battery saving holding OLYX back?
   } catch (e) { if (quiet) return; remStatus = 'Could not turn on notifications: ' + e.message; toast('Notifications not on', e.message); }
   render();
 }
@@ -3390,6 +3399,12 @@ function askModal() {
       <p>When a run, your steps or sleep come in, OLYX ticks them and skips that reminder. Health Connect asks once.</p>
       <button class="btn primary" data-act="ask-bgyes">Allow</button>
       <button class="btn link" data-act="ask-bgno">Not now</button></div>`;
+  if (ask === 'batt') return `<div class="backdrop"></div>
+    <div class="sheet amodal" role="dialog" aria-modal="true" aria-label="Reminders on time">
+      <div class="am-ico">${BELL}</div><h3>Get your reminders on time</h3>
+      <p>Your phone saves battery by holding OLYX back, so reminders wait until you open the app. ${battHow()}</p>
+      <button class="btn primary" data-act="ask-battyes">Open phone settings</button>
+      <button class="btn link" data-act="ask-battno">Not now</button></div>`;
   if (ask === 'basics') return `<div class="backdrop"></div>
     <div class="sheet amodal" role="dialog" aria-modal="true" aria-label="Your first habits">
       <div class="am-ico">${LOGO_ICO}</div><h3>We picked 3 basics for you</h3>
@@ -3601,6 +3616,9 @@ document.addEventListener('click', ev => {
     case 'setrem': if (b.dataset.v === 'on') enableReminder(); else disableReminder(); return;
     case 'ask-bgyes': ask = null; ui.bgNo = true; saveUi(); bgAsk(); break;
     case 'ask-bgno': ask = null; ui.bgNo = true; saveUi(); break;
+    case 'ask-battyes': ask = null; ui.battNo = true; saveUi(); RM().openBattery().catch(() => {}); break; // back in OLYX: battCheck
+    case 'ask-battno': ask = null; ui.battNo = true; saveUi(); break;
+    case 'ask-batt': ask = 'batt'; break;
     case 'bg-on': bgAsk(); return;
     // sound & effects
     case 'setsound': ui.sound = b.dataset.v === 'on'; saveUi(); Sfx.play('pop'); break;
@@ -3677,7 +3695,7 @@ document.addEventListener('submit', ev => {
 });
 
 // X on a start-up window (also Android back): remember the answer, a pill stays on Today
-function dismissAsk() { const was = ask; if (was === 'notify') ui.notifyNo = true; else if (was === 'bg') ui.bgNo = true; else ui.installNo = true; saveUi(); ask = null; if (was === 'notify') afterNotify(); pickAsk(); }
+function dismissAsk() { const was = ask; if (was === 'notify') ui.notifyNo = true; else if (was === 'bg') ui.bgNo = true; else if (was === 'batt') ui.battNo = true; else ui.installNo = true; saveUi(); ask = null; if (was === 'notify') afterNotify(); pickAsk(); }
 // Android back: close what's on top first; from Today with nothing open, leave the app
 if (NATIVE) Capacitor.Plugins.App.addListener('backButton', () => {
   hideTip();
@@ -3769,7 +3787,7 @@ if (wantsNotify() && !ui.notifyNo) pickAsk(); else setTimeout(() => { if (!ask &
 // keep the reminder registration fresh (time zone, server record) every time the app opens
 if (canRemind() && ui.reminder && ui.reminder.on) enableReminder(true).then(reportDone);
 if (NATIVE) setTimeout(() => bgCheck(true), 5000);
-battCheck();
+battCheck(); if (NATIVE) setTimeout(() => battCheck(true), 4000); // after the splash
 // first days of a new month: show last month's review once
 {
   const t = today(), prev = shiftMonth(t.slice(0, 7), -1), s = L.monthStats(data, prev, t);
