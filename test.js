@@ -1127,4 +1127,11 @@ assert.notStrictEqual(L.newId(), L.newId());
   assert.strictEqual(L.mergeHabit(e, 'nope', 'g1', 8), false);
 }
 
+// the rescue bar fills with today's on-time ticks (UI uses L.onTimeScore)
+{
+  const H = (id) => ({ id, name: id, note: '', type: 'check', freq: { kind: 'daily' }, created: '2026-12-01', archived: false });
+  const d = { version: 1, habits: [H('a'), H('b'), H('c')], log: { '2026-12-10': ['a'] }, pauses: [], lastExport: null };
+  assert.deepStrictEqual(L.onTimeScore(d, '2026-12-10'), { done: 1, total: 3 });
+}
+
 console.log('all tests passed');

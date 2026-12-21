@@ -311,7 +311,7 @@
   .savebar .top span { color: var(--muted); font-weight: 500; }
   .savebar .seg { display: flex; gap: 5px; margin-top: 8px; }
   .savebar .seg i { flex: 1; height: 5px; border-radius: 3px; background: #262a33; }
-  .savebar .seg i.ok { background: var(--save); } .savebar .seg i.now { background: linear-gradient(90deg, var(--save) 50%, #262a33 50%); }
+  .savebar .seg i.ok { background: var(--save); } .savebar .seg i.now { background: linear-gradient(90deg, var(--save) calc(var(--f, 0) * 100%), #262a33 0); }
   .saveoffer { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px auto 0; padding: 8px 14px; border-radius: 999px;
     border: 1px solid rgb(134 182 245 / .4); background: rgb(134 182 245 / .1); color: var(--save); font: inherit; font-size: .82rem; font-weight: 700; }
   .dwd.saving .dn b svg, .dwd.saved .dn b svg { width: 20px; height: 20px; stroke: none; }
@@ -443,6 +443,8 @@
   .hrem input[type=time] { width: auto; padding: 6px 10px; font-size: .95rem; color-scheme: dark; }
   .hrem .fswitch { padding: 0; border: 0; background: none; }
   .hremh { margin: 14px 0 0; }
+  .battw { margin: 12px 0 4px; padding: 14px; border-radius: 14px; border: 1px solid rgb(240 180 90 / .4); background: rgb(240 180 90 / .08); max-width: 560px; }
+  .battw b { color: #f0b45a; } .battw p { margin: 6px 0 12px; color: var(--muted); font-size: .9rem; line-height: 1.45; } .battw .btn { width: 100%; }
   .fsec { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; transition: opacity .15s; } .fsec:disabled { opacity: .35; }
   .fpart > p { margin: 4px 0 8px; font-size: .85rem; font-weight: 600; color: var(--muted); } .fpart.off { opacity: .45; }
   .fdays, .ftimes { display: flex; justify-content: space-between; gap: 6px; }
@@ -1242,11 +1244,11 @@ function habitRow(h, paused) {
 // 2026-12-12 (the user, like calorie apps): the week you look at, Mon–Sun, as day rings filled by the share done (same
 // colours as the Stats dots); a done day = the glowing badge with a check from the day-complete animation. Days before
 // your first habit are grey, future ones dotted. Tap a day to open it; ‹ › flip weeks.
-// rescue running: "Saving your N-day streak · day X of 3", one segment per day (today's half while it's open)
+// rescue running: "Saving your N-day streak · day X of 3", one segment per day; today's fills as its habits get ticked on time
 function saveBar(p, t) {
-  const open = !L.perfectOnTime(data, t);
+  const open = !L.perfectOnTime(data, t), sc = L.onTimeScore(data, t), f = sc.total ? sc.done / sc.total : 0;
   return `<div class="savebar"><div class="top">${SHD()}Saving your ${p.streak}-day streak <span>· day ${Math.min(p.progress + (open ? 1 : 0), L.SAVE.days)} of ${L.SAVE.days}</span></div>
-    <div class="seg">${Array.from({ length: L.SAVE.days }, (_, i) => `<i class="${i < p.progress ? 'ok' : i === p.progress && open ? 'now' : ''}"></i>`).join('')}</div></div>`;
+    <div class="seg">${Array.from({ length: L.SAVE.days }, (_, i) => `<i class="${i < p.progress ? 'ok' : i === p.progress && open ? 'now' : ''}"${i === p.progress && open ? ` style="--f:${f.toFixed(3)}"` : ''}></i>`).join('')}</div></div>`;
 }
 function weekRow(t) {
   const ws = L.weekStart(viewDay), first = data.habits.map(h => h.created).filter(Boolean).sort()[0] || t;
@@ -1291,7 +1293,7 @@ function renderToday() {
         <div class="score ${allDone && celebrate ? 'pop' : ''}">${paused ? 'Paused' : `${s.done}/${s.total}`}</div>
         <div class="sub">${allDone ? 'Day complete' : ''}</div>
         ${sv && sv.pending ? saveBar(sv.pending, t) : ps ? `<div class="pstreak tc${tierOf(ps)} ${allDone ? '' : 'cold'}">${flame(ps)}<b>${ps}</b> perfect day${ps === 1 ? '' : 's'} in a row${pips(sv.have)}</div>` : ''}
-        ${sv && sv.offer ? `<button class="saveoffer" data-act="usesave">${SHD()}Use a save · keep your ${sv.offer.streak}-day streak</button>` : ''}
+        ${sv && sv.offer ? `<button class="saveoffer" data-act="saveask">${SHD()}Use a save · keep your ${sv.offer.streak}-day streak</button>` : ''}
       </div>
     </header>
     <ul class="list ${paused ? 'paused' : ''}">
@@ -2575,6 +2577,7 @@ function settingsDesk() {
       ${!canRemind() ? r('Notifications', 'This browser can\'t show notifications. On Android use Chrome and install OLYX to the home screen.', '')
         : r('Notifications', `Reminders only while something is still left. Once your day is complete, they stop for that day (on all your synced devices).${remStatus ? `<br>${esc(remStatus)}` : ''}`,
           seg('setrem', ui.reminder && ui.reminder.on ? 'on' : 'off', [['on', 'On'], ['off', 'Off']]))}
+      ${battNote()}
       ${canRemind() && notifyOn() ? r('Habit reminders', REM_TEXT, '') + habitRems() : ''}
       ${bg ? r('Background', bgSt.granted ? 'Connected habits tick in the background, even with OLYX closed.' : 'Let connected habits tick in the background.',
         bgSt.granted ? '' : '<button class="btn" data-act="bg-on">Turn on</button>') : ''}
@@ -2604,6 +2607,7 @@ function renderSettings() {
       ${infoH('Notifications', 'Reminders only while something is still left. Once your day is complete, they stop for that day (on all your synced devices).')}
       ${seg('setrem', ui.reminder && ui.reminder.on ? 'on' : 'off', [['on', 'On'], ['off', 'Off']])}
       ${remStatus ? `<p class="muted">${esc(remStatus)}</p>` : ''}
+      ${battNote()}
       ${notifyOn() ? `<p class="muted hremh">${REM_TEXT}</p>${habitRems()}` : ''}
       ${notifyOn() && healthOn() && bgSt && bgSt.available ? (bgSt.granted ? '<p class="muted">Connected habits tick in the background, even with OLYX closed.</p>'
         : '<button class="btn" data-act="bg-on">Tick connected habits in the background</button>') : ''}`}
@@ -3245,6 +3249,25 @@ if (NATIVE) Capacitor.Plugins.App.addListener('appUrlOpen', e => {
   if (!String(e.url).startsWith('olyx://today')) return;
   editing = detail = review = gymSheet = null; recsOpen = false; tab = 'today'; viewDay = today(); render();
 });
+// Battery saving (Android): when it holds OLYX back, alarms wait until the app opens, so reminders come late or on open.
+// Settings → Notifications then explains it for the phone's brand and opens OLYX's page in Android settings.
+let batt = null; // { free, restricted, maker }
+async function battCheck() {
+  if (!NATIVE) return;
+  const was = JSON.stringify(batt);
+  try { batt = await RM().battery(); } catch (e) { return; }
+  if (JSON.stringify(batt) !== was) safeRender();
+}
+function battNote() {
+  if (!NATIVE || !notifyOn() || !batt || batt.free) return '';
+  const m = batt.maker || '', how = /samsung/.test(m) ? 'Tap Battery and choose Unrestricted. Then in Settings → Battery → Background usage limits, take OLYX off Sleeping and Deep sleeping apps.'
+    : /xiaomi|redmi|poco/.test(m) ? 'Tap Battery saver and choose No restrictions, then turn Autostart on.'
+    : /huawei|honor/.test(m) ? 'Tap Battery → App launch, turn off Manage automatically and keep every switch on.'
+    : /oneplus|oppo|realme|vivo/.test(m) ? 'Tap Battery and allow background activity.'
+    : 'Tap Battery (App battery usage) and choose Unrestricted.';
+  return `<div class="battw"><b>${batt.restricted ? 'Reminders are blocked' : 'Reminders late, or only when you open OLYX?'}</b>
+    <p>Your phone saves battery by holding OLYX back. ${how}</p><button class="btn" data-act="battopen">Open OLYX in phone settings</button></div>`;
+}
 // Health Connect's "read in the background" (Android 14+ / recent Health Connect): asked once, also in Settings
 let bgSt = null; // { available, granted }
 async function bgCheck(offer) {
@@ -3501,6 +3524,8 @@ document.addEventListener('click', ev => {
       break;
     }
     case 'celclose': closeCelebration(); return;
+    case 'battopen': RM().openBattery().catch(() => {}); return;
+    case 'saveask': queue.push({ kind: 'save-offer' }); nextCelebration(); return; // the card is the confirmation
     case 'usesave': {
       const o = L.saveState(data, today()).offer;
       if (o) { for (const k of o.days) L.useSave(data, k); save(); Sfx.play('tier'); }
@@ -3717,6 +3742,7 @@ document.addEventListener('visibilitychange', () => {
   syncNow();
   healthSync();
   scheduleLocal(); // Android: reminders + home-screen widgets fresh on every return
+  battCheck(); // back from Android settings: the battery note goes away once OLYX is Unrestricted
 });
 window.addEventListener('online', () => syncNow());
 // another device's ticks show up without a reload: pull every 30 s while OLYX is on screen, on window focus and on app resume
@@ -3743,6 +3769,7 @@ if (wantsNotify() && !ui.notifyNo) pickAsk(); else setTimeout(() => { if (!ask &
 // keep the reminder registration fresh (time zone, server record) every time the app opens
 if (canRemind() && ui.reminder && ui.reminder.on) enableReminder(true).then(reportDone);
 if (NATIVE) setTimeout(() => bgCheck(true), 5000);
+battCheck();
 // first days of a new month: show last month's review once
 {
   const t = today(), prev = shiftMonth(t.slice(0, 7), -1), s = L.monthStats(data, prev, t);
