@@ -3253,28 +3253,29 @@ if (NATIVE) Capacitor.Plugins.App.addListener('appUrlOpen', e => {
 // Battery saving (Android): when it holds OLYX back, alarms wait until the app opens, so reminders come late or on open.
 // Settings → Notifications then explains it for the phone's brand and opens OLYX's page in Android settings.
 let batt = null; // { free, restricted, maker }
-const battBad = () => NATIVE && notifyOn() && !!batt && !batt.free;
+// only "Restricted" (background usage off) holds the alarms; the default Optimized is fine (user's phone, 2026-12-21)
+const battBad = () => NATIVE && notifyOn() && !!batt && !!batt.restricted;
 async function battCheck(offer) {
   if (!NATIVE) return;
   const was = batt;
   try { batt = await RM().battery(); } catch (e) { return; }
-  if (was && !was.free && batt.free) { if (ask === 'batt') ask = null; toast('Reminders on time', 'OLYX can now remind you with the app closed', CHECK); }
+  if (was && was.restricted && !batt.restricted) { if (ask === 'batt') ask = null; toast('Reminders on time', 'OLYX can now remind you with the app closed', CHECK); }
   if (offer && battBad() && !ui.battNo && !ask && !onboard && !editing && !detail && !review && !gymSheet && !appK && !document.querySelector('.cel')) ask = 'batt';
   if (JSON.stringify(batt) !== JSON.stringify(was) || ask === 'batt') safeRender();
 }
 function battHow() {
   const m = (batt && batt.maker) || '';
-  return /samsung/.test(m) ? 'Tap Battery and choose Unrestricted. Then in Settings → Battery → Background usage limits, take OLYX off Sleeping and Deep sleeping apps.'
-    : /xiaomi|redmi|poco/.test(m) ? 'Tap Battery saver and choose No restrictions, then turn Autostart on.'
+  return /samsung/.test(m) ? 'Turn on background activity (anything but Restricted).'
+    : /xiaomi|redmi|poco/.test(m) ? 'Choose No restrictions, then turn Autostart on for OLYX.'
     : /huawei|honor/.test(m) ? 'Tap Battery → App launch, turn off Manage automatically and keep every switch on.'
     : /oneplus|oppo|realme|vivo/.test(m) ? 'Tap Battery and allow background activity.'
-    : 'Tap Battery (App battery usage) and choose Unrestricted.';
+    : 'Turn on Allow background usage (if OLYX\'s app page opens, tap Battery first).';
 }
 function battNote() {
   if (!battBad()) return '';
   const how = battHow();
-  return `<div class="battw"><b>${batt.restricted ? 'Reminders are blocked' : 'Reminders late, or only when you open OLYX?'}</b>
-    <p>Your phone saves battery by holding OLYX back. ${how}</p><button class="btn" data-act="battopen">Open OLYX in phone settings</button></div>`;
+  return `<div class="battw"><b>Reminders late, or only when you open OLYX?</b>
+    <p>Your phone saves battery by holding OLYX back. ${how}</p><button class="btn" data-act="battopen">Open battery settings</button></div>`;
 }
 // Health Connect's "read in the background" (Android 14+ / recent Health Connect): asked once, also in Settings
 let bgSt = null; // { available, granted }
@@ -3403,7 +3404,7 @@ function askModal() {
     <div class="sheet amodal" role="dialog" aria-modal="true" aria-label="Reminders on time">
       <div class="am-ico">${BELL}</div><h3>Get your reminders on time</h3>
       <p>Your phone saves battery by holding OLYX back, so reminders wait until you open the app. ${battHow()}</p>
-      <button class="btn primary" data-act="ask-battyes">Open phone settings</button>
+      <button class="btn primary" data-act="ask-battyes">Open battery settings</button>
       <button class="btn link" data-act="ask-battno">Not now</button></div>`;
   if (ask === 'basics') return `<div class="backdrop"></div>
     <div class="sheet amodal" role="dialog" aria-modal="true" aria-label="Your first habits">
