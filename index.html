@@ -934,7 +934,7 @@
     .sset > h2 + .srow { border-top: 0; }
     .srow b { font-weight: 600; } .srow p { margin: 4px 0 0; max-width: 540px; font-size: .86rem; color: var(--muted); line-height: 1.45; }
     .sctl { flex: none; display: flex; align-items: center; gap: 8px; } .sctl .seg { width: 300px; }
-    .sctl .btn { width: auto; margin: 0; padding: 10px 18px; } .sctl .gbtn { margin: 0; }
+    .sctl .btn { width: auto; margin: 0; padding: 10px 18px; text-decoration: none; } .sctl .gbtn { margin: 0; }
     main[data-tab=settings] .helpr { margin-top: 0; }
     /* Gym: the split on the left; right: the picked exercise's how-to, this week, recent */
     .gcx.sel { background: rgb(240 180 90 / .08); border-radius: 10px; } .gcx.sel .gcx-n { border-color: #f0b45a; color: #f0b45a; }
@@ -2592,6 +2592,8 @@ function habitRems() {
     ${h.remind ? `<input type="time" data-remt="${esc(h.id)}" value="${esc(h.remind)}" aria-label="Reminder time for ${esc(h.name)}">` : ''}
     <label class="fswitch"><input type="checkbox" data-remh="${esc(h.id)}" role="switch" ${h.remind ? 'checked' : ''} aria-label="Remind me: ${esc(h.name)}"><i></i></label></div>`).join('')}</div>` : '';
 }
+// Google Play asks health and fitness apps for this line and for a privacy link that is always there (v83)
+const HEALTH_NOTE = 'OLYX is not a medical device. For medical advice, diagnosis or treatment, ask a doctor or another healthcare professional.';
 // PC Settings (2026-12-18): the same settings and texts as the phone, as rows - text left, control right
 function settingsDesk() {
   const r = (title, text, ctl) => `<div class="srow"><div><b>${title}</b>${text ? `<p>${text}</p>` : ''}</div>${ctl ? `<div class="sctl">${ctl}</div>` : ''}</div>`;
@@ -2621,6 +2623,10 @@ function settingsDesk() {
         + r('Account data', '', '<button class="btn link" data-act="delacct">Delete my account data</button>')
         : r('Sign in', `Sign in to back up your habits and use them on your phone and computer. <a href="privacy.html" class="plink">Privacy</a>${syncStatus ? `<br>${esc(syncStatus)}` : ''}`,
           '<div id="gbtn" class="gbtn"></div>')}
+    </section>
+    <section class="panel sset"><h2>About</h2>
+      ${r('Health', HEALTH_NOTE, '')}
+      ${r('Privacy', 'What OLYX keeps about you and where.', '<a class="btn" href="privacy.html">Privacy policy</a>')}
     </section>`;
 }
 function renderSettings() {
@@ -2651,7 +2657,10 @@ function renderSettings() {
       <button class="btn link" data-act="delacct">Delete my account data</button>` : `<h2>Account</h2>
       <p class="muted">Sign in to back up your habits and use them on your phone and computer. <a href="privacy.html" class="plink">Privacy</a></p>
       <div id="gbtn" class="gbtn"></div>
-      ${syncStatus ? `<p class="muted">${esc(syncStatus)}</p>` : ''}`}`;
+      ${syncStatus ? `<p class="muted">${esc(syncStatus)}</p>` : ''}`}
+    <h2>About</h2>
+    <p class="muted">${HEALTH_NOTE}</p>
+    <p><a href="privacy.html" class="plink">Privacy policy</a></p>`;
 }
 
 function render() {
