@@ -7,10 +7,9 @@
   const parse = key => { const [y, m, d] = key.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
   const fmt = dt => dt.toISOString().slice(0, 10);
 
-  function dayKey(date) {
-    const d = new Date(date.getTime() - DAY_START_HOUR * 3600e3);
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  }
+  const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  // before 04:00 on the clock = still yesterday (not "4 hours ago": off by an hour on the nights the clocks change)
+  const dayKey = date => ymd(new Date(date.getFullYear(), date.getMonth(), date.getDate() - (date.getHours() < DAY_START_HOUR ? 1 : 0), 12));
   function addDays(key, n) { const d = parse(key); d.setUTCDate(d.getUTCDate() + n); return fmt(d); }
   function weekStart(key) { return addDays(key, -((parse(key).getUTCDay() + 6) % 7)); }
 
@@ -158,7 +157,11 @@
     const f = data.habits.find(h => h.id === from), t = data.habits.find(h => h.id === to);
     if (!f || !t || f === t) return false;
     remap(data, { [from]: to });
-    if (f.created && f.created < t.created) t.created = f.created;
+    if (f.created && f.created < t.created) { // the days before `to` existed keep the older habit's plan
+      const k = addDays(t.created, -1);
+      t.past = [...(f.past || []).filter(p => p.until < t.created), { until: t.created, freq: planAt(f, k).freq, archived: away(f, k) }, ...(t.past || [])];
+      t.created = f.created;
+    }
     t.updated = now;
     deleteHabit(data, from, now);
     changed(data);
@@ -380,7 +383,7 @@
       habit = { id: newId(), name: 'Workout', note: '', type: 'check', freq: { kind: 'daily' }, created: today, archived: false };
       data.habits.push(habit);
     }
-    if (days.length) { habit.freq = days.length === 7 ? { kind: 'daily' } : { kind: 'days', days }; habit.updated = now; }
+    if (days.length) { changePlan(habit, { freq: days.length === 7 ? { kind: 'daily' } : { kind: 'days', days } }, today); habit.updated = now; }
     g.habitId = habit.id;
     return habit;
   }
@@ -486,10 +489,30 @@
   // ---- schedule ----
   // freq: { kind: 'daily' } | { kind: 'days', days: [0..6] } (0 = Monday) | { kind: 'weekly', times: 1..7 }
   const dow = key => (parse(key).getUTCDay() + 6) % 7;
-  const isScheduled = (habit, key) => habit.freq.kind === 'daily' || (habit.freq.kind === 'days' && habit.freq.days.includes(dow(key)));
+  // A new plan (other days, archived or back) counts from the day it changed; the days before keep theirs (2026-12-23).
+  // h.past = [{ until, freq, archived }], oldest first: the plan of the days before `until`. Older app versions ignore it.
+  const planAt = (h, key) => (h.past && h.past.find(p => key < p.until)) || h;
+  const planState = x => ({ freq: x.freq, archived: !!x.archived });
+  const samePlan = (x, y) => JSON.stringify(planState(x)) === JSON.stringify(planState(y));
+  function changePlan(h, to, today) { // to = { freq } and / or { archived }; call it before touching h.updated
+    const old = planState(h), past = [...(h.past || [])], end = () => past[past.length - 1];
+    Object.assign(h, to);
+    if (samePlan(h, old)) return;
+    // archived before v82: the day isn't written down, the habit's last edit is
+    if (old.archived && !past.length && h.updated) past.push({ until: dayKey(new Date(h.updated)), freq: old.freq, archived: false });
+    if (h.created < today && !(end() && end().until >= today)) past.push({ until: today, ...old });
+    else if (end() && samePlan(end(), h)) past.pop(); // changed back on the same day
+    if (past.length) h.past = past; else delete h.past;
+  }
+  // an archived stretch counts like paused days (archived before v82 = no stretch known: judged as before)
+  const away = (h, key) => { const p = planAt(h, key); return !!p.archived && (p !== h || !!h.past); };
+  function isScheduled(habit, key) {
+    const f = planAt(habit, key).freq;
+    return f.kind === 'daily' || (f.kind === 'days' && f.days.includes(dow(key)));
+  }
 
-  // eligible = habit exists that day and day is not paused; counts = eligible and scheduled (daily / days habits)
-  const eligible = (data, habit, key) => key >= habit.created && !isPaused(data, key);
+  // eligible = habit exists that day (not archived then) and day is not paused; counts = eligible and scheduled (daily / days habits)
+  const eligible = (data, habit, key) => key >= habit.created && !isPaused(data, key) && !away(habit, key);
   const counts = (data, habit, key) => eligible(data, habit, key) && isScheduled(habit, key);
 
   function weekCount(data, habit, key) {
@@ -501,12 +524,13 @@
 
   // due = belongs in that day's score. Done on an unscheduled day = bonus, not due.
   function isDue(data, habit, key) {
-    if (habit.freq.kind !== 'weekly') return isScheduled(habit, key);
-    return isDone(data, habit.id, key) || weekCount(data, habit, key) < habit.freq.times;
+    const f = planAt(habit, key).freq;
+    if (f.kind !== 'weekly') return isScheduled(habit, key);
+    return isDone(data, habit.id, key) || weekCount(data, habit, key) < f.times;
   }
 
   function dayScore(data, key) {
-    const hs = data.habits.filter(h => !h.archived && h.created <= key && isDue(data, h, key));
+    const hs = data.habits.filter(h => !planAt(h, key).archived && h.created <= key && isDue(data, h, key));
     return { done: hs.filter(h => isDone(data, h.id, key)).length, total: hs.length };
   }
 
@@ -519,27 +543,30 @@
   // For the perfect-day streak: 0 = doesn't count that day, 1 = done on time, 2 = missed. An X× a week habit counts
   // on the days it was ticked on time, and is missed on the last day of a week that ended short of its target
   // (on-time ticks only), so the days before the target is met never look missed.
-  function streakStatus(data, h, key) {
-    if (h.freq.kind !== 'weekly') return isScheduled(h, key) ? (onTime(data, h.id, key) ? 1 : 2) : 0;
+  // After a change mid-week, the days before it only count as possible if they were ticked.
+  function dayStatus(data, h, key, ticked, from) {
+    const p = planAt(h, key), on = k => ticked(data, h.id, k);
+    if (p.freq.kind !== 'weekly') return isScheduled(h, key) ? (on(key) ? 1 : 2) : 0;
     if (dow(key) === 6) {
       const w = weekStart(key);
       let n = 0, can = 0;
-      for (let i = 0; i < 7; i++) { const k = addDays(w, i); if (k >= addedOf(h) && !isPaused(data, k)) can++; if (onTime(data, h.id, k)) n++; }
-      if (n < Math.min(h.freq.times, can)) return 2;
+      for (let i = 0; i < 7; i++) { const k = addDays(w, i), d = on(k); if (k >= from && !isPaused(data, k) && (d || planAt(h, k) === p)) can++; if (d) n++; }
+      if (n < Math.min(p.freq.times, can)) return 2;
     }
-    return onTime(data, h.id, key) ? 1 : 0;
+    return on(key) ? 1 : 0;
   }
+  const streakStatus = (data, h, key) => dayStatus(data, h, key, onTime, addedOf(h));
   // perfect for the streak: everything due was ticked on time. Habits count from the day they were really added.
   function onTimeScore(data, key) {
     let done = 0, total = 0;
     for (const h of data.habits) {
-      if (h.archived || addedOf(h) > key) continue;
+      if (planAt(h, key).archived || addedOf(h) > key) continue;
       const v = streakStatus(data, h, key);
       if (v) { total++; if (v === 1) done++; }
     }
     return { done, total };
   }
-  const missedHabits = (data, key) => data.habits.filter(h => !h.archived && addedOf(h) <= key && streakStatus(data, h, key) === 2);
+  const missedHabits = (data, key) => data.habits.filter(h => !planAt(h, key).archived && addedOf(h) <= key && streakStatus(data, h, key) === 2);
   // a pause set after its day ended counts for %, not for the perfect-day streak (like a late tick): no free save
   function pausedOnTime(data, key) {
     if (!isPaused(data, key)) return false;
@@ -576,7 +603,7 @@
   const memo = new WeakMap();
   function memoOf(data) {
     const fp = (ver.get(data) || 0) + '|' + JSON.stringify(data.saves || 0) + '|'
-      + data.habits.map(h => [h.id, h.created, h.added, h.archived, JSON.stringify(h.freq)].join(':')).join();
+      + data.habits.map(h => [h.id, h.created, h.added, h.archived, JSON.stringify([h.freq, h.past])].join(':')).join();
     let c = memo.get(data);
     if (c && c.fp === fp) return c;
     const kinds = new Map(), keys = [LATE_FROM];
@@ -652,23 +679,26 @@
   function outcomes(data, habit, today) {
     const out = [];
     if (habit.freq.kind !== 'weekly') {
-      for (let k = habit.created; k <= today; k = addDays(k, 1)) {
-        if (!counts(data, habit, k)) continue;
-        const d = isDone(data, habit.id, k);
-        if (k !== today || d) out.push(d);
+      for (let k = habit.created; k <= today; k = addDays(k, 1)) { // days from when it was X× a week: each tick, and weeks that ended short
+        const v = eligible(data, habit, k) ? dayStatus(data, habit, k, isDone, habit.created) : 0;
+        if (v === 1 || (v && k !== today)) out.push(v === 1);
       }
       return out;
     }
     const cur = weekStart(today);
     for (let w = weekStart(habit.created); w <= cur; w = addDays(w, 7)) {
-      let possible = 0, done = 0;
+      const last = w === cur ? today : addDays(w, 6), p = planAt(habit, last); // the plan the week ended with
+      let possible = 0, done = 0, fixed = 0;
       for (let i = 0; i < 7; i++) {
         const k = addDays(w, i);
         if (!eligible(data, habit, k)) continue;
-        possible++;
-        if (isDone(data, habit.id, k)) done++;
+        const d = isDone(data, habit.id, k);
+        if (d) done++;
+        if (d || planAt(habit, k) === p) possible++;
+        if (isScheduled(habit, k)) fixed++;
       }
-      const required = Math.min(habit.freq.times, possible);
+      // a week from when it had fixed days: all of them, or today's target if that's less
+      const required = away(habit, last) ? 0 : p.freq.kind === 'weekly' ? Math.min(p.freq.times, possible) : Math.min(habit.freq.times, fixed);
       if (!required) continue;
       if (done >= required) out.push(true);
       else if (w !== cur) out.push(false);
@@ -689,18 +719,16 @@
 
   // % done between two days (inclusive). Today only counts once it's done.
   function percentBetween(data, habit, from, to, today) {
-    const weekly = habit.freq.kind === 'weekly';
-    let elig = 0, done = 0;
+    let expected = 0, done = 0; // expected in sevenths of a tick: an X× a week habit expects X/7 a day
     for (let k = from; k <= to; k = addDays(k, 1)) {
+      const f = planAt(habit, k).freq, weekly = f.kind === 'weekly';
       if (!(weekly ? eligible : counts)(data, habit, k)) continue;
       const d = isDone(data, habit.id, k);
       if (k === today && !d) continue; // today not over yet
-      elig++;
+      expected += weekly ? f.times : 7;
       if (d) done++;
     }
-    if (!elig) return null;
-    const expected = elig * (weekly ? habit.freq.times / 7 : 1);
-    return Math.min(100, Math.round(done / expected * 100));
+    return expected ? Math.min(100, Math.round(done * 700 / expected)) : null;
   }
   const percent = (data, habit, today, days) => percentBetween(data, habit, addDays(today, -(days - 1)), today, today);
 
@@ -733,8 +761,8 @@
     if (key < habit.created || key > today) return 'none';
     if (isPaused(data, key)) return 'paused';
     const d = isDone(data, habit.id, key);
-    if (habit.freq.kind === 'weekly') return d ? 'done' : 'off';
-    if (!isScheduled(habit, key)) return d ? 'bonus' : 'off';
+    if (planAt(habit, key).freq.kind === 'weekly' && !away(habit, key)) return d ? 'done' : 'off';
+    if (away(habit, key) || !isScheduled(habit, key)) return d ? 'bonus' : 'off';
     return d ? 'done' : key === today ? 'pending' : 'missed';
   }
 
@@ -834,7 +862,7 @@
     return out;
   }
   // the calendar day of a moment (health apps count midnight to midnight; app days end at 04:00)
-  const healthDay = date => dayKey(new Date(date.getTime() + DAY_START_HOUR * 3600e3));
+  const healthDay = ymd;
   // sleep sessions -> minutes asleep per day they ended (awake stages left out when the watch reports stages)
   function sleepByDay(samples) {
     const out = {};
@@ -891,7 +919,8 @@
       && !!o.log && typeof o.log === 'object' && !Array.isArray(o.log)
       && o.pauses.every(isKey)
       && Object.entries(o.log).every(([k, v]) => isKey(k) && Array.isArray(v))
-      && o.habits.every(h => h && typeof h.id === 'string' && typeof h.name === 'string' && isKey(h.created) && (h.added === undefined || isKey(h.added)) && freqOk(h.freq))
+      && o.habits.every(h => h && typeof h.id === 'string' && typeof h.name === 'string' && isKey(h.created) && (h.added === undefined || isKey(h.added)) && freqOk(h.freq)
+        && (h.past === undefined || (Array.isArray(h.past) && h.past.every(p => p && isKey(p.until) && freqOk(p.freq)))))
       && gymOk(o.gym)
       && (o.saves === undefined || times(o.saves, isKey)) && (o.seen === undefined || times(o.seen, () => true))
       && (o.health === undefined || (!!o.health && typeof o.health === 'object' && Object.entries(o.health).every(([k, v]) => isKey(k)
@@ -1016,7 +1045,7 @@
   // CONNECT: Health Connect, Polar and Screen time are hidden for now (the user, 2026-12-15: "until OLYX grows").
   // Everything stays in the code; true brings Connect, the plugs in Today, health stats and "ticks itself" back.
   const api = { CONNECT: false, healthKind, healthGoal, HEALTH_NEW, healthDay, sleepByDay, workoutsByDay, phoneByDay, applyHealth, HEALTH_HABITS, gymOf, mergeGym, deleteGym, STYLES, styleOf, SPLIT_KEYS, suggestSplit, applySplit, ensureExercise, setDayWorkout, linkWorkoutHabit, todayTemplate, lastSets, planOf, setMain, helperPlan, SPLIT_TYPES, SPLIT_OPTIONS, DEFAULT_TYPE, sessionMinutes, workoutItem, setRowCount, startWorkout, bestKg, finishWorkout, exerciseHistory, reminderText, reminderPlan, habitReminder, autoHabits, REMIND_HOURS, REMIND_QUIET, dayKey, addDays, weekStart, dow, isScheduled, isDone, isPaused, toggle, togglePause, merge, deleteHabit, weekCount, isDue, dayScore, isPerfect, perfectStreak, SAVE, saveState, useSave, changed, foldInto, workoutHabit, duplicateOf, mergeHabit, onTimeScore, missedHabits, pausedOnTime, LATE_FROM, dayEnd, onTime, isLate, perfectOnTime,
-    streak, bestStreak, percent, percentBetween, monthStats, cellStatus, weakDay, validate, newId, defaultData };
+    planAt, changePlan, streak, bestStreak, percent, percentBetween, monthStats, cellStatus, weakDay, validate, newId, defaultData };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HabitLogic = api;
 })(this);

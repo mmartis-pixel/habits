@@ -1,4 +1,5 @@
 // Run: node test.js
+process.env.TZ = 'Europe/Prague'; // the clock-change nights below
 const assert = require('assert');
 const L = require('./logic.js');
 
@@ -1132,6 +1133,141 @@ assert.notStrictEqual(L.newId(), L.newId());
   const H = (id) => ({ id, name: id, note: '', type: 'check', freq: { kind: 'daily' }, created: '2026-12-01', archived: false });
   const d = { version: 1, habits: [H('a'), H('b'), H('c')], log: { '2026-12-10': ['a'] }, pauses: [], lastExport: null };
   assert.deepStrictEqual(L.onTimeScore(d, '2026-12-10'), { done: 1, total: 3 });
+}
+
+// --- the day changes at 04:00 also on the nights the clocks change (v82) ---
+{
+  const at = (y, m, d, h, mi = 0) => L.dayKey(new Date(y, m - 1, d, h, mi));
+  assert.deepStrictEqual([at(2027, 3, 28, 1, 30), at(2027, 3, 28, 3, 30), at(2027, 3, 28, 4), at(2027, 3, 28, 4, 30)], ['2027-03-27', '2027-03-27', '2027-03-28', '2027-03-28']); // forward
+  assert.deepStrictEqual([at(2027, 10, 31, 1, 30), at(2027, 10, 31, 3, 30), at(2027, 10, 31, 4), at(2027, 11, 1, 3, 59)], ['2027-10-30', '2027-10-30', '2027-10-31', '2027-10-31']); // back
+  assert.strictEqual(L.healthDay(new Date(2027, 2, 27, 23, 30)), '2027-03-27'); // calendar day, not the app's day
+  assert.strictEqual(L.healthDay(new Date(2027, 9, 31, 0, 30)), '2027-10-31');
+}
+
+// --- changing a habit's days or archiving it leaves the days before alone (v82) ---
+{
+  const D0 = '2027-01-04', T = L.addDays(D0, 39), on = (d, n) => L.addDays(d, n); // Monday; T = Friday 12 Feb
+  // Read every day + Yoga with `freq`, everything ticked on time for 40 days
+  const make = freq => {
+    const d = { version: 1, habits: [{ id: 'r', name: 'Read', freq: { kind: 'daily' }, created: D0 }, { id: 'y', name: 'Yoga', freq, created: D0 }], log: {}, pauses: [], stamps: {}, lastExport: null };
+    for (let i = 0; i < 40; i++) {
+      const k = on(D0, i), ids = ['r'];
+      if (freq.kind !== 'days' || freq.days.includes(L.dow(k))) ids.push('y');
+      for (const id of ids) L.toggle(d, id, k, L.dayEnd(k) - 36e5);
+    }
+    return d;
+  };
+  const T0 = L.dayEnd(T), MWF = { kind: 'days', days: [0, 2, 4] }, y = d => d.habits[1];
+  const nums = (d, t = T) => [L.perfectStreak(d, t), L.streak(d, y(d), t), L.bestStreak(d, y(d), t), L.percent(d, y(d), t, 30)];
+  let d = make(MWF);
+  assert.deepStrictEqual(nums(d), [40, 18, 18, 100]);
+  L.changePlan(y(d), { freq: { kind: 'days', days: [0, 1, 2, 4] } }, T); // + Tuesday
+  assert.deepStrictEqual(nums(d), [40, 18, 18, 100]);
+  assert.strictEqual(L.cellStatus(d, y(d), on(T, -3), T), 'off'); // last Tuesday was a day off
+  assert.strictEqual(L.isScheduled(y(d), on(T, -3)), false);
+  assert.strictEqual(L.isScheduled(y(d), on(T, 4)), true); // next Tuesday isn't
+  assert.deepStrictEqual(L.dayScore(d, on(T, -3)), { done: 1, total: 1 });
+  // Read done on Saturday, Sunday, Monday, Tuesday; Yoga on Monday only → Tuesday is missed now
+  for (const n of [1, 2, 3, 4]) L.toggle(d, 'r', on(T, n), L.dayEnd(on(T, n)) - 36e5);
+  L.toggle(d, 'y', on(T, 3), L.dayEnd(on(T, 3)) - 36e5);
+  assert.strictEqual(L.perfectStreak(d, on(T, 3)), 43);
+  assert.deepStrictEqual(L.missedHabits(d, on(T, 4)).map(h => h.name), ['Yoga']);
+  assert.strictEqual(L.cellStatus(d, y(d), on(T, 4), on(T, 5)), 'missed');
+  // back to the old days on the same day: no trace; a second change on one day keeps the first plan
+  d = make(MWF);
+  L.changePlan(y(d), { freq: { kind: 'daily' } }, T);
+  assert.deepStrictEqual(nums(d), [40, 18, 18, 100]);
+  L.changePlan(y(d), { freq: { kind: 'days', days: [1] } }, T);
+  assert.deepStrictEqual(y(d).past, [{ until: T, freq: MWF, archived: false }]);
+  L.changePlan(y(d), { freq: MWF }, T);
+  assert.strictEqual(y(d).past, undefined);
+  L.changePlan(y(d), { freq: { ...MWF } }, on(T, 1)); // nothing changed
+  assert.strictEqual(y(d).past, undefined);
+  // a habit added today has no days before
+  const fresh = { id: 'n', name: 'New', freq: { kind: 'daily' }, created: T };
+  L.changePlan(fresh, { freq: MWF }, T);
+  assert.deepStrictEqual([fresh.freq, fresh.past], [MWF, undefined]);
+
+  // archived for 9 days, then back: those days don't count, the streak goes on; the days before still count
+  d = make({ kind: 'daily' });
+  const A = on(T, 1), B = on(A, 9);
+  L.toggle(d, 'y', on(T, -5), T0); // one day unticked: missed
+  assert.deepStrictEqual(nums(d), [5, 5, 34, 97]);
+  L.changePlan(y(d), { archived: true }, A);
+  assert.strictEqual(L.perfectStreak(d, T), 5); // archiving doesn't erase the miss
+  assert.deepStrictEqual(L.dayScore(d, on(T, -5)), { done: 1, total: 2 });
+  for (let i = 0; i < 9; i++) L.toggle(d, 'r', on(A, i), L.dayEnd(on(A, i)) - 36e5);
+  assert.strictEqual(L.perfectStreak(d, on(B, -1)), 14);
+  L.changePlan(y(d), { archived: false }, B);
+  assert.deepStrictEqual(nums(d, B), [14, 5, 34, 95]);
+  assert.strictEqual(L.cellStatus(d, y(d), on(A, 2), B), 'off');
+  assert.deepStrictEqual([y(d).past.map(p => [p.until, p.archived]), L.validate(d)], [[[A, false], [B, true]], true]);
+  // archived before v82 (nothing written down): out of every past day as before; restored, its last edit is the archive day
+  d = make({ kind: 'daily' });
+  Object.assign(y(d), { archived: true, updated: L.dayEnd(on(D0, 29)) + 36e5 }); // on day 30
+  for (let i = 30; i < 40; i++) L.toggle(d, 'y', on(D0, i), 1);
+  assert.deepStrictEqual([L.perfectStreak(d, T), L.streak(d, y(d), T)], [40, 0]);
+  L.changePlan(y(d), { archived: false }, T);
+  assert.deepStrictEqual([L.perfectStreak(d, T), L.streak(d, y(d), T)], [39, 30]); // today is open again
+
+  // X× a week: past weeks keep their target; a change in the middle of a week can't make that week impossible
+  d = make({ kind: 'weekly', times: 7 });
+  L.toggle(d, 'y', on(T, -10), T0); // Tuesday 2 Feb: that week has 6
+  assert.strictEqual(L.streak(d, y(d), T), 0);
+  d = make({ kind: 'daily' });
+  y(d).freq = { kind: 'weekly', times: 3 };
+  for (let i = 0; i < 40; i++) if (![0, 2, 4].includes(L.dow(on(D0, i)))) L.toggle(d, 'y', on(D0, i), T0); // Mon Wed Fri
+  assert.deepStrictEqual(nums(d), [40, 6, 6, 100]);
+  L.changePlan(y(d), { freq: { kind: 'weekly', times: 5 } }, T);
+  assert.deepStrictEqual(nums(d).slice(0, 2), [40, 5]); // 5 full weeks; this one is open again (3 of 5, Sat + Sun left)
+  for (const n of [1, 2]) L.toggle(d, 'r', on(T, n), L.dayEnd(on(T, n)) - 36e5);
+  assert.deepStrictEqual(L.missedHabits(d, on(T, 2)).map(h => h.name), ['Yoga']); // Sunday: 3 of 5
+  L.changePlan(y(d), { freq: { kind: 'daily' } }, T); // weekly → every day: ticks in a row, no missed days made up
+  assert.deepStrictEqual(nums(d).slice(0, 2), [40, 18]);
+  d = make(MWF);
+  L.changePlan(y(d), { freq: { kind: 'weekly', times: 5 } }, T); // 3 fixed days → 5× a week: the weeks before were full
+  assert.deepStrictEqual([L.perfectStreak(d, T), L.streak(d, y(d), T)], [40, 5]);
+  // changed to 5× a week on a Sunday: only Sunday is left, so that's all it asks
+  d = make(MWF);
+  for (const n of [1, 2]) L.toggle(d, 'r', on(T, n), L.dayEnd(on(T, n)) - 36e5);
+  L.changePlan(y(d), { freq: { kind: 'weekly', times: 5 } }, on(T, 2));
+  assert.strictEqual(L.missedHabits(d, on(T, 2)).length, 1);
+  L.toggle(d, 'y', on(T, 2), L.dayEnd(on(T, 2)) - 36e5);
+  assert.deepStrictEqual([L.missedHabits(d, on(T, 2)).length, L.perfectStreak(d, on(T, 2))], [0, 42]);
+
+  // a new split changes the Workout days from today on
+  const g = make(MWF); y(g).name = 'Workout'; g.gym = { exercises: [], templates: [], workouts: [], habitId: 'y' };
+  const noon = new Date(2027, 1, 12, 12).getTime();
+  for (const x of [0, 1, 2, 3, 4]) L.setDayWorkout(g, x, 'Day ' + x, noon);
+  assert.deepStrictEqual([y(g).freq.days, nums(g)], [[0, 1, 2, 3, 4], [40, 18, 18, 100]]);
+  // sync keeps the past plans; a broken one is refused
+  assert.deepStrictEqual(L.merge(g, make(MWF)).habits.find(h => h.id === 'y').past, y(g).past);
+  assert.strictEqual(L.validate(g), true);
+  assert.strictEqual(L.validate({ ...g, habits: [{ ...y(g), past: [{ until: 'x', freq: MWF }] }] }), false);
+  assert.strictEqual(L.validate({ ...g, habits: [{ ...y(g), past: [{ until: T, freq: { kind: 'days' } }] }] }), false);
+}
+
+// --- "Merge into": the days before the newer habit existed keep the older one's days (v82) ---
+{
+  const D0 = '2027-01-04', N0 = L.addDays(D0, 21), T = L.addDays(D0, 39), MWF = { kind: 'days', days: [0, 2, 4] }, TT = { kind: 'days', days: [1, 3] };
+  const d = { version: 1, habits: [{ id: 'r', name: 'Read', freq: { kind: 'daily' }, created: D0 }, { id: 'old', name: 'Gym', freq: MWF, created: D0 }, { id: 'new', name: 'Workout', freq: TT, created: N0 }],
+    log: {}, pauses: [], stamps: {}, lastExport: null };
+  const tick = (id, k) => L.toggle(d, id, k, L.dayEnd(k) - 36e5);
+  for (let i = 0; i < 40; i++) {
+    const k = L.addDays(D0, i), w = L.dow(k);
+    tick('r', k);
+    if (MWF.days.includes(w)) tick('old', k);
+    if (k >= N0 && TT.days.includes(w)) tick('new', k);
+  }
+  assert.strictEqual(L.perfectStreak(d, T), 40);
+  const e = JSON.parse(JSON.stringify(d));
+  e.habits[1].archived = true; // archived before v82: no day known
+  L.mergeHabit(d, 'old', 'new', L.dayEnd(T) - 36e5);
+  const w = d.habits.find(h => h.id === 'new');
+  assert.deepStrictEqual([w.created, L.perfectStreak(d, T), L.streak(d, w, T), L.isScheduled(w, D0), L.isScheduled(w, N0)], [D0, 40, 9 + 6, true, false]);
+  assert.strictEqual(L.validate(d), true);
+  L.mergeHabit(e, 'old', 'new', L.dayEnd(T) - 36e5);
+  assert.deepStrictEqual([L.perfectStreak(e, T), L.streak(e, e.habits.find(h => h.id === 'new'), T)], [40, 15]);
 }
 
 console.log('all tests passed');

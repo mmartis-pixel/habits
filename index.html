@@ -1099,6 +1099,7 @@ localStorage.removeItem('habits-sync'); // old GitHub gist sync — replaced by 
 let sync = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null');
 let syncStatus = '';
 let syncTimer = null, syncing = null, again = false;
+let cardsWait = false; // save cards wait for the first pull after opening or coming back: another device may have shown them
 
 async function api(path, body) {
   const r = await fetch(PUSH_API + path, { method: 'POST', cache: 'no-store',
@@ -1115,6 +1116,15 @@ function scheduleSync() {
   if (!sync) return;
   clearTimeout(syncTimer);
   syncTimer = setTimeout(syncNow, 1500);
+}
+function waitForPull() {
+  cardsWait = !!sync;
+  if (sync) setTimeout(cardsReady, 6000); // no answer: show them anyway
+}
+function cardsReady() {
+  if (!cardsWait) return;
+  cardsWait = false;
+  if (tab === 'today' && !onboard) saveCards();
 }
 // pull -> merge -> push if the account copy is behind. Failures keep local data; next sync retries.
 function syncNow() {
@@ -1138,6 +1148,7 @@ function syncNow() {
       syncStatus = (navigator.onLine ? 'Sync failed: ' + e.message : 'Offline') + ' — will retry';
     } finally {
       syncing = null;
+      cardsReady();
       if (tab === 'settings') safeRender();
       if (again) { again = false; scheduleSync(); }
     }
@@ -1218,11 +1229,11 @@ const freqText = f => f.kind === 'daily' ? 'Every day' : f.kind === 'weekly' ? `
 
 function habitRow(h, paused) {
   const done = L.isDone(data, h.id, viewDay);
-  const weekly = h.freq.kind === 'weekly';
-  const bonus = h.freq.kind === 'days' && !L.isScheduled(h, viewDay);
+  const f = L.planAt(h, viewDay).freq, weekly = f.kind === 'weekly'; // the plan that applied on the day shown
+  const bonus = f.kind === 'days' && !L.isScheduled(h, viewDay);
   const early = viewDay < h.created; // added after this day — still loggable
   const late = viewDay < today() && L.isLate(data, h.id, viewDay); // logged after the day ended: not for perfect days
-  const sub = [h.note, weekly ? `${L.weekCount(data, h, viewDay)}/${h.freq.times} this week` : '', bonus ? freqText(h.freq) : '',
+  const sub = [h.note, weekly ? `${L.weekCount(data, h, viewDay)}/${f.times} this week` : '', bonus ? freqText(f) : '',
     early && !done ? 'Added later — tick to log this day' : ''].filter(Boolean).join(' · ');
   // streak flame: lit once done today, grey while today's tick is still missing ("keep it alive")
   const st = bonus || early ? 0 : L.streak(data, h, today());
@@ -1271,8 +1282,8 @@ function renderToday() {
   if (viewDay > t) viewDay = t;
   const paused = L.isPaused(data, viewDay);
   // habits added later still show on past days, so you can log them (ticking moves their start date back)
-  const active = data.habits.filter(h => !h.archived);
-  const planned = active.filter(h => h.freq.kind !== 'days' || L.isScheduled(h, viewDay));
+  const active = data.habits.filter(h => !L.planAt(h, viewDay).archived && (!h.archived || h.created <= viewDay));
+  const planned = active.filter(h => L.planAt(h, viewDay).freq.kind === 'weekly' || L.isScheduled(h, viewDay));
   const other = active.filter(h => !planned.includes(h));
   const s = L.dayScore(data, viewDay);
   const allDone = !paused && s.total > 0 && s.done === s.total;
@@ -1457,7 +1468,7 @@ let tipDay = null;
 function showTip(el) {
   const k = el.dataset.day, t = today(), tip = document.getElementById('tip');
   const s = L.dayScore(data, k), paused = L.isPaused(data, k);
-  const hs = data.habits.filter(h => !h.archived && h.created <= k && (L.isDue(data, h, k) || L.isDone(data, h, k)));
+  const hs = data.habits.filter(h => !L.planAt(h, k).archived && h.created <= k && (L.isDue(data, h, k) || L.isDone(data, h, k)));
   const head = paused ? 'Paused' : s.total ? `${s.done} of ${s.total} done · ${Math.round(s.done / s.total * 100)} %` : 'Nothing planned';
   tip.innerHTML = `<b>${label(k)}</b><span style="color:${!paused && s.total ? (s.done === s.total ? 'var(--accent)' : pctColor(s.done / s.total)) : 'var(--muted)'}">${head}</span>
     ${hs.length ? `<ul>${hs.slice(0, 10).map(h => {
@@ -1834,10 +1845,8 @@ function addExerciseTo(target, exId, now, plan) {
 }
 // a workout name typed or picked for the open day (applied on change, not on every key)
 function setWeekDay(name) {
-  const before = JSON.stringify((data.habits.find(x => x.id === G().habitId) || {}).freq);
   L.setDayWorkout(data, gymSheet.day, name);
-  const hb = data.habits.find(x => x.id === G().habitId);
-  save(); render();
+  save();
 }
 
 function gymSheetHtml() {
@@ -1900,7 +1909,7 @@ function gymAction(b) {
       if (t) gymSheet = { kind: 'library', target: { kind: 'tpl', id: t.id }, view: 'own', sec: null, from: s };
       break;
     }
-    case 'g-wrest': setWeekDay(''); return;
+    case 'g-wrest': setWeekDay(''); break;
     case 'g-wdelete': {
       const t = G().templates.find(x => x.days.includes(s.day));
       if (!t) return;
@@ -1930,11 +1939,27 @@ function gymAction(b) {
   render();
 }
 
+// A field's `change` fires in the middle of the tap on the next field or button: redrawing right then swallows that tap
+// (2026-12-23: the reps typed after changing the sets were lost). So wait until the tap is over, then put the cursor back.
+let pressed = false;
+for (const [e, on] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false]]) document.addEventListener(e, () => { pressed = on; }, true);
+function renderAfterTap(el) {
+  if (pressed) return document.addEventListener('pointerup', () => setTimeout(renderAfterTap, 0, el), { once: true });
+  if (!el.isConnected) return; // the tap itself redrew already
+  const d = document.activeElement.dataset, key = d.g && ['g', 'a', 'k'].filter(x => d[x] !== undefined).map(x => `[data-${x}="${d[x]}"]`).join('');
+  render();
+  const f = key && document.querySelector(key);
+  if (f) f.focus({ preventScroll: true });
+}
 // typing in gym sheets updates the open draft without re-rendering (keeps focus and the keyboard)
 document.addEventListener('change', ev => {
   const g = ev.target.dataset && ev.target.dataset.g;
-  if (g === 'wname' && gymSheet && gymSheet.kind === 'week') setWeekDay(ev.target.value);
-  if (g === 'mn' && gymSheet && gymSheet.kind === 'workout') render(); // Details shows the sets left of the plan
+  if (g === 'wname' && gymSheet && gymSheet.kind === 'week') { setWeekDay(ev.target.value); setTimeout(renderAfterTap, 0, ev.target); }
+  if (g === 'mn' && gymSheet && gymSheet.kind === 'workout') {
+    const w = G().workouts.find(x => x.id === gymSheet.id), a = Number(ev.target.dataset.a);
+    if (w && w.items[a]) ev.target.value = mainN(w, w.items[a]); // an empty or impossible number goes back
+    if ((gymSheet.open || []).includes(a)) setTimeout(renderAfterTap, 0, ev.target); // Details shows the sets left of the plan
+  }
   if ((g === 'wsets' || g === 'wwarm') && gymSheet && gymSheet.kind === 'week') { // sets / warm-ups of one exercise in this workout
     const t = G().templates.find(x => x.days.includes(gymSheet.day)), it = t && t.items[Number(ev.target.dataset.k)];
     if (it) { it[g === 'wsets' ? 'sets' : 'warm'] = Number(ev.target.value); t.updated = Date.now(); save(); }
@@ -2725,6 +2750,7 @@ function saveSeen(key) { // ponytail: data.seen is never pruned, a few keys a mo
   return true;
 }
 function saveCards() {
+  if (cardsWait) return;
   const t = today(), sv = L.saveState(data, t), from = L.addDays(t, -L.SAVE.days);
   for (const e of sv.events) if (e.day >= from && saveSeen(`${e.kind}|${e.day}`)) queue.push({ kind: 'save-' + e.kind, day: e.day });
   if (sv.offer && saveSeen('offer|' + sv.offer.days[0])) queue.push({ kind: 'save-offer' });
@@ -3554,12 +3580,12 @@ document.addEventListener('click', ev => {
       const d = Number(b.dataset.d), cur = h.freq.kind === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : h.freq.days;
       const days = cur.includes(d) ? cur.filter(x => x !== d) : [...cur, d].sort();
       if (!days.length) { toast('At least one day', 'To stop a habit, archive it in Edit'); return; }
-      h.freq = days.length === 7 ? { kind: 'daily' } : { kind: 'days', days };
+      L.changePlan(h, { freq: days.length === 7 ? { kind: 'daily' } : { kind: 'days', days } }, today());
       h.updated = Date.now(); save(); Sfx.play(cur.includes(d) ? 'soft' : 'pop');
     } break;
     case 'addday': if (h && typeof addCol === 'number') {
       const days = [...h.freq.days, addCol].sort();
-      h.freq = days.length === 7 ? { kind: 'daily' } : { kind: 'days', days };
+      L.changePlan(h, { freq: days.length === 7 ? { kind: 'daily' } : { kind: 'days', days } }, today());
       h.updated = Date.now(); editing = null; save(); Sfx.play('pop');
     } break;
     // onboarding
@@ -3658,7 +3684,7 @@ document.addEventListener('click', ev => {
       if (h && to) confirmThen({ title: `Merge ${h.name} into ${to.name}?`, text: `Its ticks move to ${to.name} and ${h.name} is removed.`, yes: 'Merge' },
         () => { if (L.mergeHabit(data, h.id, to.id)) { if (editing === id) editing = null; save(); toast('Merged', `${h.name} is now part of ${to.name}`); } });
       return; }
-    case 'archive': if (h) { h.archived = !h.archived; h.updated = Date.now(); if (editing === id) editing = null; save(); Sfx.play('soft'); } break;
+    case 'archive': if (h) { L.changePlan(h, { archived: !h.archived }, today()); h.updated = Date.now(); if (editing === id) editing = null; save(); Sfx.play('soft'); } break;
     case 'export': exportData(); break;
     case 'import': document.getElementById('importFile').click(); return;
     case 'syncnow': syncStatus = 'Syncing…'; syncNow(); break;
@@ -3687,7 +3713,7 @@ document.addEventListener('submit', ev => {
   const note = String(f.get('note')).trim();
   const updated = Date.now();
   if (editing === 'new') { data.habits.push({ id: L.newId(), name, note, type: 'check', freq, created: today(), archived: false, updated }); offerGym(name); }
-  else Object.assign(data.habits.find(h => h.id === editing), { name, note, freq, updated }); // own reminder time: Settings → Notifications
+  else { const h = data.habits.find(x => x.id === editing); L.changePlan(h, { freq }, today()); Object.assign(h, { name, note, updated }); } // own reminder time: Settings → Notifications
   Sfx.play(editing === 'new' ? 'pop' : 'soft');
   editing = null;
   save();
@@ -3722,7 +3748,9 @@ document.addEventListener('change', ev => {
     if (!h) return;
     const at = t.dataset.remh ? (t.checked ? h.remind || '08:00' : '') : /^\d\d:\d\d$/.test(t.value) ? t.value : h.remind;
     if (at) h.remind = at; else delete h.remind;
-    h.updated = Date.now(); save(); Sfx.play('soft'); return render();
+    h.updated = Date.now(); save();
+    if (t.dataset.remh) { Sfx.play('soft'); render(); } // the time field stays as it is while you type in it
+    return;
   }
   if (!form || form.id !== 'hform') return;
   const part = p => form.querySelector(`[data-part="${p}"]`);
@@ -3751,12 +3779,23 @@ document.getElementById('importFile').addEventListener('change', async ev => {
   render();
 });
 
-// "today" moves at 04:00 even if the app stayed open
+// "today" moves at 04:00 even if the app stayed open on screen: checked every 30 s, on focus and before every tap,
+// so the first tap in the morning can't land on yesterday's list
+function rollDay() {
+  const t = today();
+  if (t === lastToday) return;
+  if (viewDay === lastToday) viewDay = t;
+  lastToday = t;
+  waitForPull();
+  safeRender();
+  syncNow();
+}
+document.addEventListener('pointerdown', rollDay, true);
 // leaving the app: push pending changes now. Coming back: pull what the other device did.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (syncTimer) syncNow(); return; }
-  const t = today();
-  if (t !== lastToday) { if (viewDay === lastToday) viewDay = t; lastToday = t; }
+  rollDay();
+  waitForPull();
   safeRender();
   syncNow();
   healthSync();
@@ -3766,8 +3805,8 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('online', () => syncNow());
 // another device's ticks show up without a reload: pull every 30 s while OLYX is on screen, on window focus and on app resume
 // ponytail: plain polling (~120 pulls/hour per open screen); with many users switch to a tiny rev check or a push channel
-setInterval(() => { if (sync && !document.hidden) syncNow(); }, 30e3);
-window.addEventListener('focus', () => syncNow());
+setInterval(() => { if (!document.hidden) { rollDay(); syncNow(); } }, 30e3);
+window.addEventListener('focus', () => { rollDay(); syncNow(); });
 if (NATIVE) Capacitor.Plugins.App.addListener('resume', () => syncNow());
 healthSync(); // Health Connect: today's steps / sleep on every open
 scheduleLocal(); // Android: reminders + widgets on every open, even with nothing saved
@@ -3794,6 +3833,7 @@ battCheck(); if (NATIVE) setTimeout(() => battCheck(true), 4000); // after the s
   const t = today(), prev = shiftMonth(t.slice(0, 7), -1), s = L.monthStats(data, prev, t);
   if (Number(t.slice(8)) <= 7 && ui.lastReview !== prev && s && s.checkins) { review = { ym: prev }; ui.lastReview = prev; saveUi(); }
 }
+waitForPull();
 render();
 document.getElementById('splash').addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 setTimeout(() => { document.getElementById('splash').remove(); document.documentElement.classList.remove('splashing'); }, still() ? 0 : 2400);
